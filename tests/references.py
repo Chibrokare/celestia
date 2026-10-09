@@ -76,3 +76,44 @@ def horizons_sun_events() -> list[HorizonsLongitude]:
             fields = [field.strip() for field in line.split(",")]
             rows.append(HorizonsLongitude(julian_day(fields[0]), float(fields[3])))
     return rows
+
+
+class HorizonsMoonRow(NamedTuple):
+    jd: JulianDay
+    illuminated_percent: float
+    longitude_deg: float
+    latitude_deg: float
+
+
+def _soe_rows(name: str) -> list[list[str]]:
+    text = (REFERENCES / name).read_text(encoding="ascii")
+    rows = []
+    for block in text.split("$$SOE")[1:]:
+        for line in block.split("$$EOE")[0].strip().splitlines():
+            rows.append([field.strip() for field in line.split(",")])
+    return rows
+
+
+def horizons_moon() -> list[HorizonsMoonRow]:
+    """Apparent Moon (quantities 10 and 31) at TT epochs, 1975-2100."""
+    return [
+        HorizonsMoonRow(julian_day(f[0]), float(f[3]), float(f[6]), float(f[7]))
+        for f in _soe_rows("horizons_moon_apparent.txt")
+    ]
+
+
+def horizons_moon_distances() -> list[tuple[JulianDay, float]]:
+    """Geometric geocentric distance of the Moon (vectors table, km), 1975-2100."""
+    rows = []
+    for f in _soe_rows("horizons_moon_vectors.txt"):
+        x, y, z = (float(v) for v in f[2:5])
+        rows.append((julian_day(f[0]), (x * x + y * y + z * z) ** 0.5))
+    return rows
+
+
+def horizons_phases() -> list[tuple[JulianDay, float, float]]:
+    """(epoch, apparent Moon longitude, apparent Sun longitude) at computed phases."""
+    moon = _soe_rows("horizons_phase_moon.txt")
+    sun = _soe_rows("horizons_phase_sun.txt")
+    assert [m[0] for m in moon] == [s[0] for s in sun]
+    return [(julian_day(m[0]), float(m[3]), float(s[3])) for m, s in zip(moon, sun, strict=True)]

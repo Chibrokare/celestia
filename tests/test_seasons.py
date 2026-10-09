@@ -17,7 +17,7 @@ import math
 
 import pytest
 
-from celestia.astro import seasons
+from celestia.astro import angle_events
 from celestia.astro.constants import NS_PER_DAY, NS_PER_S
 from celestia.astro.julian import tt_ns_from_jde, tt_ns_from_tt_calendar
 from celestia.astro.seasons import (
@@ -152,6 +152,6 @@ def test_estimate_too_far() -> None:
 
 
 def test_iteration_limit(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(seasons, "MAX_ITERATIONS", 1)
+    monkeypatch.setattr(angle_events, "MAX_ITERATIONS", 1)
     with pytest.raises(ConvergenceError, match="not converged"):
         solar_event_tt_ns(SolarEvent.MARCH_EQUINOX, tt_ns_from_tt_calendar(2026, 2, 15))

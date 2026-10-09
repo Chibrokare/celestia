@@ -6,7 +6,8 @@ or 270 degrees. It is found by Newton iteration on that longitude, with a
 numerical derivative, until the correction is below
 :data:`CONVERGENCE_TOLERANCE_NS`.
 
-The initial estimate uses the mean motion of the Sun from the current
+The iteration is ``celestia.astro.angle_events.solve_angle``. The initial
+estimate uses the mean motion of the Sun from the current
 longitude, not Meeus' tables 27.A to 27.C (D-029): the iteration converges to
 the same root, and the result is then only bound to ``sun_apparent``.
 
@@ -18,17 +19,30 @@ import math
 from enum import Enum, IntEnum
 from typing import Final, NamedTuple
 
-from celestia.astro.constants import NS_PER_DAY, NS_PER_S
+from celestia.astro.angle_events import (
+    CONVERGENCE_TOLERANCE_NS,
+    ConvergenceError,
+    solve_angle,
+)
+from celestia.astro.constants import NS_PER_DAY
 from celestia.astro.sun import sun_apparent
 
-CONVERGENCE_TOLERANCE_NS: Final = NS_PER_S // 10
-"""Stop when the Newton correction is below 0.1 s."""
+__all__ = [
+    "CONVERGENCE_TOLERANCE_NS",
+    "MAX_ESTIMATE_DISTANCE_NS",
+    "ConvergenceError",
+    "Hemisphere",
+    "Season",
+    "SolarEvent",
+    "SolarEventInstant",
+    "current_season",
+    "hemisphere_from_latitude",
+    "next_solar_event",
+    "previous_solar_event",
+    "season_starting_at",
+    "solar_event_tt_ns",
+]
 
-MAX_ITERATIONS: Final = 10
-_DERIVATIVE_STEP_NS: Final = 3_600 * NS_PER_S
-# A converged root must have a residual of a few microradians at most; a
-# spurious root at the +/-pi wrap of the offset has a residual near pi.
-_ROOT_RESIDUAL_LIMIT_RAD: Final = 1e-6
 MAX_ESTIMATE_DISTANCE_NS: Final = 60 * NS_PER_DAY
 """Largest accepted distance between the estimate and the event found."""
 _QUARTER_RAD: Final = math.pi / 2.0
@@ -37,10 +51,6 @@ _TWO_PI: Final = 2.0 * math.pi
 _SEED_RATE_RAD_PER_NS: Final = _TWO_PI / (365.2422 * NS_PER_DAY)
 _MIN_LATITUDE_DEG: Final = -90.0
 _MAX_LATITUDE_DEG: Final = 90.0
-
-
-class ConvergenceError(RuntimeError):
-    """Raised when the iteration does not converge within MAX_ITERATIONS."""
 
 
 class SolarEvent(IntEnum):
@@ -104,38 +114,18 @@ def _longitude_rad(tt_ns: int) -> float:
     return sun_apparent(tt_ns).longitude_rad
 
 
-def _offset_rad(tt_ns: int, target_rad: float) -> float:
-    """Apparent longitude minus target, wrapped to [-pi, pi)."""
-    return (_longitude_rad(tt_ns) - target_rad + math.pi) % _TWO_PI - math.pi
-
-
 def solar_event_tt_ns(event: SolarEvent, estimate_tt_ns: int) -> int:
-    """Return the instant of ``event`` near ``estimate_tt_ns``.
+    """Return the instant of ``event`` near ``estimate_tt_ns`` (``angle_events.solve_angle``).
 
-    The event must lie within MAX_ESTIMATE_DISTANCE_NS of the estimate. The
-    result is defined to within CONVERGENCE_TOLERANCE_NS: two estimates of
-    the same event may give instants that differ by less than that.
+    The event must lie within MAX_ESTIMATE_DISTANCE_NS of the estimate; the
+    result is defined to within CONVERGENCE_TOLERANCE_NS.
 
     Raises:
-        ConvergenceError: If the correction stays above the tolerance after
-            MAX_ITERATIONS iterations, or if the estimate is too far from
-            the event.
+        ConvergenceError: If the iteration fails or the estimate is too far.
     """
-    tt_ns = estimate_tt_ns
-    for _ in range(MAX_ITERATIONS):
-        rate = (
-            _offset_rad(tt_ns + _DERIVATIVE_STEP_NS, event.longitude_rad)
-            - _offset_rad(tt_ns - _DERIVATIVE_STEP_NS, event.longitude_rad)
-        ) / (2 * _DERIVATIVE_STEP_NS)
-        correction_ns = round(_offset_rad(tt_ns, event.longitude_rad) / rate)
-        tt_ns -= correction_ns
-        if abs(correction_ns) < CONVERGENCE_TOLERANCE_NS:
-            residual_rad = abs(_offset_rad(tt_ns, event.longitude_rad))
-            distance_ns = abs(tt_ns - estimate_tt_ns)
-            if residual_rad > _ROOT_RESIDUAL_LIMIT_RAD or distance_ns > MAX_ESTIMATE_DISTANCE_NS:
-                raise ConvergenceError(f"{event.name}: estimate too far from the event")
-            return tt_ns
-    raise ConvergenceError(f"{event.name} not converged from {estimate_tt_ns} ns")
+    return solve_angle(
+        _longitude_rad, event.longitude_rad, estimate_tt_ns, MAX_ESTIMATE_DISTANCE_NS, event.name
+    )
 
 
 def _quadrant(tt_ns: int) -> tuple[int, float]:

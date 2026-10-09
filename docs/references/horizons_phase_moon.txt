@@ -1,0 +1,1968 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:42 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 1976-Jan-01 14:40:48.4420 TT      
+Stop  time      : A.D. 1985-Sep-21 11:03:50.2532 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2442779.111671783, , , 280.3144437,  3.8960527,
+2442787.028028508, , ,  18.3849979,  2.6777672,
+2442794.699801164, , , 116.1990299, -4.6342812,
+2442801.461886388, , , 213.0795715, -1.3645100,
+2443074.715565850, , , 209.9249587, -0.3352602,
+2443081.420711555, , , 306.6169972,  5.2957561,
+2443089.468998267, , ,  44.6766246, -1.0192361,
+2443097.444124474, , , 142.6947071, -4.9760193,
+2443370.397084525, , , 141.9595387, -4.1536670,
+2443377.545274710, , , 238.8383334,  3.4858295,
+2443384.340867271, , , 335.3933269,  3.3499994,
+2443392.106714461, , ,  72.9088956, -4.3852023,
+2443665.293242246, , ,  74.7461770, -4.7634979,
+2443673.447774730, , , 172.5457974, -0.8445242,
+2443680.355086062, , , 269.1394051,  5.0021449,
+2443686.989446140, , ,   5.4668281, -0.3939890,
+2443960.625210915, , ,   6.8427110, -1.7516829,
+2443967.915323775, , , 104.0419057, -4.6843313,
+2443976.052668367, , , 202.0382212,  2.9744605,
+2443983.271592249, , , 299.1013646,  3.8238250,
+2444256.389046732, , , 296.9240479,  2.8142403,
+2444263.082612391, , ,  33.7377932, -4.7251740,
+2444270.598652890, , , 131.3736507, -1.6214637,
+2444278.816655150, , , 229.7039478,  5.2206168,
+2444551.363455747, , , 225.6027535,  4.9865154,
+2444559.158073141, , , 323.4459428, -0.7760402,
+2444565.777569323, , ,  60.1244214, -4.8213060,
+2444572.916248811, , , 157.3463350,  2.0627063,
+2444846.114081212, , , 156.1587362,  2.9617083,
+2444854.060003580, , , 253.8556920,  3.7788955,
+2444861.631635617, , , 351.2151119, -3.9507129,
+2444868.325183444, , ,  87.7456217, -2.7289701,
+2445141.994882535, , ,  89.7803633, -1.2405623,
+2445148.748114969, , , 186.2237942,  5.2507364,
+2445156.814217657, , , 283.9125478, -0.0524179,
+2445164.658079186, , ,  21.3900428, -5.2380133,
+2445437.832775491, , ,  22.8299656, -4.5521663,
+2445444.874051071, , , 119.7203335,  2.7854953,
+2445451.771903184, , , 216.4411345,  3.9012712,
+2445459.655429481, , , 314.0931433, -3.8630475,
+2445732.491186151, , , 312.3130543, -4.2952405,
+2445740.667015418, , ,  50.6022356, -1.9557533,
+2445747.529140896, , , 147.5377868,  4.8399332,
+2445754.217235541, , , 244.2783243,  0.6863156,
+2446027.456648682, , , 240.8327333, -0.3134216,
+2446034.834318215, , , 338.3026510, -5.1868851,
+2446042.954344448, , ,  76.5409108,  1.7222815,
+2446050.143157057, , , 173.8490646,  4.6793044,
+2446323.306124610, , , 171.9091466,  3.8322154,
+2446329.960998301, , , 268.4070428, -3.8763399,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:43 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 1985-Sep-29 00:09:22.6160 TT      
+Stop  time      : A.D. 1995-Jun-19 22:01:48.2366 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2446337.506511759, , ,   5.7999260, -2.8863703,
+2446345.711814403, , , 103.8753993,  4.7403442,
+2446618.705378309, , , 104.7973165,  4.8991052,
+2446626.340860322, , , 202.0799307,  0.3173611,
+2446632.945223515, , , 298.3800904, -4.9963353,
+2446640.149377676, , ,  35.2595251,  0.9476111,
+2446913.566173713, , ,  37.2533062,  2.2787777,
+2446921.601771375, , , 135.0537916,  4.3102968,
+2446929.035523956, , , 232.2393020, -3.4055396,
+2446935.668963637, , , 328.6315780, -3.4307707,
+2447209.163322176, , , 328.2049515, -2.2182004,
+2447216.011151911, , ,  65.1082970,  5.0059666,
+2447224.168054801, , , 163.2990792,  0.8971311,
+2447231.956414154, , , 261.0883200, -5.2914268,
+2447504.733970110, , , 257.3721027, -4.9453988,
+2447511.736974416, , , 354.4952909,  1.4462922,
+2447518.729052687, , ,  91.6128780,  4.5912121,
+2447526.706608240, , , 189.7402287, -2.8032682,
+2447799.408186093, , , 186.7214457, -3.4136100,
+2447807.536873212, , , 284.7290193, -3.2833946,
+2447814.356108339, , ,  21.4721157,  4.2745471,
+2447821.055365856, , , 118.1223334,  2.1887625,
+2448094.621699324, , , 119.0664740,  0.7539353,
+2448102.084934094, , , 216.1984264, -5.2811255,
+2448110.097480235, , , 313.8650696,  0.6033688,
+2448117.163431842, , ,  50.6403817,  5.1241391,
+2448390.692203832, , ,  52.9027800,  4.2987250,
+2448397.324151932, , , 149.2954061, -3.2389727,
+2448404.984397502, , , 246.6547846, -3.5114007,
+2448413.146487458, , , 344.4759044,  4.2769414,
+2448686.057717542, , , 344.2275760,  4.6299610,
+2448693.608927955, , ,  81.7798408,  1.2915086,
+2448700.263026119, , , 178.4062088, -4.9667619,
+2448707.604818828, , , 275.6888585,  0.0409736,
+2448980.530435386, , , 272.4622561,  1.0019886,
+2448988.652309258, , ,  10.7407978,  4.9599445,
+2448996.026549339, , , 108.2551522, -2.3663571,
+2449002.668225208, , , 205.0202626, -4.3212364,
+2449275.983980626, , , 202.1307723, -3.4272617,
+2449282.870157568, , , 298.9732134,  4.2868559,
+2449291.026823480, , ,  37.1075373,  2.2973055,
+2449298.775571605, , , 134.8677014, -5.0053501,
+2449571.865378765, , , 134.6276419, -4.9905742,
+2449578.748855154, , , 231.2326398,  0.1852841,
+2449585.783243027, , , 327.9957848,  4.9445076,
+2449593.778948673, , ,  65.7064236, -1.5765928,
+2449866.894531389, , ,  67.5619522, -2.7770691,
+2449874.935167375, , , 165.2678795, -3.9458827,
+2449881.669793329, , , 261.7062055,  3.7630332,
+2449888.417919405, , , 358.1485794,  3.0215752,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:44 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 1996-Mar-19 10:45:45.0330 TT      
+Stop  time      : A.D. 2005-Dec-08 09:37:19.8165 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2450161.948437882, , , 359.1175220,  1.6295100,
+2450169.563841753, , ,  96.6719215, -5.1884604,
+2450177.505529486, , , 194.5110481, -0.2424975,
+2450184.483852041, , , 291.3698392,  5.2696057,
+2450457.685242878, , , 288.9519535,  4.8029422,
+2450464.335435805, , ,  25.7293790, -2.1138013,
+2450472.133155774, , , 123.6648123, -4.2411790,
+2450480.320346960, , , 221.9825017,  3.4673144,
+2450752.918124987, , , 218.0172584,  3.8831952,
+2450760.405847427, , , 315.5218538,  2.7460113,
+2450767.092127029, , ,  52.2429963, -4.5732245,
+2450774.499320589, , , 149.7125908, -1.4915812,
+2451047.586210570, , , 148.7979429, -0.2457261,
+2451055.713576141, , , 246.6416951,  5.2647447,
+2451062.973895983, , , 343.6699913, -1.1155855,
+2451069.582616948, , ,  80.0893688, -4.9857597,
+2451343.294386234, , ,  82.3290565, -4.0174218,
+2451350.259645817, , , 178.9818970,  3.6503871,
+2451358.401744870, , , 276.7469019,  3.0881502,
+2451365.998494012, , ,  13.9881094, -4.5598939,
+2451639.259070768, , ,  15.2736166, -4.8438174,
+2451646.063477279, , , 111.9628208, -0.7011212,
+2451653.237897450, , , 208.9842919,  5.0014931,
+2451661.313276469, , , 306.8547835, -0.7536729,
+2451934.047147529, , , 304.6153159, -1.7246810,
+2451942.085736614, , ,  42.7834833, -4.6452843,
+2451948.800500003, , , 139.5889861,  2.9461868,
+2451955.642076995, , , 236.5063658,  3.8729898,
+2452228.778505250, , , 232.9637777,  2.9438694,
+2452236.473466466, , , 330.7298986, -4.6758192,
+2452244.368132442, , ,  68.7177647, -1.6661008,
+2452251.328299054, , , 165.7775710,  5.1709637,
+2452524.632899285, , , 164.3386899,  5.0018291,
+2452531.256321527, , , 260.7782575, -0.7176702,
+2452539.083559422, , , 358.4135653, -4.7997283,
+2452547.211062819, , ,  96.3767270,  2.1901959,
+2452820.277598594, , ,  97.6112631,  3.2307258,
+2452827.606533517, , , 194.6005042,  3.5771612,
+2452834.307261495, , , 290.9881675, -4.0684621,
+2452841.793262148, , ,  28.1283705, -2.5139324,
+2453115.057126779, , ,  29.8173109, -1.0442194,
+2453123.231616694, , , 127.7843450,  5.2805643,
+2453130.357296542, , , 224.6979846, -0.3182521,
+2453136.961910029, , , 321.0849955, -5.2060402,
+2453410.436879441, , , 320.2688428, -4.5611116,
+2453417.511853083, , ,  57.4239708,  2.7701344,
+2453425.704716757, , , 155.6800060,  3.8012514,
+2453433.234388263, , , 253.2401307, -3.9536130,
+2453706.126392023, , , 249.5223452, -4.2793309,
+2453712.900923802, , , 346.3989152, -2.1456748,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:44 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2005-Dec-15 16:16:36.9190 TT      
+Stop  time      : A.D. 2015-Sep-05 09:55:10.0834 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2453720.178205081, , ,  83.7954066,  4.7955598,
+2453728.317495382, , , 182.0801119,  0.6697454,
+2454000.990370744, , , 179.3349867, -0.3661064,
+2454008.961758438, , , 277.1521407, -5.1720528,
+2454015.634654334, , ,  13.7200171,  1.6646577,
+2454022.518515889, , , 110.5221551,  4.7463172,
+2454296.003379083, , , 111.6911240,  3.7060235,
+2454303.770959633, , , 209.1042289, -4.0545304,
+2454311.533904330, , , 306.5183392, -2.6667324,
+2454318.389378113, , ,  43.0760494,  4.7802480,
+2454592.013406792, , ,  45.3732511,  4.9501463,
+2454598.658341296, , , 141.8006835,  0.1374502,
+2454606.591984207, , , 239.4458395, -4.9540366,
+2454614.623381519, , , 337.1613351,  1.3606853,
+2454887.566775925, , , 336.5832853,  2.4095666,
+2454894.824246418, , ,  73.8715810,  4.2607552,
+2454901.610301575, , , 170.6590741, -3.4552714,
+2454909.241977382, , , 268.2628475, -3.2954604,
+2455182.002213734, , , 264.6648017, -2.3408294,
+2455190.234062065, , ,   3.0480923,  5.0150906,
+2455197.301281688, , , 100.2478398,  0.9968428,
+2455203.944834618, , , 197.0173036, -5.2854332,
+2455477.281648746, , , 194.3951809, -4.9597224,
+2455484.394785308, , , 291.4304316,  1.3503870,
+2455492.567790055, , ,  29.5448486,  4.5813203,
+2455500.032613383, , , 126.9884684, -2.7513457,
+2455773.278403608, , , 127.2656372, -3.6091747,
+2455779.964863805, , , 223.6659550, -3.1974292,
+2455787.290696547, , , 320.6891625,  4.3392013,
+2455795.413588871, , ,  58.4971867,  1.9362403,
+2456068.491755372, , ,  60.3418047,  0.4357029,
+2456076.345212364, , , 157.8882190, -5.2910117,
+2456082.967127837, , , 254.2327636,  0.8430254,
+2456089.946153907, , , 350.9071842,  5.0789809,
+2456363.327861448, , , 351.4011793,  4.2629382,
+2456371.227555161, , ,  89.2716730, -3.4008610,
+2456378.894735432, , , 186.8736311, -3.3608823,
+2456385.692827454, , , 283.5862021,  4.3357798,
+2456658.968944350, , , 280.9568185,  4.5933542,
+2456665.653052520, , ,  17.7712494,  1.4822697,
+2456673.703666312, , , 115.9717857, -4.9423272,
+2456681.722274485, , , 214.1310377,  0.1146405,
+2456954.415121654, , , 210.4146449,  1.0202516,
+2456961.617659763, , , 307.6026438,  4.9936555,
+2456968.433292643, , ,  44.4261228, -2.2379227,
+2456976.136548259, , , 142.1662077, -4.3564372,
+2457249.121196426, , , 141.5116196, -3.3278963,
+2457257.313983352, , , 239.3935409,  4.4394574,
+2457264.275226325, , , 336.1081572,  2.2225796,
+2457270.913311150, , ,  72.5306653, -4.9979407,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:45 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2016-Jun-05 03:00:43.1060 TT      
+Stop  time      : A.D. 2026-Feb-24 12:28:45.2343 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2457544.625498912, , ,  74.8875615, -5.0049047,
+2457551.840928594, , , 171.7900547,  0.4389036,
+2457559.960725647, , , 269.5415944,  4.8729753,
+2457567.263735144, , ,   6.5060985, -1.8428429,
+2457840.623852294, , ,   7.6221310, -2.9495621,
+2457847.278168230, , , 104.1939909, -3.8742901,
+2457854.756411364, , , 201.5459392,  3.8698737,
+2457862.915198814, , , 299.5317146,  2.7086055,
+2458135.596097324, , , 296.9081159,  1.6320315,
+2458143.431604500, , ,  34.8833548, -5.2103581,
+2458150.061022969, , , 131.6175911, -0.3073314,
+2458157.163242109, , , 228.8180931,  5.2862790,
+2458430.168878602, , , 225.1883268,  4.8425333,
+2458438.121753897, , , 323.1869162, -2.0769288,
+2458445.736346926, , ,  60.8680193, -4.2905024,
+2458452.513866882, , , 157.7243966,  3.2870490,
+2458725.943254196, , , 156.7802238,  3.9366445,
+2458732.633035205, , , 253.2576747,  2.7665176,
+2458740.690213712, , , 351.0839022, -4.5906058,
+2458748.612531628, , ,  88.8115870, -1.3623643,
+2459021.779584486, , ,  90.3564065,  0.1141492,
+2459028.845022642, , , 187.0973722,  5.2247323,
+2459035.698301924, , , 283.6298799, -1.3206855,
+2459043.479268883, , ,  21.0469856, -4.8606438,
+2459316.605548776, , ,  22.4115344, -3.8827368,
+2459324.791725456, , , 120.4240791,  3.9156302,
+2459331.647702148, , , 217.1035779,  2.9114207,
+2459338.327252488, , , 313.5885137, -4.6473798,
+2459611.741087490, , , 312.3319105, -4.8216205,
+2459619.077266943, , ,  49.7723886, -0.7164437,
+2459627.206712546, , , 147.9916163,  4.9937798,
+2459634.439994680, , , 245.2817977, -0.8001486,
+2459907.457204851, , , 241.6261248, -1.6480738,
+2459914.109508543, , , 338.3599667, -4.7418490,
+2459921.673137386, , ,  76.0303207,  2.8221158,
+2459929.873083249, , , 174.3635774,  3.8513492,
+2460202.570106738, , , 171.9781354,  2.8448358,
+2460210.314541648, , , 269.5391378, -4.7291607,
+2460216.915754950, , ,   6.0065554, -1.7064070,
+2460224.075600956, , , 103.0489190,  5.1620710,
+2460497.457323340, , , 104.3887427,  4.9946596,
+2460505.451360236, , , 202.0132588, -1.0562975,
+2460512.929372828, , , 299.1467726, -4.7390995,
+2460519.619933656, , ,  35.5356651,  2.2938357,
+2460793.314095341, , ,  37.7811655,  3.3918618,
+2460800.078404312, , , 134.3502021,  3.4510457,
+2460808.206305578, , , 232.2107992, -4.2270925,
+2460815.999937580, , , 329.7219465, -2.1782404,
+2461089.001592381, , , 328.8287729, -0.9281837,
+2461096.019967989, , ,  65.9029461,  5.2741902,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:46 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2026-Mar-03 11:39:02.2060 TT      
+Stop  time      : A.D. 2035-Nov-22 05:17:32.4308 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2461102.985442199, , , 162.8980261, -0.3613689,
+2461110.902536352, , , 260.8191109, -5.1583392,
+2461383.536800779, , , 256.9464605, -4.5961960,
+2461391.738756332, , , 355.2873712,  2.7962185,
+2461398.562067325, , ,  92.2326785,  3.8910057,
+2461405.292107676, , , 189.0883424, -3.8240373,
+2461678.609184227, , , 186.7239217, -4.2580993,
+2461685.992044436, , , 283.9928795, -2.1766890,
+2461694.075104835, , ,  21.9825022,  4.8126127,
+2461701.229378359, , , 119.0849655,  0.7618679,
+2461974.626986967, , , 119.8458109, -0.6091279,
+2461981.237015556, , , 216.1620792, -5.1399080,
+2461988.840949202, , , 313.4361651,  1.8174815,
+2461996.990607827, , ,  51.2495988,  4.5994341,
+2462270.071735251, , ,  53.0826140,  3.4604445,
+2462277.678683690, , , 150.4143339, -4.2756326,
+2462284.276844796, , , 246.7528883, -2.4620109,
+2462291.555567152, , , 343.7291769,  4.8949008,
+2462564.774876775, , , 343.7268989,  4.9538814,
+2462572.867194656, , ,  81.8237438, -0.0923094,
+2462580.248367783, , , 179.1749803, -4.9490637,
+2462586.911490078, , , 275.7852018,  1.4259698,
+2462860.231513585, , , 272.9454528,  2.2827781,
+2462867.067583108, , ,   9.9134456,  4.3850099,
+2462875.268743474, , , 108.2708336, -3.4246114,
+2462883.033620595, , , 206.1803947, -3.2964183,
+2463155.848537467, , , 202.7759164, -2.3216047,
+2463162.817789152, , , 299.7005769,  4.9606150,
+2463169.815181495, , ,  36.6765734,  1.1241429,
+2463177.794044163, , , 134.6630782, -5.2724464,
+2463450.717159903, , , 134.3069453, -4.9226182,
+2463458.827890653, , , 232.0880667,  1.6384053,
+2463465.575016586, , , 328.5747824,  4.5509073,
+2463472.315676296, , ,  65.0726931, -2.7685324,
+2463745.984521945, , ,  67.4656992, -3.7680834,
+2463753.486165703, , , 164.6578183, -2.9528622,
+2463761.472489931, , , 262.2946321,  4.5134011,
+2463768.479657783, , , 358.9847606,  1.7021365,
+2464041.927599109, , , 359.8735735,  0.2932407,
+2464048.555318847, , ,  96.4502583, -5.2883405,
+2464056.305589724, , , 194.1054873,  1.0126929,
+2464064.448838316, , , 292.1124079,  4.9742234,
+2464337.127968610, , , 289.1681933,  4.2529661,
+2464344.699015005, , ,  26.8830872, -3.3858997,
+2464351.345675148, , , 123.6466305, -3.4246918,
+2464358.752554935, , , 221.1729488,  4.3184531,
+2464631.624921789, , , 217.5117120,  4.5405645,
+2464639.744199569, , , 315.6456164,  1.4619998,
+2464647.076434890, , ,  53.0152850, -4.9497256,
+2464653.720514246, , , 149.7145212, -0.1208968,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:47 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2036-Aug-21 17:36:32.1380 TT      
+Stop  time      : A.D. 2046-May-13 10:26:06.6554 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2464927.233705301, , , 149.2388868,  1.1071798,
+2464934.114325383, , , 245.8775343,  4.9929024,
+2464942.282472290, , , 343.7814527, -2.3558973,
+2464949.937759432, , ,  81.2178422, -4.2933491,
+2465223.216285195, , ,  83.0271601, -3.0678721,
+2465230.073972408, , , 179.5776270,  4.5413024,
+2465237.139669389, , , 276.3169704,  2.0189461,
+2465245.167849729, , ,  13.9704699, -5.0921166,
+2465518.197345612, , ,  15.0091412, -4.9856310,
+2465526.252173735, , , 112.9286989,  0.7813044,
+2465532.942499730, , , 209.4759794,  4.8248691,
+2465539.761465783, , , 306.1247285, -2.0008211,
+2465813.067570693, , , 304.4052451, -2.8747542,
+2465820.698838339, , ,  42.1617280, -3.8661286,
+2465828.653072602, , , 140.2252817,  3.9249497,
+2465835.609166802, , , 237.2586620,  2.7248480,
+2466108.741169933, , , 233.7170367,  1.7433268,
+2466115.387403006, , , 330.4239071, -5.1582259,
+2466123.201921770, , ,  68.3280324, -0.4282054,
+2466131.365116016, , , 166.6071289,  5.2882453,
+2466404.135331947, , , 164.6355999,  4.7924168,
+2466411.589421021, , , 261.8830574, -2.1499700,
+2466418.238878075, , , 358.3692450, -4.3001349,
+2466425.696258207, , ,  95.6719323,  3.2856105,
+2466698.970899885, , ,  97.1438006,  4.0715806,
+2466707.092827995, , , 194.8899412,  2.4173216,
+2466714.293071291, , , 291.7542309, -4.6998268,
+2466720.884991282, , ,  28.0417837, -1.2334461,
+2466994.597578763, , ,  30.1488197,  0.3012872,
+2467001.597574390, , , 126.9750313,  5.2058679,
+2467009.784570361, , , 224.9229996, -1.6309653,
+2467017.305053966, , , 322.1963337, -4.7312602,
+2467290.381197817, , , 321.0042594, -3.8466889,
+2467297.209289523, , ,  57.9100645,  3.8758859,
+2467304.416086659, , , 155.1747715,  2.8909215,
+2467312.547656154, , , 253.3428156, -4.7332724,
+2467585.109844796, , , 249.2778643, -4.7764278,
+2467593.144938446, , , 347.4331797, -0.7175263,
+2467599.835569579, , ,  84.2336905,  4.9949752,
+2467606.712248615, , , 181.2326436, -0.6063693,
+2467879.961595832, , , 179.1135953, -1.6303069,
+2467887.647102876, , , 276.6464484, -4.7139655,
+2467895.521719667, , ,  14.3949359,  2.8754930,
+2467902.412327853, , , 111.2040771,  3.9157836,
+2468175.937230818, , , 112.4052897,  2.6604965,
+2468182.578837937, , , 208.7439406, -4.7865670,
+2468190.424877196, , , 306.2366953, -1.5002226,
+2468198.498825322, , ,  43.9601917,  5.2287362,
+2468471.623133655, , ,  45.7775638,  4.9570783,
+2468478.934799252, , , 142.8503010, -1.3393361,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:48 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2046-May-20 03:16:30.7650 TT      
+Stop  time      : A.D. 2056-Feb-08 07:02:24.5051 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2468485.636467188, , , 239.3094073, -4.6588701,
+2468493.213770220, , , 336.5921564,  2.5705653,
+2468766.268833252, , , 336.0584071,  3.4087033,
+2468774.453551159, , ,  74.2806277,  3.2735603,
+2468781.568206100, , , 171.3972065, -4.2973483,
+2468788.175004924, , , 267.9816802, -2.1478570,
+2469061.485749228, , , 264.9303704, -1.0847385,
+2469068.577923917, , ,   2.1527017,  5.2764556,
+2469076.790493592, , , 100.5191461, -0.3448369,
+2469084.285245011, , , 198.1562088, -5.1792175,
+2469357.240587626, , , 195.1358657, -4.6062701,
+2469364.014812067, , , 291.8356893,  2.6698523,
+2469371.268179161, , ,  29.0343363,  3.9562558,
+2469379.427578551, , , 127.1672513, -3.8453065,
+2469652.339218249, , , 127.1480832, -4.3647692,
+2469660.245114384, , , 224.7162213, -1.9066723,
+2469666.889449354, , , 321.0869641,  4.8494876,
+2469673.799999576, , ,  57.7281603,  0.6969698,
+2469947.369611632, , ,  60.0400039, -0.8385622,
+2469955.170468333, , , 157.5390898, -5.0401084,
+2469962.911362881, , , 254.9574259,  2.1433302,
+2469969.694860634, , , 351.4453717,  4.4779184,
+2470243.204023121, , , 352.0657186,  3.3991613,
+2470249.899630570, , ,  88.7396611, -4.3074223,
+2470257.875929988, , , 186.6537001, -2.2935780,
+2470265.904408253, , , 284.5832403,  5.0182319,
+2470538.629718747, , , 281.4007163,  4.9509119,
+2470545.894680829, , ,  18.8070089,  0.0046844,
+2470552.684513658, , , 115.7233264, -4.9640421,
+2470560.378393881, , , 213.5534368,  1.4129558,
+2470833.128262906, , , 209.9224876,  2.1941553,
+2470841.319843553, , , 308.0953467,  4.3507862,
+2470848.382089667, , ,  45.1662108, -3.3579150,
+2470854.994091980, , , 141.8089256, -3.4744924,
+2471128.529477035, , , 141.7231458, -2.2257287,
+2471135.686278484, , , 238.6063939,  4.9974733,
+2471143.829303914, , , 336.4585097,  0.9403897,
+2471151.212620349, , ,  73.6027825, -5.2801599,
+2471424.612347061, , ,  75.6602091, -4.8765651,
+2471431.304628226, , , 172.0632061,  1.8226786,
+2471438.655659341, , , 269.0825025,  4.4417217,
+2471446.813865117, , ,   6.8639926, -3.1022199,
+2471719.793147237, , ,   7.5863186, -3.8842443,
+2471727.614742608, , , 105.3115122, -2.7199296,
+2471734.250036126, , , 201.8346229,  4.5775780,
+2471741.275689270, , , 298.7150347,  1.5419253,
+2472014.425063658, , , 296.5037269,  0.4026253,
+2472022.348838248, , ,  34.5710425, -5.2750549,
+2472030.025963668, , , 132.3711067,  1.0497380,
+2472036.793339179, , , 229.2329121,  4.9912123,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:48 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2056-Nov-07 12:22:14.1380 TT      
+Stop  time      : A.D. 2066-Jul-30 02:03:26.4064 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2472310.015441412, , , 225.8204764,  4.3254341,
+2472316.732391501, , , 322.5739707, -3.2145726,
+2472324.759038897, , ,  60.6668321, -3.4754154,
+2472332.776883525, , , 158.7769130,  4.3205025,
+2472605.664035567, , , 157.2988416,  4.6198189,
+2472612.805602443, , , 254.2146522,  1.4016247,
+2472619.621477490, , , 350.8346427, -4.9532992,
+2472627.352300294, , ,  88.3718843, -0.0414989,
+2472900.525375440, , ,  89.9407434,  1.3532668,
+2472908.676942491, , , 187.7190969,  4.8346713,
+2472915.616883787, , , 284.3347424, -2.5717938,
+2472922.228996382, , ,  20.6379022, -4.2055820,
+2473195.896065932, , ,  22.4970408, -2.9329196,
+2473203.193827211, , , 119.6451058,  4.6483021,
+2473211.304753168, , , 217.5519451,  1.7115133,
+2473218.563271804, , , 314.5996390, -5.1549611,
+2473491.725098373, , , 313.1065811, -4.9998972,
+2473498.404960710, , ,  49.8813444,  0.6844638,
+2473505.915314104, , , 147.4763720,  4.8110298,
+2473514.130327132, , , 245.7575461, -2.1828207,
+2473786.678852374, , , 241.6330892, -2.8144086,
+2473794.466881234, , , 339.5165161, -3.9015445,
+2473801.118054470, , ,  76.2618769,  3.8203271,
+2473808.220089050, , , 173.4780470,  2.8758898,
+2474081.360469637, , , 171.5853731,  1.7362674,
+2474089.323925322, , , 269.3569356, -5.1675134,
+2474096.898698491, , ,   6.7772181, -0.3762019,
+2474103.624221709, , , 103.3923693,  5.2782783,
+2474377.246278439, , , 104.9696371,  4.7310732,
+2474383.989566139, , , 201.4016777, -2.2972343,
+2474392.034096010, , , 299.0754683, -4.1456570,
+2474399.920621063, , ,  36.6069939,  3.5348804,
+2474673.120653172, , ,  38.3797367,  4.2570332,
+2474680.139873008, , , 135.1958837,  2.2041849,
+2474687.050704755, , , 231.8804190, -4.7728391,
+2474694.887419021, , , 329.4359457, -0.8826031,
+2474967.794907971, , , 328.4036237,  0.3259047,
+2474975.975463588, , ,  66.6508808,  5.1720269,
+2474982.847700787, , , 163.5521367, -1.6927562,
+2474989.524398977, , , 260.2343370, -4.7370352,
+2475262.771179271, , , 256.9604096, -3.9500766,
+2475270.157584316, , , 354.4708606,  3.7855596,
+2475278.261094680, , ,  92.7185917,  2.9067371,
+2475285.494119453, , , 190.0867985, -4.6782316,
+2475558.601418166, , , 187.5039279, -4.8074772,
+2475565.235474213, , , 284.0349251, -0.8450820,
+2475572.795952270, , ,  21.5043854,  4.9891544,
+2475580.996492212, , , 119.6428532, -0.6860767,
+2475853.941410968, , , 119.9782504, -1.8944766,
+2475861.585722296, , , 217.2825974, -4.5914559,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:49 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2066-Aug-05 17:01:25.7820 TT      
+Stop  time      : A.D. 2076-Apr-26 06:43:00.8997 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2475868.209326181, , , 313.6185810,  2.9919420,
+2475875.375707459, , ,  50.4867568,  3.8324682,
+2476148.807369633, , ,  52.6521581,  2.4646695,
+2476156.854741943, , , 150.4115438, -4.9312733,
+2476164.280399359, , , 247.5459992, -1.1972022,
+2476170.944844751, , , 343.9339810,  5.2488033,
+2476444.485908218, , , 344.2260407,  4.9532496,
+2476451.311430406, , ,  81.0588314, -1.3679198,
+2476459.456767146, , , 179.1762496, -4.5700825,
+2476467.265701772, , , 276.9238487,  2.7968452,
+2476740.073785083, , , 273.5739394,  3.3976640,
+2476747.058803518, , ,  10.6931673,  3.3892867,
+2476754.072985763, , , 107.8405251, -4.2323264,
+2476762.012843495, , , 205.9285568, -2.1292735,
+2477034.670365739, , , 202.4002142, -1.1328128,
+2477042.832867478, , , 300.5078948,  5.2882570,
+2477049.650958066, , ,  37.3047750, -0.2327994,
+2477056.362499386, , , 134.0197540, -5.2294686,
+2477329.870536791, , , 134.2843920, -4.5562297,
+2477337.321247688, , , 231.4302967,  2.8078230,
+2477345.330460755, , , 329.1285465,  3.8260786,
+2477352.446838807, , ,  65.9890345, -3.8961128,
+2477625.971410019, , ,  68.2336933, -4.5145608,
+2477632.569472360, , , 164.5608999, -1.7275862,
+2477640.234854243, , , 261.8931922,  4.8986166,
+2477648.379474482, , , 359.6707582,  0.2726484,
+2477921.349733050, , ,   0.0830301, -1.0416084,
+2477928.906219106, , ,  97.5801374, -4.9830450,
+2477935.560453180, , , 194.1521514,  2.2661034,
+2477942.871906005, , , 291.3446448,  4.3803247,
+2478215.842358009, , , 288.6475810,  3.4862995,
+2478223.982629801, , ,  26.9428139, -4.3273297,
+2478231.338422211, , , 124.4277396, -2.3186129,
+2478238.014336495, , , 221.2111303,  4.9683136,
+2478511.302152917, , , 217.9821720,  4.9364415,
+2478518.155587064, , , 314.8450730,  0.1979933,
+2478526.331207324, , ,  53.0581017, -4.9533474,
+2478534.095605823, , , 150.8862907,  1.3689281,
+2478807.126050104, , , 149.9186780,  2.3845932,
+2478814.009700507, , , 246.5606900,  4.3099068,
+2478821.052241685, , , 343.3740477, -3.3872570,
+2478829.016174939, , ,  81.1069336, -3.3470028,
+2479102.111929502, , ,  82.7550405, -1.9573194,
+2479110.188202624, , , 180.4692745,  5.1237643,
+2479116.908758820, , , 276.8787876,  0.7092429,
+2479123.668180852, , ,  13.3223408, -5.2962036,
+2479397.242637067, , ,  14.8538090, -4.8377742,
+2479404.834670322, , , 112.3227495,  2.0362006,
+2479412.772064913, , , 210.0931167,  4.2965927,
+2479419.779871524, , , 306.9254763, -3.2603452,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:50 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2077-Jan-24 12:47:37.1720 TT      
+Stop  time      : A.D. 2086-Oct-15 18:21:06.7024 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2479693.033069120, , , 305.1665887, -3.8678521,
+2479699.651275993, , ,  41.8936432, -2.8322413,
+2479707.465737894, , , 139.8172318,  4.5580538,
+2479715.625567941, , , 238.0682746,  1.3782191,
+2479988.209972893, , , 233.9710234,  0.4311867,
+2479995.731660021, , , 331.5612892, -5.2839674,
+2480002.406297925, , ,  68.3121942,  0.8864824,
+2480009.811123271, , , 165.8198061,  5.0331415,
+2480282.834146726, , , 164.1612013,  4.3026099,
+2480290.975294064, , , 262.0725292, -3.3472122,
+2480298.231376723, , , 359.1489734, -3.4541349,
+2480304.876540494, , ,  95.6545369,  4.2503011,
+2480578.564978804, , ,  97.5419077,  4.7023272,
+2480585.481640960, , , 194.1387616,  1.2150066,
+2480593.643168458, , , 291.9190869, -4.9742154,
+2480601.247335541, , ,  29.1719587,  0.2526814,
+2480874.543210333, , ,  30.8857349,  1.6397850,
+2480881.346096674, , , 127.5193807,  4.7451811,
+2480888.508658784, , , 224.4744954, -2.7553524,
+2480896.550957492, , , 322.2551190, -3.9493367,
+2481169.346860314, , , 320.7396249, -2.8970869,
+2481177.417599009, , ,  58.9028488,  4.7337189,
+2481184.103932235, , , 155.6426260,  1.6913336,
+2481190.964317241, , , 252.5365391, -5.1707145,
+2481464.110153432, , , 249.0579915, -4.9983915,
+2481471.777941558, , , 346.8369722,  0.5936955,
+2481479.689816120, , ,  84.8762692,  4.8303986,
+2481486.665059801, , , 181.9743057, -2.0200827,
+2481759.921065437, , , 179.8644658, -2.8446429,
+2481766.525797270, , , 276.3363063, -3.9720202,
+2481774.368146595, , ,  14.0483962,  3.7991737,
+2481782.482091905, , , 112.0642424,  2.7967030,
+2482055.497932254, , , 112.7749645,  1.4262054,
+2482062.874203851, , , 209.8145141, -5.2166956,
+2482069.543934290, , , 306.1834069, -0.2127651,
+2482077.028257378, , ,  43.3405954,  5.2624890,
+2482350.316016992, , ,  45.2890498,  4.6481301,
+2482358.489969963, , , 143.1983212, -2.6583772,
+2482365.610386652, , , 240.0611875, -3.9948033,
+2482372.234909314, , , 336.4290476,  3.6733320,
+2482645.774229368, , , 336.3510184,  4.2638951,
+2482652.804364761, , ,  73.4159911,  2.1889067,
+2482661.019556716, , , 171.6366082, -4.8121018,
+2482668.532831929, , , 269.1234206, -0.7068790,
+2482941.444975518, , , 265.6793415,  0.2724464,
+2482948.239252801, , ,   2.5974408,  5.2009435,
+2482955.501011762, , ,  99.9941663, -1.5635478,
+2482963.630673231, , , 198.2775481, -4.7133955,
+2483236.249297636, , , 194.9513085, -3.9372664,
+2483244.264660907, , , 292.8769393,  3.8440794,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:51 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2086-Oct-22 09:58:31.9970 TT      
+Stop  time      : A.D. 2096-Jul-13 00:07:45.3704 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2483250.915648113, , ,  29.4774930,  2.9952933,
+2483257.821188668, , , 126.3568867, -4.6113144,
+2483531.265937040, , , 126.9017331, -4.8543440,
+2483538.989908537, , , 224.2936742, -0.6102307,
+2483546.789221868, , , 321.7704571,  5.0082975,
+2483553.650346651, , ,  58.3641188, -0.7564830,
+2483827.285735759, , ,  60.7409891, -2.1385501,
+2483833.912451483, , , 157.1124669, -4.5013820,
+2483841.841008267, , , 254.7127780,  3.2124213,
+2483849.856018623, , , 352.3788638,  3.5410506,
+2484122.851865066, , , 352.4963359,  2.2893803,
+2484130.148047107, , ,  89.7675652, -4.9831465,
+2484136.890673707, , , 186.4577314, -1.0862760,
+2484144.526617688, , , 284.0035796,  5.2692545,
+2484417.333006868, , , 280.8707975,  4.9603483,
+2484425.558476193, , ,  19.2556492, -1.4205351,
+2484432.628773670, , , 116.4570234, -4.6102109,
+2484439.278688939, , , 213.2245548,  2.6594690,
+2484712.591808052, , , 210.1724755,  3.3142633,
+2484719.671719124, , , 307.2323905,  3.5053266,
+2484727.880418364, , ,  45.4469418, -4.2154043,
+2484735.334196048, , , 142.9353312, -2.2141610,
+2485008.517121183, , , 142.4956413, -0.9340490,
+2485015.240005365, , , 238.9608930,  5.2749556,
+2485022.529260302, , , 335.9870443, -0.3041943,
+2485030.659912354, , ,  73.8509755, -5.1763315,
+2485303.722385901, , ,  75.5848921, -4.3976670,
+2485311.608455210, , , 173.1296823,  3.1372872,
+2485318.207384252, , , 269.4302898,  3.6720213,
+2485325.191120776, , ,   6.0919749, -4.0427756,
+2485598.639534358, , ,   7.2253835, -4.5595303,
+2485606.492664320, , , 104.9862654, -1.4806991,
+2485614.193444778, , , 202.5588489,  4.9545063,
+2485620.974266637, , , 299.1996254,  0.1188085,
+2485894.297491119, , , 297.1570812, -0.9567267,
+2485900.983703391, , ,  33.9646105, -5.0409925,
+2485909.027416464, , , 132.1386063,  2.2555624,
+2485917.033505770, , , 230.2566060,  4.3216421,
+2486189.697993683, , , 226.2926325,  3.4929168,
+2486196.949750194, , , 323.5834784, -4.2457441,
+2486203.729499848, , ,  60.4178184, -2.4612216,
+2486211.452395198, , , 158.2259797,  4.9283663,
+2486484.380861429, , , 156.8395247,  4.9409968,
+2486492.561780486, , , 254.7589557, -0.0294740,
+2486499.551337787, , , 351.5470997, -4.9623499,
+2486506.179469107, , ,  88.0072610,  1.2914229,
+2486779.885296359, , ,  90.1063878,  2.5832952,
+2486787.065044267, , , 186.9585123,  4.1704672,
+2486795.211883256, , , 284.7253330, -3.6234498,
+2486802.505386232, , ,  21.6783707, -3.1394532,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 07:45:52 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Moon (301)                      {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 2097-Apr-12 09:29:15.2030 TT      
+Stop  time      : A.D. 2099-Oct-07 09:24:34.9088 TT      
+Step-size       : 0 steps
+*******************************************************************************
+Target pole/equ : MOON_ME                         {East-longitude positive}
+Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Earth
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : JD  
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261008.p270104                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-08. PREDICTS-> 2027-JAN-03
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+Date_________JDTT, , ,    ObsEcLon,   ObsEcLat,
+***********************************************
+$$SOE
+2487075.895314849, , ,  23.2758804, -1.7330818,
+2487082.581577619, , , 119.8252700,  5.1464700,
+2487090.008320826, , , 217.0680295,  0.4960617,
+2487098.174787892, , , 315.0000055, -5.2834997,
+2487370.914618815, , , 313.0714716, -4.8062047,
+2487378.763064386, , ,  51.0310353,  2.1290766,
+2487385.377351397, , , 147.7194820,  4.2982345,
+2487392.478454031, , , 244.8805509, -3.2679353,
+2487665.495868487, , , 241.2293447, -3.7643223,
+2487673.416186398, , , 339.2434875, -2.8596966,
+2487681.075470662, , ,  77.0098686,  4.5472514,
+2487687.830321678, , , 173.8728007,  1.5779332,
+2487961.204048656, , , 172.2194102,  0.4042510,
+2487967.910362051, , , 268.7620514, -5.2932817,
+2487975.950428981, , ,   6.6337906,  0.9197284,
+2487983.892070704, , , 104.4444013,  5.0125386,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************

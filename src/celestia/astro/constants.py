@@ -80,3 +80,13 @@ FK5_LAMBDA_PRIME_T2_DEG: Final = -0.00031
 # IAU SOFA / IERS Conventions; copies in docs/references/erfa/.
 PRECESSION_RATE_CORRECTION_ARCSEC_PER_CENTURY: Final = -0.29965
 FRAME_BIAS_LONGITUDE_ARCSEC: Final = -0.041775
+
+# General precession in longitude p_A, IAU 2006 (arcsec, coefficients of T**1..T**5).
+# ERFA eraP06e; copy in docs/references/erfa/p06e.c. Used for the Moon (D-031).
+GENERAL_PRECESSION_ARCSEC: Final = (5028.796195, 1.1054348, 0.00007964, -0.000023857, -0.0000000383)
+
+# Speed of light, km/s, exact (SI definition of the metre).
+SPEED_OF_LIGHT_KM_S: Final = 299_792.458
+
+# Astronomical unit, km, exact (IAU 2012 Resolution B2).
+ASTRONOMICAL_UNIT_KM: Final = 149_597_870.700

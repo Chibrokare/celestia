@@ -46,6 +46,11 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
+# Generated data modules (tools/gen_*.py): one term per line.
+"src/celestia/astro/elp82b_data.py" = ["E501"]
+
+[tool.ruff.format]
+exclude = ["src/celestia/astro/elp82b_data.py"]
 
 [tool.mypy]
 python_version = "3.11"
