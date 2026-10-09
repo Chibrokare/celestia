@@ -138,16 +138,16 @@ def test_network_of() -> None:
     assert ntp.network_of("not-an-ip") is None
 
 
-def test_same_network_counts_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    addresses = {
-        "a": "162.159.200.1",
-        "b": "162.159.200.123",
-        "c": "196.192.32.7",
-        "d": None,
-    }
-    monkeypatch.setattr(ntp, "answering_address", addresses.get)
+def test_same_network_counts_once() -> None:
+    addresses = {"a": "162.159.200.1", "b": "162.159.200.123", "c": "196.192.32.7", "d": ""}
     network = FakeNetwork(POSIX_2026)
-    result = synchronise(SERVERS, network.exchange, Pacing(1, 0.0, _no_sleep))
+
+    def exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
+        result = network.exchange(server, request, timeout_s)
+        sntp._answered.address = addresses[server]
+        return result
+
+    result = synchronise(SERVERS, exchange, Pacing(1, 0.0, _no_sleep))
     assert set(result.accepted) == {"a", "c", "d"}
     assert ("b", "duplicate of a (same network)") in result.rejected
     report = next(r for r in result.reports if r.server == "b")

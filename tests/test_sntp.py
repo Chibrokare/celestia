@@ -156,6 +156,7 @@ def test_udp_exchange_falls_back_to_next_address(monkeypatch: pytest.MonkeyPatch
         server.close()
         dead.close()
     assert sample.stratum == 2
+    assert sample.address == "127.0.0.1"
 
 
 def test_udp_exchange_raises_last_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -250,7 +251,15 @@ def test_probe_resolution_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "Name or service not known" in (results[0].error or "")
 
 
-def test_answering_address(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sntp, "_preferred", {"s": (socket.AF_INET, 2, 0, ("198.51.100.7", 123))})
-    assert sntp.answering_address("s") == "198.51.100.7"
-    assert sntp.answering_address("other") is None
+def test_sample_address_is_that_of_its_own_reply() -> None:
+    """Regression (2026-10-09): the address must come from the reply, not a later one."""
+
+    def exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
+        sntp._answered.address = "198.51.100.1"
+        return reply(request, POSIX_2026, POSIX_2026), 0, 1_000_000
+
+    def silent(server: str, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
+        return reply(request, POSIX_2026, POSIX_2026), 0, 1_000_000
+
+    assert query("x", exchange).address == "198.51.100.1"
+    assert query("x", silent).address == ""

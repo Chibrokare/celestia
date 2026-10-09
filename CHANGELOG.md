@@ -51,6 +51,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.seasons` utilise le solveur commun `astro.angle_events` (sécante au lieu de Newton).
 
 ### Fixed
+- Diagnostic et dédoublonnage NTP : l'adresse attribuée à un serveur est celle de la réponse retenue, plus la dernière adresse ayant répondu.
 - Client SNTP : chaque adresse résolue est essayée, IPv4 d'abord (la première adresse pouvait être une IPv6 non routée).
 - Synchronisation bornée à 13 s ; l'affichage unique annonce l'attente, signale une synchronisation non terminée et détaille chaque serveur même en cas d'échec total.
 

@@ -66,6 +66,7 @@ class NtpSample(NamedTuple):
         leap_indicator: NTP leap indicator (0 to 2).
         root_ns: Server's own contribution to the bound: root_delay / 2 + root_dispersion.
         root_delay_ns: Root delay announced by the server (diagnosis).
+        address: IP address that sent this reply ("" if unknown).
     """
 
     server: str
@@ -77,6 +78,7 @@ class NtpSample(NamedTuple):
     leap_indicator: int
     root_ns: int = 0
     root_delay_ns: int = 0
+    address: str = ""
 
     @property
     def offset_ns(self) -> int:
@@ -152,6 +154,8 @@ def _addresses(server: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
 _Address = tuple[int, int, int, tuple[object, ...]]
 _preferred: dict[str, _Address] = {}
 _preferred_lock = threading.Lock()
+_answered = threading.local()
+"""Address that answered the last exchange of the current thread (read by ``query``)."""
 
 
 def _exchange_address(
@@ -196,15 +200,9 @@ def udp_exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, 
             continue
         with _preferred_lock:
             _preferred[server] = candidate
+        _answered.address = str(candidate[3][0])
         return result
     raise last_error
-
-
-def answering_address(server: str) -> str | None:
-    """Return the IP address that answered last for ``server``, if any."""
-    with _preferred_lock:
-        preferred = _preferred.get(server)
-    return None if preferred is None else str(preferred[3][0])
 
 
 class ProbeResult(NamedTuple):
@@ -273,11 +271,13 @@ def query(
         SntpError: If the exchange fails or the reply is rejected.
     """
     nonce = os.urandom(8) if nonce is None else nonce
+    _answered.address = ""
     try:
         reply, t1, t4 = exchange(server, build_request(nonce), timeout_s)
     except OSError as error:
         raise SntpError(f"{server}: {error}") from error
-    return parse_reply(server, reply, nonce, t1, t4)
+    sample = parse_reply(server, reply, nonce, t1, t4)
+    return sample._replace(address=_answered.address)
 
 
 MAX_DELAY_NS: Final = 2 * NS_PER_S

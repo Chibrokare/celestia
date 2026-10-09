@@ -35,7 +35,6 @@ from celestia.timesource.sntp import (
     Exchange,
     NtpSample,
     SntpError,
-    answering_address,
     best_sample,
     query,
     udp_exchange,
@@ -133,7 +132,7 @@ def network_of(address: str | None) -> str | None:
     return str(ipaddress.ip_network(f"{ip}/{prefix}", strict=False))
 
 
-def duplicate_sources(samples: list[NtpSample], addresses: dict[str, str | None]) -> dict[str, str]:
+def duplicate_sources(samples: list[NtpSample]) -> dict[str, str]:
     """Return {duplicate server: kept server}, keeping one sample per network.
 
     Within a network the sample with the smallest error bound is kept; a
@@ -142,7 +141,7 @@ def duplicate_sources(samples: list[NtpSample], addresses: dict[str, str | None]
     kept: dict[str, NtpSample] = {}
     duplicates: dict[str, str] = {}
     for sample in sorted(samples, key=lambda s: s.error_ns):
-        key = network_of(addresses.get(sample.server)) or f"host:{sample.server}"
+        key = network_of(sample.address) or f"host:{sample.server}"
         if key in kept:
             duplicates[sample.server] = kept[key].server
         else:
@@ -235,8 +234,7 @@ def synchronise(
         raise SynchronisationError(
             "; ".join(reason for _, reason in failures) or "no server", failed_reports
         )
-    addresses = {s.server: answering_address(s.server) for s in best}
-    duplicates = duplicate_sources(best, addresses)
+    duplicates = duplicate_sources(best)
     reference_mono = max(s.mono_ns for s in best)
     aged_all = [
         s._replace(
@@ -269,7 +267,7 @@ def synchronise(
                     reason,
                     sample.stratum,
                     sample.root_ns,
-                    addresses.get(server),
+                    sample.address or None,
                 )
             )
     return Synchronisation(

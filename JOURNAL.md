@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Essai v15 : défaut d'attribution des adresses corrigé
+- Essai par l'utilisateur (`--once`) : SYNCHRONISÉ, « 2 serveurs », incertitude ±139 ms ; heure, date, saison et Lune affichées.
+- Défaut constaté dans le diagnostic : `0.pool.ntp.org` affiché à 196.192.32.7 avec la signature de Cloudflare (strate 3, ±104 ms côté serveur), et `0.mg.pool.ntp.org` (vraiment 196.192.32.7, strate 2) écarté comme doublon. Cause : l'adresse était lue après la synchronisation (dernière adresse ayant répondu), pas celle du meilleur échantillon ; après une requête perdue, l'adresse avait changé. Conséquence : les « 2 serveurs » comptés étaient tous deux Cloudflare — indépendance surestimée, borne non affectée.
+- Correction : chaque échantillon porte l'adresse qui a envoyé sa réponse (mémoire locale au fil d'exécution, lue dans `query`) ; le dédoublonnage par réseau (D-048) l'utilise. Test de non-régression ajouté ; `answering_address` supprimé (inutilisé).
+- Vérification : 1 904 tests passants, couverture 100 %, ruff et `mypy --strict` propres.
+- Prochaine étape : nouvel essai `--once` (attendu : Cloudflare et 196.192.32.7 comptés séparément), puis interface Dear PyGui.
+
 ## 2026-10-09 — Test NTP élargi, liste de serveurs révisée (D-048)
 - Essai par l'utilisateur (`--ntp-test` sur 12 cibles) : adresse de contrôle 192.0.2.1 muette, donc aucune interception ; chaque adresse répond 3/3 ou 0/3, donc filtrage et non perte de paquets.
 - Joignables : `time.cloudflare.com` (≈ 38 ms), `time.apple.com` (≈ 82 ms), `time.windows.com` (340 ms, strate 4, délai racine annoncé 0), `0.pool.ntp.org` et `0.mg.pool.ntp.org` (Cloudflare, 196.192.32.7 à ≈ 35 ms, 41.204.120.137 à ≈ 260 ms). Muets : NIST, PTB, NPL, zones mu, re, za.
