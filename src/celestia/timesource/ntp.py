@@ -45,6 +45,26 @@ SAMPLE_SPACING_S: Final = 2.0
 """Pause between two requests to the same server (courtesy towards public servers)."""
 
 
+class ServerReport(NamedTuple):
+    """Outcome for one server, for diagnosis.
+
+    Attributes:
+        server: Host name.
+        accepted: True if the server's sample was used.
+        delay_ns: Round-trip delay of the best sample (None on failure).
+        error_ns: Error bound of the best sample (None on failure).
+        deviation_ns: Offset of the server minus the combined result (None on failure).
+        reason: Why the server was not used (None if accepted).
+    """
+
+    server: str
+    accepted: bool
+    delay_ns: int | None
+    error_ns: int | None
+    deviation_ns: int | None
+    reason: str | None
+
+
 class Synchronisation(NamedTuple):
     """Combined result of one synchronisation.
 
@@ -54,6 +74,7 @@ class Synchronisation(NamedTuple):
         error_ns: Error bound at the reference point.
         accepted: Servers whose sample was used.
         rejected: Servers that failed or were rejected, with the reason.
+        reports: One report per server queried, in query order.
     """
 
     mono_ns: int
@@ -61,6 +82,7 @@ class Synchronisation(NamedTuple):
     error_ns: int
     accepted: tuple[str, ...]
     rejected: tuple[tuple[str, str], ...]
+    reports: tuple[ServerReport, ...] = ()
 
 
 class SynchronisationError(RuntimeError):
@@ -147,10 +169,30 @@ def synchronise(
         for s in best
     ]
     offset, error_ns, accepted, rejected = combine(aged)
+    by_server = {s.server: s for s in aged}
+    failed = dict(failures)
+    reports = []
+    for server in servers:
+        sample = by_server.get(server)
+        if sample is None:
+            reports.append(ServerReport(server, False, None, None, None, failed.get(server)))
+        else:
+            used = sample in accepted
+            reports.append(
+                ServerReport(
+                    server,
+                    used,
+                    sample.delay_ns,
+                    sample.error_ns,
+                    sample.offset_ns - offset,
+                    None if used else "false ticker",
+                )
+            )
     return Synchronisation(
         reference_mono,
         reference_mono + offset,
         error_ns,
         tuple(s.server for s in accepted),
         tuple(failures) + tuple((s.server, "false ticker") for s in rejected),
+        tuple(reports),
     )

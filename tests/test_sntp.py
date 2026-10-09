@@ -125,3 +125,48 @@ def test_udp_exchange_with_local_server() -> None:
     assert sample.server == "127.0.0.1"
     assert sample.delay_ns >= 0
     assert sample.stratum == 2
+
+
+def test_udp_exchange_falls_back_to_next_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    server.bind(("127.0.0.1", 0))
+    port = server.getsockname()[1]
+    dead = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    dead.bind(("127.0.0.1", 0))  # bound but never answers
+    dead_port = dead.getsockname()[1]
+
+    def fake_addresses(_: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
+        return [
+            (socket.AF_INET, socket.SOCK_DGRAM, 0, ("127.0.0.1", dead_port)),
+            (socket.AF_INET, socket.SOCK_DGRAM, 0, ("127.0.0.1", port)),
+        ]
+
+    def serve() -> None:
+        request, address = server.recvfrom(1024)
+        server.sendto(reply(request, POSIX_2026, POSIX_2026), address)
+
+    monkeypatch.setattr(sntp, "_addresses", fake_addresses)
+    thread = threading.Thread(target=serve)
+    thread.start()
+    try:
+        sample = query("two-addresses", timeout_s=0.3)
+    finally:
+        thread.join(5)
+        server.close()
+        dead.close()
+    assert sample.stratum == 2
+
+
+def test_udp_exchange_raises_last_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sntp, "_addresses", lambda _: [])
+    with pytest.raises(SntpError, match="no address"):
+        query("nowhere", timeout_s=0.1)
+
+
+def test_addresses_ipv4_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    infos = [
+        (socket.AF_INET6, socket.SOCK_DGRAM, 17, "", ("::1", 123, 0, 0)),
+        (socket.AF_INET, socket.SOCK_DGRAM, 17, "", ("127.0.0.1", 123)),
+    ]
+    monkeypatch.setattr("socket.getaddrinfo", lambda *args, **kwargs: infos)
+    assert [family for family, *_ in sntp._addresses("x")] == [socket.AF_INET, socket.AF_INET6]

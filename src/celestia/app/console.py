@@ -23,7 +23,12 @@ from celestia.app.display import (
 from celestia.astro.timescales import tai_ns_to_tt_ns
 from celestia.timesource.clock import ReferenceClock
 from celestia.timesource.constants import RESYNC_INTERVAL_NS
-from celestia.timesource.ntp import Synchronisation, SynchronisationError, synchronise
+from celestia.timesource.ntp import (
+    ServerReport,
+    Synchronisation,
+    SynchronisationError,
+    synchronise,
+)
 from celestia.timesource.state import Settings, StateError, load, save, state_path
 
 _CLEAR: Final = "\x1b[2J\x1b[H"
@@ -53,6 +58,7 @@ class SyncWorker:
         self.clock = clock
         self._sync = sync
         self.servers = 0
+        self.reports: tuple[ServerReport, ...] = ()
         self.last_error: str | None = None
         self.first_done = threading.Event()
         self._stop = threading.Event()
@@ -66,6 +72,7 @@ class SyncWorker:
         else:
             self.clock.apply(result)
             self.servers = len(result.accepted)
+            self.reports = result.reports
             self.last_error = None
         self.first_done.set()
 
@@ -81,6 +88,50 @@ class SyncWorker:
     def stop(self) -> None:
         """Ask the background thread to stop."""
         self._stop.set()
+
+
+_REASONS: Final = (
+    ("timed out", "pas de réponse (délai dépassé)"),
+    ("getaddrinfo", "nom introuvable (DNS)"),
+    ("Name or service not known", "nom introuvable (DNS)"),
+    ("unreachable", "réseau injoignable"),
+    ("false ticker", "écarté : en désaccord avec les autres serveurs"),
+    ("kiss-o'-death", "refus du serveur (kiss-o'-death)"),
+    ("not synchronised", "serveur non synchronisé"),
+    ("does not match", "réponse ne correspondant pas à la requête"),
+)
+
+
+def explain(reason: str | None) -> str:
+    """Return a French explanation of a server failure (raw reason kept in brackets)."""
+    if reason is None:
+        return "raison inconnue"
+    for key, text in _REASONS:
+        if key in reason:
+            return f"{text} [{reason}]"
+    return reason
+
+
+def _ms(value_ns: int, signed: bool = False) -> str:
+    milliseconds = round(value_ns / 1_000_000)
+    return f"{milliseconds:+d} ms" if signed else f"{milliseconds} ms"
+
+
+def server_lines(reports: Sequence[ServerReport]) -> list[str]:
+    """Return one diagnostic line per NTP server."""
+    lines = ["  Serveurs NTP :"]
+    for report in reports:
+        if report.delay_ns is None or report.error_ns is None or report.deviation_ns is None:
+            lines.append(f"    ✗ {report.server} — {explain(report.reason)}")
+            continue
+        mark = "✓" if report.accepted else "✗"
+        detail = (
+            f"aller-retour {_ms(report.delay_ns)}, borne ±{_ms(report.error_ns)}, "
+            f"écart {_ms(report.deviation_ns, signed=True)}"
+        )
+        suffix = "" if report.accepted else f" — {explain(report.reason)}"
+        lines.append(f"    {mark} {report.server} — {detail}{suffix}")
+    return lines
 
 
 def frame(
@@ -100,6 +151,8 @@ def frame(
     text = render_text(build_snapshot(reading, astro, settings, worker.servers, problem))
     if worker.last_error is not None:
         text += f"\n  ! Dernière synchronisation échouée : {worker.last_error}"
+    if worker.reports:
+        text += "\n\n" + "\n".join(server_lines(worker.reports))
     return text, astro
 
 

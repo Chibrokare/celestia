@@ -80,3 +80,21 @@ def test_offset_error_bound_contains_truth_with_asymmetry() -> None:
     network = FakeNetwork(POSIX_2026, offsets_ns={"a": 3_000_000, "b": -3_000_000})
     result = synchronise(("a", "b", "c"), network.exchange, samples=1, sleep=_no_sleep)
     assert abs(result.tai_ns - _true_tai(network, result.mono_ns)) <= result.error_ns
+
+
+def test_reports_cover_every_server() -> None:
+    network = FakeNetwork(POSIX_2026, offsets_ns={"d": 5 * NS_PER_S}, failing={"b"})
+    result = synchronise(SERVERS, network.exchange, samples=1, sleep=_no_sleep)
+    reports = {r.server: r for r in result.reports}
+    assert [r.server for r in result.reports] == list(SERVERS)
+    assert reports["a"].accepted
+    assert reports["a"].reason is None
+    assert reports["a"].delay_ns == 2 * network.latency_ns
+    assert not reports["b"].accepted
+    assert reports["b"].delay_ns is None
+    assert reports["b"].reason is not None
+    assert "timed out" in reports["b"].reason
+    assert not reports["d"].accepted
+    assert reports["d"].reason == "false ticker"
+    assert reports["d"].deviation_ns is not None
+    assert reports["d"].deviation_ns > 4 * NS_PER_S

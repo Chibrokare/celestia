@@ -10,7 +10,7 @@ from celestia.app import console
 from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import utc_from_calendar, utc_to_tai_ns
 from celestia.timesource.clock import ReferenceClock
-from celestia.timesource.ntp import Synchronisation, SynchronisationError
+from celestia.timesource.ntp import ServerReport, Synchronisation, SynchronisationError
 from celestia.timesource.state import STATE_FILE_NAME, Settings, load
 
 TAI_NOW = utc_to_tai_ns(utc_from_calendar(2026, 10, 9, 12, 0, 0))
@@ -101,3 +101,30 @@ def test_module_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit) as raised:
         runpy.run_module("celestia", run_name="__main__")
     assert raised.value.code == 7
+
+
+def test_server_lines_and_explanations() -> None:
+    reports = (
+        ServerReport("a", True, 236_000_000, 118_000_000, 2_400_000, None),
+        ServerReport("b", False, None, None, None, "b: timed out"),
+        ServerReport("c", False, 240_000_000, 120_000_000, 900_000_000, "false ticker"),
+    )
+    lines = console.server_lines(reports)
+    assert lines[1] == "    ✓ a — aller-retour 236 ms, borne ±118 ms, écart +2 ms"
+    assert lines[2] == "    ✗ b — pas de réponse (délai dépassé) [b: timed out]"
+    assert lines[3].startswith("    ✗ c — aller-retour 240 ms")
+    assert "en désaccord" in lines[3]
+    assert console.explain(None) == "raison inconnue"
+    assert console.explain("odd") == "odd"
+
+
+def test_frame_lists_servers() -> None:
+    clock = ReferenceClock(lambda: MONO)
+    reports = (ServerReport("a", True, 1_000_000, 500_000, 0, None),)
+    worker = console.SyncWorker(
+        clock, lambda: Synchronisation(MONO, TAI_NOW, 500_000, ("a",), (), reports)
+    )
+    worker.run_once()
+    text, _ = console.frame(clock, worker, Settings(), None, None)
+    assert "Serveurs NTP :" in text
+    assert "✓ a — aller-retour 1 ms" in text

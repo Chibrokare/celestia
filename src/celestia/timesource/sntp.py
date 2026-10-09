@@ -130,24 +130,36 @@ def parse_reply(server: str, reply: bytes, nonce: bytes, t1_ns: int, t4_ns: int)
     return NtpSample(server, t4_ns, utc_to_tai_ns(utc), error, delay, stratum, leap)
 
 
+def _addresses(server: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
+    """Resolve ``server``; IPv4 addresses first (IPv6 is often announced but not routed)."""
+    infos = socket.getaddrinfo(server, NTP_PORT, type=socket.SOCK_DGRAM)
+    ordered = sorted(infos, key=lambda info: info[0] != socket.AF_INET)
+    return [(family, kind, proto, address) for family, kind, proto, _, address in ordered]
+
+
 def udp_exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
     """Send ``request`` to ``server`` over UDP; stamp with the monotonic counter.
 
     Name resolution happens before t1 so that it does not count in the delay.
+    Each resolved address is tried in turn (IPv4 first) until one answers.
 
     Raises:
-        OSError: On resolution or network failure, or timeout.
+        OSError: On resolution failure, or when no address answers.
     """
-    family, kind, proto, _, address = socket.getaddrinfo(server, NTP_PORT, type=socket.SOCK_DGRAM)[
-        0
-    ]
-    with socket.socket(family, kind, proto) as sock:
-        sock.settimeout(timeout_s)
-        t1 = time.perf_counter_ns()
-        sock.sendto(request, address)
-        reply, _ = sock.recvfrom(1024)
-        t4 = time.perf_counter_ns()
-    return reply, t1, t4
+    last_error: OSError = OSError(f"{server}: no address")
+    for family, kind, proto, address in _addresses(server):
+        try:
+            with socket.socket(family, kind, proto) as sock:
+                sock.settimeout(timeout_s)
+                t1 = time.perf_counter_ns()
+                sock.sendto(request, address)
+                reply, _ = sock.recvfrom(1024)
+                t4 = time.perf_counter_ns()
+        except OSError as error:
+            last_error = error
+            continue
+        return reply, t1, t4
+    raise last_error
 
 
 def query(
