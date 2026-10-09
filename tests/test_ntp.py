@@ -131,11 +131,11 @@ def test_max_duration_constant() -> None:
 
 
 def test_network_of() -> None:
-    assert ntp.network_of("162.159.200.123") == "162.159.200.0/24"
-    assert ntp.network_of("2606:4700:f1::123") == "2606:4700:f1::/48"
-    assert ntp.network_of(None) is None
-    assert ntp.network_of("") is None
-    assert ntp.network_of("not-an-ip") is None
+    assert sntp.network_of("162.159.200.123") == "162.159.200.0/24"
+    assert sntp.network_of("2606:4700:f1::123") == "2606:4700:f1::/48"
+    assert sntp.network_of(None) is None
+    assert sntp.network_of("") is None
+    assert sntp.network_of("not-an-ip") is None
 
 
 def test_same_network_counts_once() -> None:
@@ -155,3 +155,16 @@ def test_same_network_counts_once() -> None:
     assert report.address == "162.159.200.123"
     assert report.reason == "duplicate of a (same network)"
     assert report.deviation_ns is not None
+
+
+def test_udp_synchronisation_spreads_addresses(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, ...]] = []
+    monkeypatch.setattr(ntp, "spread_addresses", lambda servers: calls.append(tuple(servers)))
+
+    def no_address(_: str) -> list[object]:
+        raise OSError("no address")
+
+    monkeypatch.setattr(sntp, "_addresses", no_address)
+    with pytest.raises(SynchronisationError):
+        synchronise(("x",), sntp.udp_exchange, Pacing(1, 0.0, _no_sleep))
+    assert calls == [("x",)]

@@ -22,7 +22,6 @@ the smallest error bound is kept, so that one operator cannot outvote the
 others in the median (D-048).
 """
 
-import ipaddress
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -36,7 +35,9 @@ from celestia.timesource.sntp import (
     NtpSample,
     SntpError,
     best_sample,
+    network_of,
     query,
+    spread_addresses,
     udp_exchange,
 )
 
@@ -118,18 +119,6 @@ class SynchronisationError(RuntimeError):
         """Keep the per-server reports with the message."""
         super().__init__(message)
         self.reports = reports
-
-
-def network_of(address: str | None) -> str | None:
-    """Return the network (IPv4 /24, IPv6 /48) of ``address``, or None if unknown."""
-    if not address:
-        return None
-    try:
-        ip = ipaddress.ip_address(address)
-    except ValueError:
-        return None
-    prefix = 24 if ip.version == 4 else 48
-    return str(ipaddress.ip_network(f"{ip}/{prefix}", strict=False))
 
 
 def duplicate_sources(samples: list[NtpSample]) -> dict[str, str]:
@@ -215,6 +204,8 @@ def synchronise(
     """
     pacing = Pacing() if pacing is None else pacing
     deadline = pacing.monotonic() + SERVER_DEADLINE_S
+    if exchange is udp_exchange:
+        spread_addresses(servers)
     best: list[NtpSample] = []
     failures: list[tuple[str, str]] = []
     with ThreadPoolExecutor(max_workers=max(1, len(servers))) as pool:

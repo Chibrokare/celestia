@@ -19,12 +19,14 @@ second the result may be off by up to 1 s; NTP era 0 ends in 2036 and is
 resolved with a pivot valid until 2162.
 """
 
+import ipaddress
 import os
 import socket
 import struct
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import Final, NamedTuple
 
 from celestia.astro.constants import NS_PER_S
@@ -156,6 +158,50 @@ _preferred: dict[str, _Address] = {}
 _preferred_lock = threading.Lock()
 _answered = threading.local()
 """Address that answered the last exchange of the current thread (read by ``query``)."""
+
+
+def network_of(address: str | None) -> str | None:
+    """Return the network (IPv4 /24, IPv6 /48) of ``address``, or None if unknown."""
+    if not address:
+        return None
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return None
+    prefix = 24 if ip.version == 4 else 48
+    return str(ipaddress.ip_network(f"{ip}/{prefix}", strict=False))
+
+
+def spread_addresses(
+    servers: Sequence[str],
+    resolve: Callable[[str], list[_Address]] = _addresses,
+) -> None:
+    """Make each server start with an address on a network not yet used by another.
+
+    Pool names often resolve to the same machines (the pool includes
+    Cloudflare); without this, every name may pick the same first address and
+    the synchronisation ends with a single independent source (D-048). Names
+    are resolved in parallel; addresses are assigned greedily in list order.
+    A name that cannot be resolved is skipped (``udp_exchange`` reports it).
+    """
+
+    def resolved(server: str) -> list[_Address]:
+        try:
+            return resolve(server)
+        except OSError:
+            return []
+
+    with ThreadPoolExecutor(max_workers=max(1, len(servers))) as pool:
+        candidates = list(pool.map(resolved, servers))
+    used: set[str] = set()
+    for server, addresses in zip(servers, candidates, strict=True):
+        if not addresses:
+            continue
+        fresh = [a for a in addresses if network_of(str(a[3][0])) not in used]
+        chosen = (fresh or addresses)[0]
+        used.add(network_of(str(chosen[3][0])) or f"host:{server}")
+        with _preferred_lock:
+            _preferred[server] = chosen
 
 
 def _exchange_address(

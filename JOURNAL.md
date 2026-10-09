@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Essai v16 : une seule source, répartition des adresses
+- Essai par l'utilisateur (`--once`) : SYNCHRONISÉ, ±124 ms ; attribution des adresses désormais exacte, mais les 5 serveurs joignables ont tous répondu par Cloudflare (162.159.200.1 / .123) : 1 source indépendante.
+- Cause : chaque nom du pool choisit sa première adresse DNS ; la zone mg place souvent Cloudflare en tête. 196.192.32.7 et 41.204.120.137 n'ont jamais été interrogés.
+- Correction (complète D-048) : avant les requêtes, les noms sont résolus en parallèle et chaque serveur commence par une adresse d'un réseau non encore utilisé (attribution gloutonne dans l'ordre de la liste), dans le temps imparti de 13 s ; repli sur l'adresse suivante si elle ne répond pas.
+- Vérification : 1 906 tests passants, couverture 100 %, ruff et `mypy --strict` propres.
+- Prochaine étape : nouvel essai `--once` (attendu : 2 à 3 sources indépendantes), puis interface Dear PyGui.
+
 ## 2026-10-09 — Essai v15 : défaut d'attribution des adresses corrigé
 - Essai par l'utilisateur (`--once`) : SYNCHRONISÉ, « 2 serveurs », incertitude ±139 ms ; heure, date, saison et Lune affichées.
 - Défaut constaté dans le diagnostic : `0.pool.ntp.org` affiché à 196.192.32.7 avec la signature de Cloudflare (strate 3, ±104 ms côté serveur), et `0.mg.pool.ntp.org` (vraiment 196.192.32.7, strate 2) écarté comme doublon. Cause : l'adresse était lue après la synchronisation (dernière adresse ayant répondu), pas celle du meilleur échantillon ; après une requête perdue, l'adresse avait changé. Conséquence : les « 2 serveurs » comptés étaient tous deux Cloudflare — indépendance surestimée, borne non affectée.

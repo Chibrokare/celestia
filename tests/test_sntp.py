@@ -263,3 +263,28 @@ def test_sample_address_is_that_of_its_own_reply() -> None:
 
     assert query("x", exchange).address == "198.51.100.1"
     assert query("x", silent).address == ""
+
+
+def test_spread_addresses_prefers_unused_networks(monkeypatch: pytest.MonkeyPatch) -> None:
+    def address(ip: str) -> tuple[int, int, int, tuple[object, ...]]:
+        return (socket.AF_INET, socket.SOCK_DGRAM, 0, (ip, 123))
+
+    cloudflare = [address("162.159.200.1"), address("162.159.200.123")]
+    pool = [address("162.159.200.123"), address("196.192.32.7"), address("41.204.120.137")]
+    table = {"cf": cloudflare, "p0": pool, "p1": pool, "p2": pool, "p3": pool}
+
+    def resolve(server: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
+        if server == "dead":
+            raise OSError("no name")
+        return table[server]
+
+    monkeypatch.setattr(sntp, "_preferred", {})
+    sntp.spread_addresses(("cf", "p0", "dead", "p1", "p2", "p3"), resolve)
+    chosen = {server: str(entry[3][0]) for server, entry in sntp._preferred.items()}
+    assert chosen == {
+        "cf": "162.159.200.1",
+        "p0": "196.192.32.7",
+        "p1": "41.204.120.137",
+        "p2": "162.159.200.123",
+        "p3": "162.159.200.123",
+    }
