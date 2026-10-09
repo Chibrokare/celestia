@@ -4,7 +4,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 
 | Élément | Valeur |
 |---|---|
-| Statut | Développement initial — échelles de temps, jour julien et position du Soleil implémentés et testés |
+| Statut | Développement initial — échelles de temps, jour julien, Soleil et saisons implémentés et testés |
 | Version | 0.0.0 (non publiée) |
 | Licence | MIT |
 | Plateforme | Windows 10 / 11 — 64 bits |
@@ -23,7 +23,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 
 **Cycles solaires**
 - Saison en cours (Printemps / Été / Automne / Hiver), selon l'hémisphère
-- Date et heure du prochain équinoxe ou solstice (méthode itérative haute précision)
+- Date et heure du prochain équinoxe ou solstice (méthode itérative ; écart mesuré ≤ 0,8 s contre JPL Horizons)
 - Jours restants avant cet événement
 
 **Cycles lunaires**
@@ -119,7 +119,7 @@ celestia/
 ├── src/celestia/
 │   ├── __main__.py      # point d'entrée (prévu)
 │   ├── timesource/      # ntp, rtc, clock (fusion, incertitude), state (prévus)
-│   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun ; moon, saisons, phases (prévus)
+│   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun, seasons ; moon, phases (prévus)
 │   ├── calendar/        # gregorian (dates, jour de semaine, jour de l'année) ; progression (prévue)
 │   └── ui/              # affichage, formulaire Dear PyGui (prévus)
 ├── firmware/            # RP2040, C, Pico SDK (sources prévues)

@@ -16,6 +16,20 @@ Modèle :
 
 ---
 
+## 2026-10-09 — `astro.seasons`
+- Objectif : calculer les instants des équinoxes et solstices par itération sur la longitude apparente du Soleil, et les comparer à des instants publiés.
+- Réalisé : `astro.seasons` — itération de Newton (dérivée numérique, pas ±1 h) jusqu'à une correction < 0,1 s, rejet des racines éloignées de plus de 60 jours de l'estimation ; événement précédent et suivant ; saison courante ; hémisphère déduit de la latitude (0 = Nord) ; libellés selon `CONTEXT.md §5.1`. Références versionnées : réponses JPL Horizons aux 203 instants calculés de 1976 à 2026, API USNO « Earth's Seasons » 2000-2030.
+- Mesures (2026-10-09) :
+  - contre JPL Horizons (DE441), 203 événements 1976-2026 : erreur ≤ 0,80 s, moyenne +0,22 s, écart-type 0,25 s ;
+  - contre l'USNO (124 événements 2000-2030, à la minute) : écarts de −29,5 s à +41,4 s. Ils dépassent le seul arrondi à la minute (±30 s) : l'USNO sert de contrôle de cohérence, pas de mesure d'exactitude ;
+  - coût : environ 4 ms par événement.
+- Vérification : 491 tests passants, couverture 100 % ; ruff et `mypy --strict` propres ; Python 3.11.15 et 3.13.16.
+- Décisions : D-029 (estimation initiale par mouvement moyen au lieu des tables Meeus 27.A-C).
+- Questions : aucune nouvelle ; Q-006, Q-007, Q-009 ouvertes.
+- Risques : aucun nouveau.
+- Build : sans objet.
+- Prochaine étape : `astro.moon` (position de la Lune, Meeus ch. 47), puis phases et fraction illuminée (ch. 48, 49).
+
 ## 2026-10-09 — `astro.julian`, nutation et `astro.sun`
 - Objectif : implémenter le jour julien et le JDE (Meeus ch. 7), puis la position apparente du Soleil (Meeus ch. 25, 32).
 - Réalisé : `astro.julian` (JDE exact en `(jour, fraction_ns)`, T, τ) ; `calendar.gregorian` complété (jour de la semaine, jour de l'année) ; `astro.vsop87_earth` généré par `tools/gen_vsop87_earth.py` (VSOP87D complète, 2 425 termes) ; `astro.nutation` (IAU 1980 complète, 106 termes ; correction d'équinoxe IAU 2000) ; `astro.sun` (VSOP87D, FK5, correction IAU 2000, nutation, aberration) ; `THIRD_PARTY_NOTICES.md`. Sources de référence versionnées : `VSOP87D.ear`, `vsop87.chk` (IMCCE, identiques à CDS VI/81), ERFA (`nut80.c`, `t_nut80.c`, `pr00.c`, `bi00.c`, licence), réponse JPL Horizons du 2026-10-09 (DE441).

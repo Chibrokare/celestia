@@ -27,6 +27,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.nutation` : nutation IAU 1980 complète et correction d'équinoxe IAU 2000.
 - `astro.sun` : position géométrique et apparente du Soleil ; écart mesuré contre JPL Horizons ≤ 0,034" en longitude (1975-2026).
 - `THIRD_PARTY_NOTICES.md` : avis de licence des données incorporées (ERFA, BSD-3-Clause).
+- `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed
 - Modèle temporel : hiérarchie NTP > RTC > monotone ; l'horloge monotone est limitée à l'interpolation infra-seconde.

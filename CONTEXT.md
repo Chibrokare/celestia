@@ -160,6 +160,11 @@ Chaîne de `astro.sun`, pour un instant TT :
 
 Exactitude mesurée contre JPL Horizons (DE441) sur 1975-2026 : ≤ 0,034" en longitude (≈ 0,8 s sur l'instant d'un équinoxe), ≤ 0,020" en latitude. Sans l'étape 4 : ≤ 0,11", avec une dérive d'environ 0,3"/siècle.
 
+### Équinoxes, solstices et saisons (implémentés, D-018, D-029)
+- `astro.seasons` : itération de Newton sur la longitude apparente du Soleil, dérivée numérique (pas ±1 h), arrêt quand la correction est < 0,1 s ; estimation initiale par le mouvement moyen (D-029) ; racine rejetée si elle est à plus de 60 jours de l'estimation.
+- Saison courante : quadrant de la longitude apparente + hémisphère (§5.1).
+- Exactitude mesurée contre JPL Horizons (203 événements, 1976-2026) : ≤ 0,80 s.
+
 ### Méthode haute précision (D-018)
 - Équinoxes et solstices : estimation par ch. 27, puis itération (Newton ou sécante) jusqu'à ce que la longitude apparente du Soleil (ch. 25 avec VSOP87, ch. 32) vaille 0°, 90°, 180° ou 270°.
 - Phases de la Lune : estimation par ch. 49, puis itération sur l'élongation en longitude Lune − Soleil (ch. 47 et 25) jusqu'à 0°, 90°, 180°, 270°.
@@ -170,7 +175,7 @@ Exactitude mesurée contre JPL Horizons (DE441) sur 1975-2026 : ≤ 0,034" en lo
 
 ## 7. Architecture cible (proposition, non actée)
 
-Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`.
+Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.seasons`.
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|
@@ -184,7 +189,8 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `as
 | `astro.nutation` | Nutation IAU 1980, correction d'équinoxe IAU 2000 | stdlib (`math`) |
 | `astro.sun` | Position géométrique et apparente du Soleil | stdlib (`math`) |
 | `astro.moon` | Position apparente de la Lune | stdlib (`math`) |
-| `astro` (autres) | Saisons, phases (itérations haute précision) | stdlib |
+| `astro.seasons` | Équinoxes, solstices, saison courante, hémisphère | stdlib (`math`) |
+| `astro` (autres) | Phases de la Lune (itérations haute précision) | stdlib |
 | `calendar.gregorian` | Date ↔ numéro de jour, bissextile, longueur des mois | stdlib |
 | `calendar` (autres) | Jour de l'année, progression | stdlib |
 | `ui` | Affichage, formulaire, indicateurs | Dear PyGui (D-020) |
@@ -227,7 +233,8 @@ Règles :
 - H. Hinnant, *chrono-Compatible Low-Level Date Algorithms* — conversions date ↔ numéro de jour.
 - IMCCE, fichiers `VSOP87D.ear` et `vsop87.chk` (identiques à CDS VI/81).
 - ERFA (dérivé de IAU SOFA), `eraNut80`, `eraPr00`, `eraBi00` — BSD-3-Clause.
-- JPL Horizons (DE441) — référence de mesure de la position du Soleil.
+- JPL Horizons (DE441) — référence de mesure de la position du Soleil et des instants des saisons.
+- USNO, API « Earth's Seasons » — contrôle de cohérence des instants à la minute.
 - CGPM 2022, résolution 4 — avenir de UTC.
 - Analog Devices (Maxim), fiche technique DS3231.
 - Raspberry Pi Ltd, fiche technique RP2040 et documentation Pico SDK.

@@ -36,6 +36,7 @@ Dernière mise à jour : 2026-10-09
 | D-026 | 2026-10-09 | JDE représenté par `JulianDay(day, fraction_ns)` (jour julien entier, ns depuis son midi) ; T et τ seuls calculés en `float`. TT utilisé comme argument TDB (\|TT − TDB\| < 2 ms) | Implémentation (application de CONTEXT §4.5) |
 | D-027 | 2026-10-09 | Précise D-018 : VSOP87D de la Terre **complète** (2 425 termes, IMCCE) au lieu d'une version tronquée ; nutation IAU 1980 complète (106 termes, ERFA, BSD-3-Clause) au lieu des 63 termes de Meeus | Implémentation (D-009 : exactitude maximale ; coût mesuré 0,41 ms par position) |
 | D-028 | 2026-10-09 | Longitudes rapportées à l'équinoxe de la date corrigées par la précession IAU 2000 (−0,29965"/siècle) et le biais de repère (−0,041775"). Écart du Soleil contre JPL Horizons : 0,11" → 0,034" | Choix utilisateur |
+| D-029 | 2026-10-09 | Précise D-018 : estimation initiale des équinoxes et solstices par le mouvement moyen du Soleil depuis la longitude courante, au lieu des tables Meeus 27.A-C (non disponibles sous forme vérifiable dans le dépôt). Le résultat ne dépend que de `sun_apparent` ; racine acceptée à moins de 60 jours de l'estimation | Implémentation |
 
 ## 2. Questions ouvertes
 
@@ -92,6 +93,7 @@ Dernière mise à jour : 2026-10-09
 - J2000.0 (2000-01-01T12:00:00 TT) = 2000-01-01T11:58:55,816 UTC.
 - Sensibilité : 1" de longitude solaire ≈ 24 s sur l'instant d'un équinoxe ou d'un solstice.
 - Écart mesuré du Soleil apparent contre JPL Horizons (DE441, 1975-2026) : ≤ 0,034" en longitude, ≤ 0,020" en latitude, ≤ 6,3 × 10⁻⁸ ua (D-028).
+- Instants des équinoxes et solstices contre JPL Horizons (203 événements, 1976-2026) : erreur ≤ 0,80 s. L'API USNO « Earth's Seasons » (à la minute) s'écarte jusqu'à 41 s : contrôle de cohérence seulement.
 - Résultats Meeus (ch. 27, 49) exprimés en JDE (TT).
 - `|UT1 − UTC| < 0,9 s` : négligeable devant l'exactitude des formules Meeus utilisées.
 - 1 ppm de dérive ≈ 0,0864 s par jour ≈ 31,6 s par an.
