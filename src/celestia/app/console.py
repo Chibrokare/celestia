@@ -24,6 +24,7 @@ from celestia.astro.timescales import tai_ns_to_tt_ns
 from celestia.timesource.clock import ReferenceClock
 from celestia.timesource.constants import RESYNC_INTERVAL_NS
 from celestia.timesource.ntp import (
+    MAX_SYNC_DURATION_S,
     ServerReport,
     Synchronisation,
     SynchronisationError,
@@ -33,7 +34,8 @@ from celestia.timesource.state import Settings, StateError, load, save, state_pa
 
 _CLEAR: Final = "\x1b[2J\x1b[H"
 _NS_PER_S: Final = 1_000_000_000
-FIRST_SYNC_WAIT_S: Final = 30.0
+FIRST_SYNC_WAIT_S: Final = MAX_SYNC_DURATION_S + 5.0
+"""--once waits at most this long for the first synchronisation."""
 
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
@@ -69,6 +71,7 @@ class SyncWorker:
             result = self._sync()
         except SynchronisationError as error:
             self.last_error = str(error)
+            self.reports = error.reports
         else:
             self.clock.apply(result)
             self.servers = len(result.accepted)
@@ -150,7 +153,7 @@ def frame(
             astro = compute_astro(tt_ns, hemisphere)
     text = render_text(build_snapshot(reading, astro, settings, worker.servers, problem))
     if worker.last_error is not None:
-        text += f"\n  ! Dernière synchronisation échouée : {worker.last_error}"
+        text += "\n  ! Dernière synchronisation échouée (détail ci-dessous)."
     if worker.reports:
         text += "\n\n" + "\n".join(server_lines(worker.reports))
     return text, astro
@@ -184,8 +187,15 @@ def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
     astro: AstroState | None = None
     try:
         if arguments.once:
-            worker.first_done.wait(FIRST_SYNC_WAIT_S)
+            output.write(f"Synchronisation NTP en cours (au plus {FIRST_SYNC_WAIT_S:.0f} s)…\n")
+            output.flush()
+            finished = worker.first_done.wait(FIRST_SYNC_WAIT_S)
             text, _ = frame(clock, worker, settings, astro, problem)
+            if not finished:
+                text += (
+                    f"\n  ! Synchronisation non terminée après {FIRST_SYNC_WAIT_S:.0f} s "
+                    "(aucune réponse exploitable des serveurs)."
+                )
             output.write(text + "\n")
             return 0
         while True:

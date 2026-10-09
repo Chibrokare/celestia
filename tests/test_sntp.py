@@ -128,6 +128,7 @@ def test_udp_exchange_with_local_server() -> None:
 
 
 def test_udp_exchange_falls_back_to_next_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sntp, "_preferred", {})
     server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     server.bind(("127.0.0.1", 0))
     port = server.getsockname()[1]
@@ -170,3 +171,35 @@ def test_addresses_ipv4_first(monkeypatch: pytest.MonkeyPatch) -> None:
     ]
     monkeypatch.setattr("socket.getaddrinfo", lambda *args, **kwargs: infos)
     assert [family for family, *_ in sntp._addresses("x")] == [socket.AF_INET, socket.AF_INET6]
+
+
+def test_preferred_address_and_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    server.bind(("127.0.0.1", 0))
+    port = server.getsockname()[1]
+    dead = [socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(2)]
+    for sock in dead:
+        sock.bind(("127.0.0.1", 0))
+    good = (socket.AF_INET, socket.SOCK_DGRAM, 0, ("127.0.0.1", port))
+    bad = [(socket.AF_INET, socket.SOCK_DGRAM, 0, ("127.0.0.1", s.getsockname()[1])) for s in dead]
+    monkeypatch.setattr(sntp, "_addresses", lambda _: [*bad, good])
+    monkeypatch.setattr(sntp, "_preferred", {})
+    try:
+        # Two dead addresses first: the third (good) one is beyond the limit.
+        with pytest.raises(SntpError):
+            query("limited", timeout_s=0.2)
+        sntp._preferred["limited"] = good
+
+        def serve() -> None:
+            request, address = server.recvfrom(1024)
+            server.sendto(reply(request, POSIX_2026, POSIX_2026), address)
+
+        thread = threading.Thread(target=serve)
+        thread.start()
+        sample = query("limited", timeout_s=0.5)  # preferred address tried first
+        thread.join(5)
+        assert sample.stratum == 2
+    finally:
+        server.close()
+        for sock in dead:
+            sock.close()

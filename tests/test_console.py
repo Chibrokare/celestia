@@ -2,6 +2,7 @@
 
 import io
 import runpy
+import threading
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,9 @@ def _good() -> Synchronisation:
 
 
 def _bad() -> Synchronisation:
-    raise SynchronisationError("a: timed out")
+    raise SynchronisationError(
+        "a: timed out", (ServerReport("a", False, None, None, None, "a: timed out"),)
+    )
 
 
 def test_worker_success_and_failure() -> None:
@@ -45,7 +48,7 @@ def test_frame_reports_sync_error() -> None:
     worker.run_once()
     text, astro = console.frame(clock, worker, Settings(), None, None)
     assert "SYNCHRONISATION REQUISE" in text
-    assert "Dernière synchronisation échouée : a: timed out" in text
+    assert "Dernière synchronisation échouée" in text
     assert astro is None
 
 
@@ -128,3 +131,30 @@ def test_frame_lists_servers() -> None:
     text, _ = console.frame(clock, worker, Settings(), None, None)
     assert "Serveurs NTP :" in text
     assert "✓ a — aller-retour 1 ms" in text
+
+
+def test_failure_lists_servers() -> None:
+    clock = ReferenceClock(lambda: MONO)
+    worker = console.SyncWorker(clock, _bad)
+    worker.run_once()
+    text, _ = console.frame(clock, worker, Settings(), None, None)
+    assert "✗ a — pas de réponse (délai dépassé)" in text
+
+
+def test_once_reports_unfinished_sync(isolated: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    release = threading.Event()
+
+    def slow() -> Synchronisation:
+        release.wait(5)
+        return _good()
+
+    monkeypatch.setattr(console, "synchronise", slow)
+    monkeypatch.setattr(console, "FIRST_SYNC_WAIT_S", 0.05)
+    output = io.StringIO()
+    try:
+        assert console.main(["--once"], output) == 0
+    finally:
+        release.set()
+    text = output.getvalue()
+    assert text.startswith("Synchronisation NTP en cours")
+    assert "Synchronisation non terminée" in text

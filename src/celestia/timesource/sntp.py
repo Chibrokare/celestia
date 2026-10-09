@@ -22,6 +22,7 @@ resolved with a pivot valid until 2162.
 import os
 import socket
 import struct
+import threading
 import time
 from collections.abc import Callable
 from typing import Final, NamedTuple
@@ -42,7 +43,10 @@ _SERVER_MODE: Final = 4
 _LEAP_ALARM: Final = 3
 _MAX_STRATUM: Final = 15
 _FORMAT: Final = "!BBbbII4sQQQQ"
-DEFAULT_TIMEOUT_S: Final = 2.0
+DEFAULT_TIMEOUT_S: Final = 1.5
+"""Wait for a reply from one address, seconds."""
+MAX_ADDRESSES_PER_QUERY: Final = 2
+"""Addresses tried per query; bounds a query to 2 x DEFAULT_TIMEOUT_S."""
 
 
 class SntpError(RuntimeError):
@@ -137,17 +141,27 @@ def _addresses(server: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
     return [(family, kind, proto, address) for family, kind, proto, _, address in ordered]
 
 
+_preferred: dict[str, tuple[int, int, int, tuple[object, ...]]] = {}
+_preferred_lock = threading.Lock()
+
+
 def udp_exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
     """Send ``request`` to ``server`` over UDP; stamp with the monotonic counter.
 
     Name resolution happens before t1 so that it does not count in the delay.
-    Each resolved address is tried in turn (IPv4 first) until one answers.
+    The address that answered last for this server is tried first, then the
+    other resolved addresses (IPv4 first), at most MAX_ADDRESSES_PER_QUERY.
 
     Raises:
         OSError: On resolution failure, or when no address answers.
     """
+    with _preferred_lock:
+        preferred = _preferred.get(server)
+    candidates = ([preferred] if preferred else []) + [
+        candidate for candidate in _addresses(server) if candidate != preferred
+    ]
     last_error: OSError = OSError(f"{server}: no address")
-    for family, kind, proto, address in _addresses(server):
+    for family, kind, proto, address in candidates[:MAX_ADDRESSES_PER_QUERY]:
         try:
             with socket.socket(family, kind, proto) as sock:
                 sock.settimeout(timeout_s)
@@ -158,6 +172,8 @@ def udp_exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, 
         except OSError as error:
             last_error = error
             continue
+        with _preferred_lock:
+            _preferred[server] = (family, kind, proto, address)
         return reply, t1, t4
     raise last_error
 

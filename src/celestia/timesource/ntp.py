@@ -23,6 +23,8 @@ from typing import Final, NamedTuple
 
 from celestia.timesource.constants import ASSUMED_MONO_DRIFT_PPM
 from celestia.timesource.sntp import (
+    DEFAULT_TIMEOUT_S,
+    MAX_ADDRESSES_PER_QUERY,
     Exchange,
     NtpSample,
     SntpError,
@@ -43,6 +45,10 @@ DEFAULT_SERVERS: Final = (
 SAMPLES_PER_SERVER: Final = 4
 SAMPLE_SPACING_S: Final = 2.0
 """Pause between two requests to the same server (courtesy towards public servers)."""
+SERVER_DEADLINE_S: Final = 10.0
+"""No new request to a server is started after this time; a synchronisation
+therefore lasts at most SERVER_DEADLINE_S + one query (MAX_SYNC_DURATION_S)."""
+MAX_SYNC_DURATION_S: Final = SERVER_DEADLINE_S + MAX_ADDRESSES_PER_QUERY * DEFAULT_TIMEOUT_S
 
 
 class ServerReport(NamedTuple):
@@ -86,7 +92,12 @@ class Synchronisation(NamedTuple):
 
 
 class SynchronisationError(RuntimeError):
-    """Raised when no server gives a usable sample."""
+    """Raised when no server gives a usable sample; ``reports`` explains each server."""
+
+    def __init__(self, message: str, reports: tuple[ServerReport, ...] = ()) -> None:
+        """Keep the per-server reports with the message."""
+        super().__init__(message)
+        self.reports = reports
 
 
 def _median(values: list[int]) -> int:
@@ -114,18 +125,23 @@ def combine(samples: Sequence[NtpSample]) -> tuple[int, int, list[NtpSample], li
     return offset, error, accepted, rejected
 
 
-def _server_best(
-    server: str,
-    exchange: Exchange,
-    samples: int,
-    spacing_s: float,
-    sleep: Callable[[float], None],
-) -> NtpSample:
+class Pacing(NamedTuple):
+    """How each server is sampled (injectable for tests)."""
+
+    samples: int = SAMPLES_PER_SERVER
+    spacing_s: float = SAMPLE_SPACING_S
+    sleep: Callable[[float], None] = time.sleep
+    monotonic: Callable[[], float] = time.perf_counter
+
+
+def _server_best(server: str, exchange: Exchange, pacing: Pacing, deadline: float) -> NtpSample:
     collected: list[NtpSample] = []
     errors: list[str] = []
-    for index in range(samples):
+    for index in range(pacing.samples):
         if index:
-            sleep(spacing_s)
+            if pacing.monotonic() + pacing.spacing_s > deadline:
+                break
+            pacing.sleep(pacing.spacing_s)
         try:
             collected.append(query(server, exchange))
         except SntpError as error:
@@ -138,20 +154,23 @@ def _server_best(
 def synchronise(
     servers: Sequence[str] = DEFAULT_SERVERS,
     exchange: Exchange = udp_exchange,
-    samples: int = SAMPLES_PER_SERVER,
-    spacing_s: float = SAMPLE_SPACING_S,
-    sleep: Callable[[float], None] = time.sleep,
+    pacing: Pacing | None = None,
 ) -> Synchronisation:
     """Query all servers in parallel and combine their best samples.
+
+    Lasts at most about MAX_SYNC_DURATION_S: no new request is started after
+    SERVER_DEADLINE_S.
 
     Raises:
         SynchronisationError: If no server gives a usable sample.
     """
+    pacing = Pacing() if pacing is None else pacing
+    deadline = pacing.monotonic() + SERVER_DEADLINE_S
     best: list[NtpSample] = []
     failures: list[tuple[str, str]] = []
     with ThreadPoolExecutor(max_workers=max(1, len(servers))) as pool:
         futures = {
-            server: pool.submit(_server_best, server, exchange, samples, spacing_s, sleep)
+            server: pool.submit(_server_best, server, exchange, pacing, deadline)
             for server in servers
         }
         for server, future in futures.items():
@@ -160,7 +179,12 @@ def synchronise(
             except SntpError as error:
                 failures.append((server, str(error)))
     if not best:
-        raise SynchronisationError("; ".join(reason for _, reason in failures) or "no server")
+        failed_reports = tuple(
+            ServerReport(server, False, None, None, None, reason) for server, reason in failures
+        )
+        raise SynchronisationError(
+            "; ".join(reason for _, reason in failures) or "no server", failed_reports
+        )
     reference_mono = max(s.mono_ns for s in best)
     aged = [
         s._replace(

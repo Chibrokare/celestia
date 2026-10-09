@@ -4,9 +4,11 @@ import pytest
 
 from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import utc_from_posix_ns, utc_to_tai_ns
+from celestia.timesource import ntp, sntp
 from celestia.timesource.constants import ASSUMED_MONO_DRIFT_PPM
 from celestia.timesource.ntp import (
     DEFAULT_SERVERS,
+    Pacing,
     SynchronisationError,
     combine,
     synchronise,
@@ -34,7 +36,7 @@ def test_default_servers_exclude_smearing() -> None:
 
 def test_agreeing_servers() -> None:
     network = FakeNetwork(POSIX_2026)
-    result = synchronise(SERVERS, network.exchange, samples=2, sleep=_no_sleep)
+    result = synchronise(SERVERS, network.exchange, Pacing(2, 0.0, _no_sleep))
     assert set(result.accepted) == set(SERVERS)
     assert result.rejected == ()
     assert result.tai_ns == pytest.approx(_true_tai(network, result.mono_ns), abs=2)
@@ -43,7 +45,7 @@ def test_agreeing_servers() -> None:
 
 def test_false_ticker_rejected() -> None:
     network = FakeNetwork(POSIX_2026, offsets_ns={"d": 5 * NS_PER_S})
-    result = synchronise(SERVERS, network.exchange, samples=1, sleep=_no_sleep)
+    result = synchronise(SERVERS, network.exchange, Pacing(1, 0.0, _no_sleep))
     assert "d" not in result.accepted
     assert ("d", "false ticker") in result.rejected
     assert abs(result.tai_ns - _true_tai(network, result.mono_ns)) <= result.error_ns
@@ -51,15 +53,17 @@ def test_false_ticker_rejected() -> None:
 
 def test_failures_reported_and_tolerated() -> None:
     network = FakeNetwork(POSIX_2026, failing={"a", "b"})
-    result = synchronise(SERVERS, network.exchange, samples=2, sleep=_no_sleep)
+    result = synchronise(SERVERS, network.exchange, Pacing(2, 0.0, _no_sleep))
     assert set(result.accepted) == {"c", "d"}
     assert {server for server, _ in result.rejected} == {"a", "b"}
 
 
 def test_all_failing() -> None:
     network = FakeNetwork(POSIX_2026, failing=set(SERVERS))
-    with pytest.raises(SynchronisationError, match="timed out"):
-        synchronise(SERVERS, network.exchange, samples=1, sleep=_no_sleep)
+    with pytest.raises(SynchronisationError, match="timed out") as raised:
+        synchronise(SERVERS, network.exchange, Pacing(1, 0.0, _no_sleep))
+    assert [r.server for r in raised.value.reports] == list(SERVERS)
+    assert not any(r.accepted for r in raised.value.reports)
     with pytest.raises(SynchronisationError, match="no sample"):
         combine([])
 
@@ -67,7 +71,7 @@ def test_all_failing() -> None:
 def test_sample_spacing_and_drift_ageing() -> None:
     pauses: list[float] = []
     network = FakeNetwork(POSIX_2026)
-    result = synchronise(("a",), network.exchange, samples=3, spacing_s=2.0, sleep=pauses.append)
+    result = synchronise(("a",), network.exchange, Pacing(3, 2.0, pauses.append))
     assert pauses == [2.0, 2.0]
     assert network.calls == 3
     # The best sample is the most recent here (equal errors): no ageing.
@@ -78,13 +82,13 @@ def test_sample_spacing_and_drift_ageing() -> None:
 def test_offset_error_bound_contains_truth_with_asymmetry() -> None:
     # Asymmetric server error of 3 ms is inside the 10 ms half-delay bound.
     network = FakeNetwork(POSIX_2026, offsets_ns={"a": 3_000_000, "b": -3_000_000})
-    result = synchronise(("a", "b", "c"), network.exchange, samples=1, sleep=_no_sleep)
+    result = synchronise(("a", "b", "c"), network.exchange, Pacing(1, 0.0, _no_sleep))
     assert abs(result.tai_ns - _true_tai(network, result.mono_ns)) <= result.error_ns
 
 
 def test_reports_cover_every_server() -> None:
     network = FakeNetwork(POSIX_2026, offsets_ns={"d": 5 * NS_PER_S}, failing={"b"})
-    result = synchronise(SERVERS, network.exchange, samples=1, sleep=_no_sleep)
+    result = synchronise(SERVERS, network.exchange, Pacing(1, 0.0, _no_sleep))
     reports = {r.server: r for r in result.reports}
     assert [r.server for r in result.reports] == list(SERVERS)
     assert reports["a"].accepted
@@ -98,3 +102,27 @@ def test_reports_cover_every_server() -> None:
     assert reports["d"].reason == "false ticker"
     assert reports["d"].deviation_ns is not None
     assert reports["d"].deviation_ns > 4 * NS_PER_S
+
+
+def test_deadline_stops_sampling() -> None:
+    now = [0.0]
+
+    def fake_sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    network = FakeNetwork(POSIX_2026)
+    result = synchronise(
+        ("a",),
+        network.exchange,
+        Pacing(10, 4.0, fake_sleep, lambda: now[0]),
+    )
+    # Deadline 10 s, spacing 4 s: requests at 0, 4 and 8 s only.
+    assert network.calls == 3
+    assert result.accepted == ("a",)
+
+
+def test_max_duration_constant() -> None:
+    assert (
+        pytest.approx(ntp.SERVER_DEADLINE_S + sntp.MAX_ADDRESSES_PER_QUERY * sntp.DEFAULT_TIMEOUT_S)
+        == ntp.MAX_SYNC_DURATION_S
+    )
