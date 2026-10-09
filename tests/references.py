@@ -1,0 +1,62 @@
+"""Readers for the reference files of docs/references/ (test support only)."""
+
+import re
+from pathlib import Path
+from typing import NamedTuple
+
+from celestia.astro.constants import NS_PER_DAY
+from celestia.astro.julian import JulianDay
+
+REFERENCES = Path(__file__).resolve().parents[1] / "docs" / "references"
+
+
+class ChkEntry(NamedTuple):
+    jd: JulianDay
+    date: tuple[int, int, int]
+    values: tuple[float, float, float]
+
+
+class HorizonsRow(NamedTuple):
+    jd: JulianDay
+    distance_au: float
+    longitude_deg: float
+    latitude_deg: float
+
+
+def julian_day(text: str) -> JulianDay:
+    """Parse a decimal Julian day exactly (at most 9 decimals)."""
+    whole, _, decimals = text.partition(".")
+    nanodays = int((decimals + "000000000")[:9])
+    return JulianDay(int(whole), nanodays * NS_PER_DAY // 1_000_000_000)
+
+
+def vsop87_chk_earth() -> list[ChkEntry]:
+    """VSOP87D Earth check values (l, b, r) from IMCCE vsop87.chk."""
+    lines = (REFERENCES / "vsop87.chk").read_text(encoding="ascii").splitlines()
+    entries = []
+    for index, line in enumerate(lines):
+        match = re.match(r"\s*VSOP87D\s+EARTH\s+JD(\S+)\s+(\d+)/(\d+)/(\d+)", line)
+        if match:
+            values = re.findall(r"[lbr]\s+(-?\d*\.\d+)", lines[index + 1])
+            day, month, year = (int(match.group(i)) for i in (2, 3, 4))
+            entries.append(
+                ChkEntry(
+                    julian_day(match.group(1)),
+                    (year, month, day),
+                    (float(values[0]), float(values[1]), float(values[2])),
+                )
+            )
+    return entries
+
+
+def horizons_sun() -> list[HorizonsRow]:
+    """Apparent Sun from JPL Horizons (quantities 20 and 31, TT epochs)."""
+    text = (REFERENCES / "horizons_sun_apparent.txt").read_text(encoding="ascii")
+    body = text.split("$$SOE")[1].split("$$EOE")[0]
+    rows = []
+    for line in body.strip().splitlines():
+        fields = [field.strip() for field in line.split(",")]
+        rows.append(
+            HorizonsRow(julian_day(fields[0]), float(fields[3]), float(fields[5]), float(fields[6]))
+        )
+    return rows

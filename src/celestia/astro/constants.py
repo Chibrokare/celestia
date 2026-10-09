@@ -4,6 +4,7 @@ Each constant states its source and, when it can change, its validity date
 (``CONVENTIONS.md §4``).
 """
 
+import math
 from typing import Final
 
 NS_PER_S: Final = 1_000_000_000
@@ -56,3 +57,26 @@ TAI_MINUS_UTC_TABLE: Final[tuple[tuple[tuple[int, int, int], int], ...]] = (
 # Table validity: the IERS file expires on 2027-06-28. Beyond, the last value
 # is kept and the expiry must be shown to the user (R-07).
 LEAP_TABLE_EXPIRY_UTC_DATE: Final = (2027, 6, 28)
+
+# Julian day number of J2000.0 (JDE 2 451 545.0, at 12:00 TT). Julian days start at noon.
+J2000_JDE_DAY: Final = 2_451_545
+DAYS_PER_JULIAN_CENTURY: Final = 36_525
+DAYS_PER_JULIAN_MILLENNIUM: Final = 365_250
+
+ARCSEC_PER_RAD: Final = 648_000 / math.pi
+
+# Constant of aberration for the Sun, arcsec at 1 AU. Meeus, ch. 25, eq. 25.10.
+SUN_ABERRATION_ARCSEC: Final = 20.4898
+
+# Conversion of VSOP87 ecliptic positions to the FK5 system. Meeus, ch. 32, eq. 32.3.
+FK5_LONGITUDE_OFFSET_ARCSEC: Final = -0.09033
+FK5_LATITUDE_COEFFICIENT_ARCSEC: Final = 0.03916
+FK5_LAMBDA_PRIME_T_DEG: Final = -1.397
+FK5_LAMBDA_PRIME_T2_DEG: Final = -0.00031
+
+# IAU 2000 corrections to the IAU 1976 precession, applied to longitudes referred
+# to the equinox of date (D-028). Precession-rate correction in longitude and
+# frame bias in longitude: ERFA eraPr00 (PRECOR) and eraBi00 (DPBIAS), from
+# IAU SOFA / IERS Conventions; copies in docs/references/erfa/.
+PRECESSION_RATE_CORRECTION_ARCSEC_PER_CENTURY: Final = -0.29965
+FRAME_BIAS_LONGITUDE_ARCSEC: Final = -0.041775

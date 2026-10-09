@@ -64,9 +64,27 @@ def civil_from_days(days: int) -> CivilDate:
     year_of_era = (
         day_of_era - day_of_era // 1460 + day_of_era // 36_524 - day_of_era // 146_096
     ) // 365
-    day_of_year = day_of_era - (365 * year_of_era + year_of_era // 4 - year_of_era // 100)
-    month_index = (5 * day_of_year + 2) // 153
-    day = day_of_year - (153 * month_index + 2) // 5 + 1
+    march_day = day_of_era - (365 * year_of_era + year_of_era // 4 - year_of_era // 100)
+    month_index = (5 * march_day + 2) // 153
+    day = march_day - (153 * month_index + 2) // 5 + 1
     month = month_index + 3 if month_index < 10 else month_index - 9
     year = year_of_era + era * 400 + (1 if month <= 2 else 0)
     return CivilDate(year, month, day)
+
+
+def day_of_year(year: int, month: int, day: int) -> int:
+    """Return the day of the year, 1 for January 1 (Meeus, ch. 7, "Day of the Year").
+
+    Raises:
+        ValueError: If the date does not exist.
+    """
+    return days_from_civil(year, month, day) - days_from_civil(year, 1, 1) + 1
+
+
+def day_of_week(days: int) -> int:
+    """Return the day of the week of a day number: 0 = Sunday ... 6 = Saturday.
+
+    Meeus, ch. 7, "Day of the Week": (JD + 1.5) mod 7, with JD at 00:00 of the
+    day equal to 2 440 587.5 + ``days``.
+    """
+    return (days + 4) % 7
