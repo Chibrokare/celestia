@@ -16,6 +16,18 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Tri du dossier, progression de l'année, source de temps, prototype console
+- Objectif : trier `00-ENTREE` du dossier de travail ; progression de l'année ; source de temps (NTP, horloge monotone, fichier d'état) ; première interface.
+- Décisions utilisateur : D-033 confirmée ; nom CELESTIA (D-038) ; serveurs NTP (D-040) ; fichier d'état à côté de l'`.exe`, signé HMAC (D-042) ; 30 Hz (D-044).
+- Dossier de travail : `00-ENTREE` trié (cahier des charges et notes → `06-DOCUMENTS`, outil NTP tiers → `04-REFERENCES`, doublons → `07-CORBEILLE`) ; `BRIEF.CLIENT.md` créé à la racine ; `LOG.md`, `LOG-PROJET.md`, `INDEX.md`, `CHANGELOG.md` du dossier mis à jour.
+- Réalisé : `calendar.year` ; `timesource.sntp` (client SNTP interne, `ntplib` retiré, D-039) ; `timesource.ntp` ; `timesource.clock` (D-041) ; `timesource.state` ; `app.display` (modèle d'affichage, deux étages, D-045) ; `app.console` et `python -m celestia`.
+- Vérification : 1 885 tests passants, couverture 100 % ; ruff et `mypy --strict` propres ; Python 3.11.15 et 3.13.16. Rendu console avec synchronisation simulée : instants affichés conformes à l'USNO (solstice, Pleine et Nouvelle Lune) à la seconde près après décalage.
+- Limite : UDP 123 bloqué dans l'environnement de développement ; client validé contre un serveur simulé et un échange UDP local, jamais contre un serveur réel (R-20).
+- Questions : toutes résolues.
+- Risques : nouveaux R-20 (NTP non testé sur réseau réel), R-21 (borne de dérive supposée).
+- Build : sans objet.
+- Prochaine étape : premier essai réel sous Windows (`python -m celestia --once`), puis interface Dear PyGui (maquette, 30 Hz, formulaire de coordonnées et de décalage).
+
 ## 2026-10-09 — `astro.moon`, phases, dossier de travail Windows
 - Objectif : position de la Lune (Meeus ch. 47), phases et fraction illuminée (ch. 48, 49) ; mise en place du dépôt dans le dossier de travail de l'utilisateur.
 - Dossier utilisateur : accès accordé à `dossier de travail de l'utilisateur`. Règles du dossier lues (`AGENTS.md` racine). Archive v08 déposée via `00-ENTREE` puis classée dans `02-TRAVAIL` ; dépôt Git dépaqueté dans `02-TRAVAIL/20261009-Celestia.Code` (D-036). Cahier des charges et fichiers `HAI_project` de `00-ENTREE` lus et intégrés (D-037).

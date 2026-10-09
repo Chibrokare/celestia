@@ -28,6 +28,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 - Ne jamais utiliser `time.time()`, `datetime.now()`, `datetime.utcnow()` ni aucune lecture de l'horloge système, ni comme source, ni comme repli.
 - Ne jamais utiliser le fuseau horaire Windows.
 - Respecter la hiérarchie NTP > RTC externe > monotone (`CONTEXT.md §4.1`).
+- Requêtes NTP uniquement par `timesource.sntp` (horodatage par le compteur monotone, D-039) ; jamais `ntplib`.
 - L'horloge monotone ne sert qu'à interpoler entre deux fronts de seconde de la RTC, ou, sans RTC, depuis une synchro NTP obtenue dans le processus (D-021).
 - Sans RTC ni synchro dans le processus : heure masquée, message « Synchronisation requise ». Aucun repli.
 - Ne jamais écrire de fonctionnalité permettant de saisir ou modifier l'heure ou la date.
@@ -61,7 +62,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 - Ne jamais déduire un fuseau horaire des coordonnées.
 
 ### Dépendances
-- Python autorisées : stdlib, `ntplib`, `pyserial`, `dearpygui`, `pyinstaller`, `pytest`, `ruff`, `mypy`.
+- Python autorisées : stdlib, `pyserial`, `dearpygui`, `pyinstaller`, `pytest`, `ruff`, `mypy` (`ntplib` retiré, D-039).
 - Firmware : Pico SDK uniquement.
 - Toute nouvelle dépendance : licence compatible MIT, impact sur la taille mesuré, validation utilisateur, consignation dans `MEMORY.md`.
 

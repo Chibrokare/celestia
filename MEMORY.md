@@ -45,15 +45,20 @@ Dernière mise à jour : 2026-10-09
 | D-035 | 2026-10-09 | Validation 2026 → 2100 (exigée par le cahier des charges) contre JPL Horizons avec tolérances élargies au-delà d'octobre 2026 (orientation de la Terre prédite) ; mesure stricte maintenue sur 1975-2026 | Choix utilisateur |
 | D-036 | 2026-10-09 | Dossier de travail Windows de l'utilisateur : dépôt Git dans `02-TRAVAIL/20261009-Celestia.Code` (noms internes exemptés de la convention de nommage du dossier) + archive `YYYYMMDD-Celestia.Depot-vXX-STATUT.zip` à chaque jalon ; règles du dossier (`AGENTS.md` racine) appliquées : arrivée par `00-ENTREE`, journalisation `LOG.md` et `06-DOCUMENTS/LOG-PROJET.md` | Choix utilisateur |
 | D-037 | 2026-10-09 | Cahier des charges v1.0 (`00-ENTREE/Cahier des charges - Horloge autonome.docx`) intégré : contraintes C-08 à C-11, exigences d'interface (CONTEXT §2), validation 2026 → 2100 | Source utilisateur |
+| D-038 | 2026-10-09 | Nom du logiciel : **CELESTIA** ; règle D-033 (nom de phase ±12 h) confirmée | Choix utilisateur (résout Q-015) |
+| D-039 | 2026-10-09 | Client SNTP interne (RFC 5905, mode client) horodaté par le compteur monotone ; `ntplib` retiré car il horodate ses requêtes avec l'horloge système. Remplace la partie « ntplib » de D-005 | Implémentation (AGENTS.md §4) |
+| D-040 | 2026-10-09 | Serveurs NTP : liste fixe `0.fr.pool.ntp.org`, `0.europe.pool.ntp.org`, `0.africa.pool.ntp.org`, `time.cloudflare.com`, `ntp.obspm.fr` ; aucun serveur qui étale les secondes intercalaires (Google, Amazon, Meta exclus). 4 requêtes par serveur espacées de 2 s, meilleur échantillon par serveur, médiane, rejet des faux-tickers, borne d'erreur conservatrice | Choix utilisateur (résout Q-006) |
+| D-041 | 2026-10-09 | Sans RTC : resynchronisation toutes les 15 min si le réseau est disponible ; statut SYNCHRONISÉ jusqu'à 30 min après la dernière synchronisation, puis NON VÉRIFIÉ. Dérive du compteur monotone bornée à 100 ppm (hypothèse prudente) tant qu'elle n'est pas mesurée entre deux synchronisations distantes d'au moins 15 min | Implémentation |
+| D-042 | 2026-10-09 | Fichier d'état `celestia-state.json` à côté de l'`.exe`, repli sur `%LOCALAPPDATA%\CELESTIA` si non inscriptible ; JSON lisible signé HMAC-SHA256 : une modification est détectée et le fichier ignoré. Aucune heure n'est stockée | Choix utilisateur (résout Q-007) |
+| D-043 | 2026-10-09 | Tant que les coordonnées ne sont pas saisies : hémisphère Nord par défaut, avec avertissement à l'écran | Implémentation |
+| D-044 | 2026-10-09 | Rafraîchissement de l'affichage : 30 Hz | Choix utilisateur (résout Q-009) |
+| D-045 | 2026-10-09 | Affichage en deux étages : calculs astronomiques en tâche de fond (≈ 0,3 s, au plus toutes les 60 s ou au passage d'un événement), mise en forme légère à chaque image. Prototype console `python -m celestia` avant l'interface Dear PyGui | Implémentation |
 
 ## 2. Questions ouvertes
 
 | ID | Question | Options | Impact |
 |---|---|---|---|
-| Q-006 | Serveurs NTP | `pool.ntp.org` / liste multiple / configurable | Robustesse et exactitude de l'étalonnage |
-| Q-007 | Emplacement et protection du fichier d'état | À côté de l'`.exe` (portable) / `%LOCALAPPDATA%` ; signé ou chiffré (cahier des charges : « JSON local chiffré ou signé ») | Portabilité, droits d'écriture, intégrité de la calibration |
-| Q-009 | Fréquence de rafraîchissement de l'affichage | 10 / 30 / 60 Hz | Charge CPU, lisibilité des ms |
-| Q-015 | Nom du logiciel | CELESTIA / AstroChron (fichier `00-ENTREE/Celestia ou AstroChron.txt`) | Nom de l'`.exe`, interface |
+| — | Aucune question ouverte | | |
 
 ### Questions résolues
 
@@ -71,6 +76,10 @@ Dernière mise à jour : 2026-10-09
 | Q-012 | Éphémérides haute précision (D-018) | 2026-10-09 |
 | Q-013 | Firmware en C, Pico SDK (D-022) | 2026-10-09 |
 | Q-014 | Calibration PC + EEPROM du module (D-023) | 2026-10-09 |
+| Q-006 | Liste fixe de 5 serveurs sans étalement (D-040) | 2026-10-09 |
+| Q-007 | À côté de l'`.exe`, signé HMAC (D-042) | 2026-10-09 |
+| Q-009 | 30 Hz (D-044) | 2026-10-09 |
+| Q-015 | CELESTIA (D-038) | 2026-10-09 |
 
 ## 3. Risques
 
@@ -78,7 +87,7 @@ Dernière mise à jour : 2026-10-09
 |---|---|---|---|
 | R-01 | Compteur monotone remis à zéro au redémarrage | Critique → **Maîtrisé si RTC présente** | D-010 ; sans RTC : D-021 |
 | R-02 | Dérive de l'oscillateur de référence | Élevée | PC : n'intervient plus qu'à l'échelle d'une seconde (interpolation). RTC : ±2 ppm max non calibrée (0–40 °C), soit ≤ 0,173 s/jour ou ≈ 63 s/an ; réduite par calibration D-012 — résiduel à **mesurer**, non garanti |
-| R-03 | Comportement du compteur en veille / hibernation | Moyenne | Réalignement sur la RTC au réveil ; détection de saut |
+| R-03 | Comportement du compteur en veille / hibernation | Moyenne | Réalignement sur la RTC au réveil ; détection de saut. Sans RTC : resynchronisation au réveil à prévoir dans l'interface |
 | R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne | Mesure dès le premier build ; exclusions PyInstaller |
 | R-05 | Faux positifs antivirus (`--onefile`) | Moyenne | Build reproductible, signature à étudier |
 | R-06 | Erreurs de conversion UTC / TT | Moyenne → **Faible** | D-013, D-024 ; tests aller-retour exacts, traversée des 27 secondes intercalaires, J2000.0 (`tests/test_timescales.py`) |
@@ -95,6 +104,8 @@ Dernière mise à jour : 2026-10-09
 | R-17 | Avis de licence ERFA (BSD-3-Clause) absent d'une distribution binaire | Faible | `THIRD_PARTY_NOTICES.md` et `docs/references/erfa/ERFA_LICENSE` à joindre au `.exe` |
 | R-18 | Dérive de ELP2000-82B (ajustée sur DE200) par rapport aux éphémérides modernes | Faible | Mesurée : ≤ 0,35" en 2026, ≤ 1,45" en 2100 (≤ 3,4 s sur une phase). Remplacement par ELP/MPP02 possible si nécessaire |
 | R-19 | Démarrage < 2 s et RAM < 80 Mo (cahier des charges) | Moyenne | Partie astronomique mesurée : 0,48 s et 20 Mo (Linux, Python 3.11) ; à mesurer sur Windows avec l'interface et l'`.exe` |
+| R-20 | Synchronisation NTP jamais testée sur un réseau réel (UDP 123 bloqué dans l'environnement de développement) | Moyenne | Client validé contre un serveur simulé et un échange UDP local ; premier essai réel à faire sous Windows avec `python -m celestia --once` |
+| R-21 | Borne de dérive supposée (100 ppm) avant mesure | Faible | Remplacée par la dérive mesurée après 15 min ; à confronter à une mesure réelle sur le PC cible |
 
 ## 4. Faits techniques établis
 

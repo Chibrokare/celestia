@@ -48,7 +48,7 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 
 | Rang | Source | Rôle | Exactitude |
 |---|---|---|---|
-| 1 | NTP | Étalon : met à l'heure et calibre la RTC | ~1 à quelques dizaines de ms (Internet) |
+| 1 | NTP (client SNTP interne, D-039 ; 5 serveurs, D-040) | Étalon : met à l'heure et calibre la RTC | ~1 à quelques dizaines de ms (Internet) |
 | 2 | RTC externe TCXO | Référence maîtresse hors ligne, survit aux redémarrages | ±2 ppm non calibrée (0–40 °C) ; résiduel calibré à mesurer |
 | 3 | Horloge monotone (`perf_counter_ns`) | Interpolation infra-seconde entre deux fronts de la RTC | Dérive PC sans effet notable sur 1 s (µs) |
 | — | Horloge système Windows | **Jamais utilisée** | — |
@@ -90,6 +90,16 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 | NON VÉRIFIÉ | Drapeau OSF levé (pile RTC), ou RTC absente avec synchro NTP durant la session (D-021) |
 | SYNCHRONISATION REQUISE | RTC absente et aucune synchro NTP depuis le lancement : heure masquée (D-021) |
 
+Sans RTC (implémenté, `timesource.clock`, D-041) : SYNCHRONISÉ jusqu'à 30 min après la dernière synchronisation (resynchronisation toutes les 15 min si le réseau est disponible), puis NON VÉRIFIÉ. Incertitude = borne d'erreur NTP + dérive × temps écoulé ; dérive bornée à 100 ppm tant qu'elle n'est pas mesurée entre deux synchronisations distantes d'au moins 15 min.
+
+### 4.4 bis Synchronisation NTP (implémentée, D-039, D-040)
+- Client SNTP interne (RFC 5905, mode client) : requête avec un nonce aléatoire dans l'horodatage d'émission, horodatage t1 et t4 par `time.perf_counter_ns()` ; l'horloge système n'est jamais lue.
+- Par échange : délai δ = (t4 − t1) − (t3 − t2) ; UTC à t4 = t3 + δ/2 ; borne d'erreur = δ/2 + délai racine/2 + dispersion racine.
+- Rejet : mode ≠ serveur, version ≠ 3/4, strate 0 (kiss-o'-death) ou > 15, indicateur de saut 3, nonce non renvoyé, horodatages nuls.
+- Serveurs (D-040) : `0.fr.pool.ntp.org`, `0.europe.pool.ntp.org`, `0.africa.pool.ntp.org`, `time.cloudflare.com`, `ntp.obspm.fr` (le LNE-OP demande à être informé d'un usage régulier). 4 requêtes par serveur espacées de 2 s, en parallèle entre serveurs.
+- Combinaison : meilleur échantillon par serveur ; médiane des décalages ; un serveur est retenu si son décalage tient dans sa borne d'erreur plus celle du serveur médian ; borne finale conservatrice.
+- Limites : une seconde intercalaire insérée n'est pas représentable dans un horodatage NTP (jusqu'à 1 s d'écart pendant cette seconde) ; ère NTP résolue par un pivot valable jusqu'en 2162.
+
 ### 4.5 Échelles de temps (D-013)
 
 | Échelle | Usage |
@@ -119,7 +129,7 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 ### 5.1 Coordonnées géographiques (D-014)
 - Champs : latitude et longitude en degrés décimaux, WGS 84. Saisie DMS acceptée et convertie.
 - Validation : latitude ∈ [−90 ; 90], longitude ∈ [−180 ; 180]. Rejet explicite hors bornes.
-- Persistance dans le fichier d'état.
+- Persistance dans le fichier d'état (§5.3).
 - Hémisphère : latitude ≥ 0 → Nord ; < 0 → Sud. La latitude 0 est classée Nord par convention documentée.
 - Libellés des saisons :
 
@@ -139,6 +149,12 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 - Étiquette `UTC±hh:mm` toujours visible à côté de l'heure.
 - Aucune règle d'heure d'été automatique.
 - Persistance dans le fichier d'état.
+
+### 5.3 Fichier d'état (implémenté, D-042)
+- `celestia-state.json` à côté de l'`.exe` ; repli sur `%LOCALAPPDATA%\CELESTIA` si ce dossier n'est pas inscriptible.
+- JSON lisible : version, latitude, longitude, décalage ; signature HMAC-SHA256 du contenu canonique. Un fichier modifié ou invalide est ignoré, l'écran le signale et les valeurs par défaut s'appliquent. La clé est publique (logiciel libre) : la signature détecte une modification, elle ne la rend pas impossible.
+- Écriture atomique (fichier temporaire puis remplacement). Aucune heure n'est stockée (D-006).
+- Sans coordonnées : hémisphère Nord par défaut, avec avertissement (D-043).
 
 ## 6. Calculs astronomiques (Jean Meeus, *Astronomical Algorithms*, 2e éd., 1998)
 
@@ -188,14 +204,15 @@ Exactitude mesurée contre JPL Horizons (DE441) : longitude ≤ 0,35" (1975-2026
 
 ## 7. Architecture cible (proposition, non actée)
 
-Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`.
+Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`, `calendar.year`, `timesource.sntp`, `timesource.ntp`, `timesource.clock`, `timesource.state`, `app.display`, `app.console`. Restent : `timesource.rtc`, `ui` (Dear PyGui), `firmware/`.
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|
-| `timesource.ntp` | Requêtes NTP, filtrage, étalonnage | `ntplib` |
+| `timesource.sntp` | Client SNTP horodaté par le compteur monotone | stdlib (`socket`) |
+| `timesource.ntp` | Plusieurs serveurs, combinaison, rejet des faux-tickers | stdlib |
 | `timesource.rtc` | Protocole USB-CDC, lecture des fronts, écriture contrôlée, OSF, cavalier, EEPROM, température | `pyserial` |
 | `timesource.clock` | Fusion des sources, interpolation, incertitude, état | stdlib |
-| `timesource.state` | Persistance (calibration, coordonnées, décalage) | stdlib |
+| `timesource.state` | Réglages signés (coordonnées, décalage ; calibration RTC à venir) | stdlib |
 | `astro.timescales` | UTC ↔ TT, table TAI − UTC | stdlib |
 | `astro.julian` | JDE exact, siècles et millénaires juliens | stdlib |
 | `astro.vsop87_earth` | Séries VSOP87D de la Terre (généré) | — |
@@ -207,8 +224,10 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `as
 | `astro.moon` | Position apparente de la Lune | stdlib (`math`) |
 | `astro.lunar_phases` | Phases, fraction illuminée, âge, nom de phase | stdlib (`math`) |
 | `calendar.gregorian` | Date ↔ numéro de jour, bissextile, longueur des mois | stdlib |
-| `calendar` (autres) | Jour de l'année, progression | stdlib |
-| `ui` | Affichage, formulaire, indicateurs | Dear PyGui (D-020) |
+| `calendar.year` | Heure affichée (UTC + décalage), progression de l'année | stdlib |
+| `app.display` | Modèle d'affichage (valeurs et libellés de la maquette) | stdlib |
+| `app.console` | Prototype console `python -m celestia` | stdlib |
+| `ui` | Interface graphique, formulaire, indicateurs, 30 Hz (D-044) | Dear PyGui (D-020) |
 | `firmware/` | RP2040 : horodatage du front 1 Hz, protocole, contrôle du cavalier, accès EEPROM | C, Pico SDK (D-022) |
 
 Règles :

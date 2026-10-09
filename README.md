@@ -4,7 +4,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 
 | Élément | Valeur |
 |---|---|
-| Statut | Développement initial — calculs astronomiques implémentés et testés (temps, Soleil, saisons, Lune, phases) ; source de temps, interface et `.exe` à faire |
+| Statut | Développement initial — calculs astronomiques, source de temps NTP, réglages et prototype console implémentés et testés ; interface graphique, module RTC et `.exe` à faire |
 | Version | 0.0.0 (non publiée) |
 | Licence | MIT |
 | Plateforme | Windows 10 / 11 — 64 bits |
@@ -60,7 +60,7 @@ Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
 ## Contraintes
 
 - Exécutable unique, sans installation
-- 100 % offline après la première synchronisation
+- 100 % offline après la première synchronisation (réseau : UDP 123 sortant vers les serveurs NTP)
 - Logiciel libre (MIT)
 - Taille < 20 Mo
 - Module RTC sans pilote tiers (USB-CDC)
@@ -72,10 +72,23 @@ Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
 | Langage | Python 3.11+ |
 | Interface | Dear PyGui |
 | Packaging | PyInstaller `--onefile` |
-| Synchronisation | `ntplib` |
+| Synchronisation | Client SNTP interne (RFC 5905), sans horloge système |
 | Liaison RTC | `pyserial` |
 | Firmware | C11, Pico SDK, CMake |
 | Astronomie | Meeus + VSOP87D complète (Soleil) + ELP2000-82B complète (Lune) + nutation IAU 1980 + précession IAU 2000/2006, implémentation interne |
+
+## Prototype console (disponible)
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+pip install -e .
+python -m celestia --latitude -17.1 --longitude 49.85 --offset 180   # premier lancement : enregistre les réglages
+python -m celestia            # affichage rafraîchi chaque seconde (Ctrl+C pour quitter)
+python -m celestia --once     # un seul affichage
+```
+
+Sans accès Internet au premier lancement, l'heure reste masquée (« SYNCHRONISATION REQUISE »). Seuls les coordonnées et le décalage horaire sont réglables ; jamais l'heure ni la date.
 
 ## Utilisation (cible)
 
@@ -117,10 +130,11 @@ Les éléments marqués « prévu » n'existent pas encore.
 celestia/
 ├── .github/workflows/   # CI : ruff, mypy, pytest (Windows, Python 3.11 et 3.13)
 ├── src/celestia/
-│   ├── __main__.py      # point d'entrée (prévu)
-│   ├── timesource/      # ntp, rtc, clock (fusion, incertitude), state (prévus)
+│   ├── __main__.py      # point d'entrée (prototype console)
+│   ├── timesource/      # sntp, ntp, clock (incertitude, statuts), state ; rtc (prévu) (prévus)
 │   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun, angle_events, seasons, elp82b_data, moon, lunar_phases
-│   ├── calendar/        # gregorian (dates, jour de semaine, jour de l'année) ; progression (prévue)
+│   ├── calendar/        # gregorian (dates, jour de semaine, jour de l'année), year (heure affichée, progression)
+│   ├── app/             # display (modèle d'affichage), console (prototype)
 │   └── ui/              # affichage, formulaire Dear PyGui (prévus)
 ├── firmware/            # RP2040, C, Pico SDK (sources prévues)
 ├── tests/

@@ -31,6 +31,12 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.lunar_phases` : instants des phases principales (≤ 0,72 s jusqu'en 2026, ≤ 3,4 s en 2100), fraction illuminée, âge, nom de la phase.
 - `astro.angle_events` : solveur d'instants commun (méthode de la sécante).
 - `tools/gen_elp82b.py` et sources ELP2000-82B de l'IMCCE dans `docs/references/elp82b/`.
+- `calendar.year` : heure affichée (UTC + décalage fixe, seconde intercalaire « :60 »), progression exacte de l'année.
+- `timesource.sntp` : client SNTP (RFC 5905) horodaté par le compteur monotone, sans lecture de l'horloge système.
+- `timesource.ntp` : synchronisation sur 5 serveurs sans étalement des secondes intercalaires, rejet des faux-tickers.
+- `timesource.clock` : horloge de référence, statuts SYNCHRONISÉ / NON VÉRIFIÉ / SYNCHRONISATION REQUISE, incertitude, dérive mesurée.
+- `timesource.state` : réglages (coordonnées, décalage) en JSON signé HMAC, à côté de l'`.exe`.
+- `app.display` et prototype console `python -m celestia`.
 - `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed
@@ -42,4 +48,5 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ### Removed
 - GPS retiré du périmètre v1.0.
+- Dépendance `ntplib` (horodate avec l'horloge système).
 - CustomTkinter retiré des options d'interface.
