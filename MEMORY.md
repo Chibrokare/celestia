@@ -53,6 +53,7 @@ Dernière mise à jour : 2026-10-09
 | D-043 | 2026-10-09 | Tant que les coordonnées ne sont pas saisies : hémisphère Nord par défaut, avec avertissement à l'écran | Implémentation |
 | D-044 | 2026-10-09 | Rafraîchissement de l'affichage : 30 Hz | Choix utilisateur (résout Q-009) |
 | D-045 | 2026-10-09 | Affichage en deux étages : calculs astronomiques en tâche de fond (≈ 0,3 s, au plus toutes les 60 s ou au passage d'un événement), mise en forme légère à chaque image. Prototype console `python -m celestia` avant l'interface Dear PyGui | Implémentation |
+| D-046 | 2026-10-09 | Coordonnées de référence fournies par l'utilisateur pour Sainte-Marie : latitude −16,83333°, longitude 49,91666° (fichier `06-DOCUMENTS/20261008-Coordonnees.Sainte.Marie-v01-FINAL.json` du dossier de travail), décalage UTC+03:00 | Source utilisateur |
 
 ## 2. Questions ouvertes
 
@@ -104,7 +105,7 @@ Dernière mise à jour : 2026-10-09
 | R-17 | Avis de licence ERFA (BSD-3-Clause) absent d'une distribution binaire | Faible | `THIRD_PARTY_NOTICES.md` et `docs/references/erfa/ERFA_LICENSE` à joindre au `.exe` |
 | R-18 | Dérive de ELP2000-82B (ajustée sur DE200) par rapport aux éphémérides modernes | Faible | Mesurée : ≤ 0,35" en 2026, ≤ 1,45" en 2100 (≤ 3,4 s sur une phase). Remplacement par ELP/MPP02 possible si nécessaire |
 | R-19 | Démarrage < 2 s et RAM < 80 Mo (cahier des charges) | Moyenne | Partie astronomique mesurée : 0,48 s et 20 Mo (Linux, Python 3.11) ; à mesurer sur Windows avec l'interface et l'`.exe` |
-| R-20 | Synchronisation NTP jamais testée sur un réseau réel (UDP 123 bloqué dans l'environnement de développement) | Moyenne | Client validé contre un serveur simulé et un échange UDP local ; premier essai réel à faire sous Windows avec `python -m celestia --once` |
+| R-20 | Synchronisation NTP sur réseau réel | Moyenne | 2026-10-09, premier essai réel sous Windows (Sainte-Marie) : synchronisation réussie, 1 serveur retenu sur 5, incertitude ±118 ms. Cause probable des échecs : seule la première adresse DNS était essayée (IPv6 non routée) — corrigé (IPv4 d'abord, chaque adresse essayée). Diagnostic par serveur ajouté ; nouvel essai à faire |
 | R-21 | Borne de dérive supposée (100 ppm) avant mesure | Faible | Remplacée par la dérive mesurée après 15 min ; à confronter à une mesure réelle sur le PC cible |
 
 ## 4. Faits techniques établis
@@ -119,6 +120,7 @@ Dernière mise à jour : 2026-10-09
 - Phases contre JPL Horizons (616 instants 1976-2100) : ≤ 0,72 s (1976-2026), ≤ 3,43 s (2026-2100). Fraction illuminée : ≤ 0,003 point de %.
 - La « delta » des tables observateur de Horizons (quantité 20) s'écarte de jusqu'à 40 km de la distance géométrique ; la distance de la Lune se compare à la table de vecteurs.
 - Sensibilité : 1" d'élongation ≈ 2 s sur l'instant d'une phase.
+- Liaison depuis Sainte-Marie (Madagascar), premier essai NTP réel : aller-retour de l'ordre de 236 ms, donc borne d'erreur NTP d'environ ±118 ms par serveur (la borne vaut au moins la moitié de l'aller-retour, quelle que soit la qualité du serveur).
 - Instants des équinoxes et solstices contre JPL Horizons (203 événements, 1976-2026) : erreur ≤ 0,80 s. L'API USNO « Earth's Seasons » (à la minute) s'écarte jusqu'à 41 s : contrôle de cohérence seulement.
 - Résultats Meeus (ch. 27, 49) exprimés en JDE (TT).
 - `|UT1 − UTC| < 0,9 s` : négligeable devant l'exactitude des formules Meeus utilisées.

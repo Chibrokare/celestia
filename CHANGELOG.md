@@ -37,6 +37,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `timesource.clock` : horloge de référence, statuts SYNCHRONISÉ / NON VÉRIFIÉ / SYNCHRONISATION REQUISE, incertitude, dérive mesurée.
 - `timesource.state` : réglages (coordonnées, décalage) en JSON signé HMAC, à côté de l'`.exe`.
 - `app.display` et prototype console `python -m celestia`.
+- Diagnostic NTP par serveur dans la console (aller-retour, borne, écart, raison d'échec).
 - `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed
@@ -45,6 +46,9 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - Heure affichée : UTC + décalage fixe, sans recours au fuseau Windows.
 - Interface : Dear PyGui retenu.
 - `astro.seasons` utilise le solveur commun `astro.angle_events` (sécante au lieu de Newton).
+
+### Fixed
+- Client SNTP : chaque adresse résolue est essayée, IPv4 d'abord (la première adresse pouvait être une IPv6 non routée).
 
 ### Removed
 - GPS retiré du périmètre v1.0.

@@ -16,6 +16,14 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Premier essai réel sous Windows, diagnostic NTP
+- Essai par l'utilisateur (Windows, Python 3.11, Sainte-Marie) : `pip install -e .` puis `python -m celestia --once` → heure affichée, statut SYNCHRONISÉ, valeurs astronomiques conformes ; **1 serveur NTP retenu sur 5**, incertitude ±118 ms.
+- Analyse : la borne d'erreur NTP vaut au moins la moitié de l'aller-retour (≈ 236 ms depuis Madagascar) — valeur honnête, pas un défaut. Les 4 serveurs non retenus ne sont pas identifiés par l'affichage de l'époque.
+- Corrections : `udp_exchange` essaie chaque adresse résolue, IPv4 d'abord (la première adresse DNS pouvait être une IPv6 non routée) ; `Synchronisation.reports` et lignes « Serveurs NTP » dans la console (aller-retour, borne, écart, raison d'échec en français).
+- Coordonnées : fichier utilisateur `coordinates.json` (−16,83333 ; 49,91666) appliqué au fichier d'état signé sur le PC, classé dans `06-DOCUMENTS` (D-046).
+- Vérification : 1 891 tests passants ; ruff et `mypy --strict` propres.
+- Prochaine étape : nouvel essai `python -m celestia --once` pour lire le diagnostic par serveur ; puis interface Dear PyGui.
+
 ## 2026-10-09 — Tri du dossier, progression de l'année, source de temps, prototype console
 - Objectif : trier `00-ENTREE` du dossier de travail ; progression de l'année ; source de temps (NTP, horloge monotone, fichier d'état) ; première interface.
 - Décisions utilisateur : D-033 confirmée ; nom CELESTIA (D-038) ; serveurs NTP (D-040) ; fichier d'état à côté de l'`.exe`, signé HMAC (D-042) ; 30 Hz (D-044).
