@@ -68,7 +68,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 
 ### Architecture
 - `astro` et `calendar` : fonctions pures, aucune E/S.
-- `ui` ne dépend que de `timesource`, `astro`, `calendar`.
+- `app` (console, interface Dear PyGui) ne dépend que de `timesource`, `astro`, `calendar` (D-050).
 - Accès réseau et port série uniquement dans `timesource`.
 
 ## 5. Clôture de session (obligatoire)

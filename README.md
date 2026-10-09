@@ -77,15 +77,16 @@ Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
 | Firmware | C11, Pico SDK, CMake |
 | Astronomie | Meeus + VSOP87D complète (Soleil) + ELP2000-82B complète (Lune) + nutation IAU 1980 + précession IAU 2000/2006, implémentation interne |
 
-## Prototype console (disponible)
+## Lancement (interface Dear PyGui disponible)
 
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\activate
 pip install -e .
-python -m celestia --latitude -17.1 --longitude 49.85 --offset 180   # premier lancement : enregistre les réglages
-python -m celestia            # affichage rafraîchi chaque seconde (Ctrl+C pour quitter)
-python -m celestia --once     # un seul affichage
+python -m celestia              # interface graphique (coordonnées et décalage : bouton « Réglages »)
+python -m celestia --console    # prototype console, rafraîchi chaque seconde (Ctrl+C pour quitter)
+python -m celestia --once       # un seul affichage console
+python -m celestia --ntp-test   # test de chaque adresse des serveurs NTP
 ```
 
 Sans accès Internet au premier lancement, l'heure reste masquée (« SYNCHRONISATION REQUISE »). Seuls les coordonnées et le décalage horaire sont réglables ; jamais l'heure ni la date.
@@ -130,12 +131,11 @@ Les éléments marqués « prévu » n'existent pas encore.
 celestia/
 ├── .github/workflows/   # CI : ruff, mypy, pytest (Windows, Python 3.11 et 3.13)
 ├── src/celestia/
-│   ├── __main__.py      # point d'entrée (prototype console)
+│   ├── __main__.py      # point d'entrée (interface graphique ; --console pour le prototype)
 │   ├── timesource/      # sntp, ntp, clock (incertitude, statuts), state ; rtc (prévu) (prévus)
 │   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun, angle_events, seasons, elp82b_data, moon, lunar_phases
 │   ├── calendar/        # gregorian (dates, jour de semaine, jour de l'année), year (heure affichée, progression)
-│   ├── app/             # display (modèle d'affichage), console (prototype)
-│   └── ui/              # affichage, formulaire Dear PyGui (prévus)
+│   └── app/             # display (modèle), console (prototype), gui_view (modèle de l'interface), gui (Dear PyGui), fonts/ (OFL)
 ├── firmware/            # RP2040, C, Pico SDK (sources prévues)
 ├── tests/
 ├── tools/               # générateurs des séries VSOP87 et ELP2000-82B

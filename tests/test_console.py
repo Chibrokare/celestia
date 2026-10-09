@@ -2,12 +2,14 @@
 
 import io
 import runpy
+import sys
 import threading
 from pathlib import Path
 
 import pytest
 
-from celestia.app import console
+from celestia import __main__ as entry
+from celestia.app import console, gui
 from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import utc_from_calendar, utc_to_tai_ns
 from celestia.timesource.clock import ReferenceClock
@@ -101,10 +103,28 @@ def test_worker_thread_runs_and_stops() -> None:
 
 
 def test_module_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(console, "main", lambda: 7)
+    received: list[list[str]] = []
+
+    def fake_main(argv: list[str]) -> int:
+        received.append(argv)
+        return 7
+
+    monkeypatch.setattr(console, "main", fake_main)
+    monkeypatch.setattr("sys.argv", ["celestia", "--console", "--once"])
+    monkeypatch.delitem(sys.modules, "celestia.__main__", raising=False)
     with pytest.raises(SystemExit) as raised:
         runpy.run_module("celestia", run_name="__main__")
     assert raised.value.code == 7
+    assert received == [["--once"]]
+
+
+def test_entry_point_chooses_interface(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gui, "main", lambda: 3)
+    monkeypatch.setattr(console, "main", lambda argv: 5)
+    assert entry.main([]) == 3
+    assert entry.main(["--latitude=-16.8"]) == 5
+    monkeypatch.setattr("sys.argv", ["celestia"])
+    assert entry.main() == 3
 
 
 def test_server_lines_and_explanations() -> None:

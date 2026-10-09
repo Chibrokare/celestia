@@ -1,0 +1,189 @@
+"""Tests of celestia.app.gui, run in a Dear PyGui context without a viewport (no display)."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import dearpygui.dearpygui as dpg
+import pytest
+
+from celestia.app import gui as gui_module
+from celestia.app.console import SyncWorker
+from celestia.app.display import AstroState, compute_astro
+from celestia.app.gui import AstroWorker, CelestiaGui
+from celestia.astro.constants import NS_PER_S
+from celestia.astro.seasons import Hemisphere
+from celestia.astro.timescales import tai_ns_to_tt_ns, utc_from_calendar, utc_to_tai_ns
+from celestia.timesource.clock import ReferenceClock
+from celestia.timesource.ntp import ServerReport, Synchronisation, SynchronisationError
+from celestia.timesource.state import Settings, load
+
+MONO = 1_000 * NS_PER_S
+TAI = utc_to_tai_ns(utc_from_calendar(2026, 10, 9, 21, 5, 17, 293_000_000))
+SAINTE_MARIE = Settings(-16.83333, 49.91666, 180)
+REPORTS = (ServerReport("time.cloudflare.com", True, 40_000_000, 124_000_000, 0, None, 3,
+                        104_000_000, "162.159.200.1"),)  # fmt: skip
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = MONO
+
+    def __call__(self) -> int:
+        return self.now
+
+
+@pytest.fixture(scope="module")
+def astro_south() -> AstroState:
+    return compute_astro(tai_ns_to_tt_ns(TAI), Hemisphere.SOUTH)
+
+
+@pytest.fixture
+def context() -> Iterator[None]:
+    dpg.create_context()
+    yield
+    dpg.destroy_context()
+
+
+def _make(tmp_path: Path, synced: bool = True) -> tuple[CelestiaGui, Clock]:
+    mono = Clock()
+    clock = ReferenceClock(mono)
+    if synced:
+        clock.apply(Synchronisation(MONO, TAI, 123_000_000, ("a",), (), REPORTS))
+    sync = SyncWorker(clock, lambda: Synchronisation(MONO, TAI, 1, (), ()))
+    sync.servers, sync.reports = 3, REPORTS
+    gui = CelestiaGui(clock, sync, AstroWorker(clock, lambda: Hemisphere.SOUTH), SAINTE_MARIE,
+                      tmp_path / "celestia-state.json", None, mono)  # fmt: skip
+    gui.load_fonts()
+    gui.build()
+    return gui, mono
+
+
+@pytest.mark.usefixtures("context")
+def test_main_screen(tmp_path: Path, astro_south: AstroState) -> None:
+    gui, mono = _make(tmp_path)
+    gui.astro.astro = astro_south
+    mono.now = MONO + 125 * NS_PER_S
+    view = gui.update()
+    assert dpg.get_value("time") == "00:07:22"
+    assert dpg.get_value("status") == "SYNCHRONISÉ"
+    assert dpg.get_value("source").endswith("dernière synchro il y a 2 min")
+    assert dpg.get_value("season") == "Printemps"
+    assert dpg.get_value("moon_fraction") == view.moon_fraction_text
+    assert dpg.get_value("servers").startswith("✓ time.cloudflare.com [162.159.200.1]")
+    assert dpg.get_item_configuration("astro_panels")["show"]
+    assert not dpg.get_item_configuration("sync_group")["show"]
+    moon = dpg.get_item_children("moon", 2)
+    assert len(moon) > 1
+    gui.update()
+    assert dpg.get_item_children("moon", 2) == moon  # unchanged phase: not redrawn
+
+
+@pytest.mark.usefixtures("context")
+def test_astro_of_other_hemisphere_is_ignored(tmp_path: Path, astro_south: AstroState) -> None:
+    gui, _ = _make(tmp_path)
+    gui.settings = Settings(48.8, 2.35, 60)
+    gui.astro.astro = astro_south
+    gui.update()
+    assert not dpg.get_item_configuration("astro_panels")["show"]
+
+
+@pytest.mark.usefixtures("context")
+def test_masked_screen_and_sync_progress(tmp_path: Path) -> None:
+    gui, mono = _make(tmp_path, synced=False)
+    mono.now = MONO + 6 * NS_PER_S
+    view = gui.update()
+    assert view.masked
+    assert dpg.get_value("time") == "--:--:--"
+    assert not dpg.get_item_configuration("date_group")["show"]
+    assert dpg.get_item_configuration("sync_group")["show"]
+    assert "(6 s / 13 s max.)" in dpg.get_value("sync_text")
+    assert dpg.get_value("sync_bar") == pytest.approx(6 / 13)
+    gui.sync.first_done.set()
+    gui.update()
+    assert dpg.get_value("sync_text").startswith("Synchronisation impossible")
+    assert dpg.get_value("servers_header")
+
+
+@pytest.mark.usefixtures("context")
+def test_settings_dialog_saves_signed_state(tmp_path: Path) -> None:
+    gui, _ = _make(tmp_path)
+    gui.open_settings()
+    assert dpg.get_item_configuration("settings")["show"]
+    assert dpg.get_value("latitude") == "-16.8333"
+    assert dpg.get_value("offset_choice") == "UTC+03:00"
+    assert dpg.get_value("hemisphere_preview").startswith("Hémisphère déduit : Sud")
+    dpg.set_value("latitude", "48°51′ N")
+    dpg.set_value("longitude", "2°21′ E")
+    dpg.set_value("offset_choice", "UTC+01:00")
+    gui._preview_hemisphere()
+    assert dpg.get_value("hemisphere_preview") == "Hémisphère déduit : Nord"
+    gui.save_settings()
+    assert not dpg.get_item_configuration("settings")["show"]
+    assert gui.settings.latitude_deg == pytest.approx(48.85)
+    assert gui.settings.longitude_deg == pytest.approx(2.35)
+    assert gui.settings.utc_offset_minutes == 60
+    assert load(gui.path).settings == gui.settings
+    assert gui.hemisphere() is Hemisphere.NORTH
+
+
+@pytest.mark.usefixtures("context")
+def test_settings_dialog_errors_and_cancel(tmp_path: Path) -> None:
+    gui, _ = _make(tmp_path)
+    gui.open_settings()
+    dpg.set_value("latitude", "abc")
+    gui._preview_hemisphere()
+    assert dpg.get_value("hemisphere_preview") == ""
+    gui.save_settings()
+    assert "format non reconnu" in dpg.get_value("settings_error")
+    dpg.set_value("latitude", "")
+    gui.save_settings()
+    assert dpg.get_value("settings_error").startswith("Saisir la latitude et la longitude")
+    dpg.set_value("longitude", "")
+    gui.save_settings()  # both empty: coordinates cleared
+    assert gui.settings == Settings(None, None, 180)
+    gui.open_settings()
+    assert dpg.get_value("latitude") == ""
+    gui.close_settings()
+    assert not dpg.get_item_configuration("settings")["show"]
+
+
+@pytest.mark.usefixtures("context")
+def test_settings_write_failure(tmp_path: Path) -> None:
+    gui, _ = _make(tmp_path)
+    gui.path = tmp_path  # a directory: the state file cannot replace it
+    gui.open_settings()
+    gui.save_settings()
+    assert dpg.get_value("settings_error").startswith("Enregistrement impossible")
+    assert dpg.get_item_configuration("settings")["show"]
+
+
+def test_astro_worker(astro_south: AstroState) -> None:
+    calls: list[Hemisphere] = []
+
+    def compute(tt_ns: int, hemisphere: Hemisphere) -> AstroState:
+        calls.append(hemisphere)
+        return astro_south._replace(computed_tt_ns=tt_ns)
+
+    empty = AstroWorker(ReferenceClock(lambda: MONO), lambda: Hemisphere.SOUTH, compute)
+    empty.run_once()
+    assert empty.astro is None
+    clock = ReferenceClock(lambda: MONO)
+    clock.apply(Synchronisation(MONO, TAI, 1, ("a",), ()))
+    worker = AstroWorker(clock, lambda: Hemisphere.SOUTH, compute, period_s=0.01)
+    worker.run_once()
+    worker.run_once()
+    assert calls == [Hemisphere.SOUTH]
+    worker.start()
+    worker.stop()
+
+
+def test_sync_worker_failure_keeps_reports() -> None:
+    clock = ReferenceClock(lambda: MONO)
+
+    def fail() -> Synchronisation:
+        raise SynchronisationError("none", REPORTS)
+
+    worker = SyncWorker(clock, fail)
+    worker.run_once()
+    assert worker.reports == REPORTS
+    assert pytest.approx(1 / 30) == gui_module.FRAME_PERIOD_S

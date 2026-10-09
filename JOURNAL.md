@@ -16,6 +16,14 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Interface Dear PyGui (D-050)
+- Essai v18 par l'utilisateur : 3 sources indépendantes, ±171 ms par la règle de majorité (zone −170 à +126 ms) ; synchronisation NTP validée sur le réseau réel (R-20).
+- Maquette (3 écrans) validée « en l'état » par l'utilisateur ; style propre à CELESTIA.
+- Réalisé : `app.gui_view` (modèle pur : libellés, couleurs d'état, disque lunaire par segments d'aire exacte et orienté selon l'hémisphère, saisie décimale ou DMS avec bornes), `app.gui` (fenêtre, panneaux Soleil et Lune, formulaire « Réglages » qui écrit le fichier d'état signé, écran de démarrage avec progression, détail des serveurs NTP ; rafraîchissement 30 Hz ; calculs astronomiques en tâche de fond), polices OFL embarquées, `ReferenceClock.last_synchronisation_mono_ns`, `display.phase_name` public. `python -m celestia` ouvre l'interface ; `--console` garde le prototype. Paquet vide `ui` retiré.
+- Vérification : 1 947 tests passants (interface testée dans un contexte Dear PyGui sans fenêtre), couverture 100 % hors boucle d'affichage (`gui.main`, exclue : écran requis) ; rendu contrôlé par captures sous affichage virtuel ; ruff et `mypy --strict` propres.
+- Limites : rendu non vérifié sous Windows ni à haute densité de pixels ; taille de l'`.exe` non mesurée (R-04).
+- Prochaine étape : essai `python -m celestia` sous Windows, puis build PyInstaller et mesure de taille.
+
 ## 2026-10-09 — Essai v17 : 3 sources, borne par majorité (D-049)
 - Essai par l'utilisateur (`--once`) : SYNCHRONISÉ, 3 sources indépendantes — Cloudflare (±123 ms), 196.192.32.7 (±149 ms, écart −23 ms), 41.204.120.137 (aller-retour 265 ms, ±213 ms, écart +84 ms) ; doublons de réseau correctement écartés.
 - Constat : incertitude ±298 ms, contre ±124 ms avec une source. La règle conservatrice prenait max(|écart| + borne) = 84 + 213 ms : valide dès qu'une seule source est juste, mais une source lointaine élargissait tout.

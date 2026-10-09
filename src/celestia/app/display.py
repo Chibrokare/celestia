@@ -174,7 +174,8 @@ def _local_datetime(tt_ns: int, offset_minutes: int) -> str:
     )
 
 
-def _phase_name(astro: AstroState, tt_ns: int) -> PhaseName:
+def phase_name(astro: AstroState, tt_ns: int) -> PhaseName:
+    """Return the name of the lunar phase at ``tt_ns`` (principal within ±12 h, D-033)."""
     if tt_ns - astro.previous_phase_tt_ns <= PRINCIPAL_PHASE_WINDOW_NS:
         return _PRINCIPAL[astro.previous_phase]
     if astro.next_phase_tt_ns - tt_ns <= PRINCIPAL_PHASE_WINDOW_NS:
@@ -229,7 +230,7 @@ def build_snapshot(
     event_season = SEASONS[season_starting_at(astro.next_event, astro.hemisphere)]
     remaining_days = (astro.next_event_tt_ns - tt_ns) / NS_PER_DAY
     age_days = (tt_ns - astro.previous_new_moon_tt_ns) / NS_PER_DAY
-    phase = PHASES[_phase_name(astro, tt_ns)]
+    phase = PHASES[phase_name(astro, tt_ns)]
     return Snapshot(
         status,
         time,

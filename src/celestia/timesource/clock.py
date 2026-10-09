@@ -87,6 +87,11 @@ class ReferenceClock:
                 self._first = synchronisation
             self._last = synchronisation
 
+    def last_synchronisation_mono_ns(self) -> int | None:
+        """Return the monotonic counter of the last synchronisation, or None."""
+        with self._lock:
+            return None if self._last is None else self._last.mono_ns
+
     def drift(self) -> DriftEstimate | None:
         """Return the measured drift, or None while it cannot be measured reliably."""
         with self._lock:

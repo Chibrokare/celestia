@@ -30,7 +30,7 @@ Refs: Q-xxx / R-xxx / D-xxx
 | `build` | PyInstaller, CMake, dépendances |
 | `chore` | Maintenance |
 
-Portées : `timesource`, `rtc`, `astro`, `calendar`, `ui`, `firmware`, `build`, `docs`.
+Portées : `timesource`, `rtc`, `astro`, `calendar`, `app`, `ui`, `firmware`, `build`, `docs`.
 Changement incompatible : `!` après le type et pied `BREAKING CHANGE:`.
 
 ## 3. Branches

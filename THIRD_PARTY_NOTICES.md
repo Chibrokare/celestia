@@ -9,6 +9,8 @@ CELESTIA est distribué sous licence MIT (`LICENSE`). Il incorpore des données 
 | Séries VSOP87D de la Terre, `src/celestia/astro/vsop87_earth.py` | P. Bretagnon, G. Francou (1988), IMCCE / CDS VI/81 | Données scientifiques publiées | `docs/references/VSOP87D.ear` |
 | Précession générale en longitude IAU 2006, `src/celestia/astro/constants.py` | ERFA `eraP06e` | BSD-3-Clause, idem | `docs/references/erfa/` |
 | Séries lunaires ELP2000-82B et constantes de la routine ELP82B_1, `src/celestia/astro/elp82b_data.py`, `src/celestia/astro/moon.py` | M. Chapront-Touzé, J. Chapront (1983, 1988), IMCCE / CDS VI/79 | Données scientifiques publiées | `docs/references/elp82b/` |
+| Polices IBM Plex Sans (Regular, SemiBold), `src/celestia/app/fonts/` | IBM Corp. (github.com/IBM/plex, v3.005) | SIL Open Font License 1.1 | `src/celestia/app/fonts/OFL-IBMPlexSans.txt` |
+| Polices JetBrains Mono (Regular, Medium), `src/celestia/app/fonts/` | The JetBrains Mono Project Authors (github.com/JetBrains/JetBrainsMono) | SIL Open Font License 1.1 | `src/celestia/app/fonts/OFL-JetBrainsMono.txt` |
 | Table des secondes intercalaires, `src/celestia/astro/constants.py` | IERS, Bulletin C | Données publiques | `docs/references/Leap_Second.dat` |
 
-Le texte complet de la licence ERFA figure dans `docs/references/erfa/ERFA_LICENSE`. Il doit accompagner toute distribution binaire (`.exe`).
+Le texte complet de la licence ERFA figure dans `docs/references/erfa/ERFA_LICENSE`. Il doit accompagner toute distribution binaire (`.exe`), comme les deux licences OFL des polices.

@@ -26,6 +26,9 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"celestia.app" = ["fonts/*.ttf", "fonts/*.txt"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
@@ -49,6 +52,10 @@ convention = "google"
 "src/celestia/astro/elp82b_data.py" = ["E501"]
 # French typography in display labels (en dash, non-ASCII letters).
 "src/celestia/app/display.py" = ["RUF001"]
+"src/celestia/app/gui_view.py" = ["RUF001", "RUF002"]
+"src/celestia/app/gui.py" = ["RUF001", "RUF002"]
+"tests/test_gui_view.py" = ["RUF001"]
+"tests/test_gui.py" = ["RUF001"]
 "tests/test_display.py" = ["RUF001"]
 
 [tool.ruff.format]
@@ -59,3 +66,8 @@ python_version = "3.11"
 strict = true
 mypy_path = "src"
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# Dear PyGui ships no type information (no py.typed).
+module = ["dearpygui", "dearpygui.*"]
+ignore_missing_imports = true

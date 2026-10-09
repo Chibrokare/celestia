@@ -204,7 +204,7 @@ Exactitude mesurée contre JPL Horizons (DE441) : longitude ≤ 0,35" (1975-2026
 
 ## 7. Architecture cible (proposition, non actée)
 
-Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`, `calendar.year`, `timesource.sntp`, `timesource.ntp`, `timesource.clock`, `timesource.state`, `app.display`, `app.console`. Restent : `timesource.rtc`, `ui` (Dear PyGui), `firmware/`.
+Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`, `calendar.year`, `timesource.sntp`, `timesource.ntp`, `timesource.clock`, `timesource.state`, `app.display`, `app.console`, `app.gui_view`, `app.gui`. Restent : `timesource.rtc`, `firmware/`, build `.exe`.
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|
@@ -227,12 +227,13 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `as
 | `calendar.year` | Heure affichée (UTC + décalage), progression de l'année | stdlib |
 | `app.display` | Modèle d'affichage (valeurs et libellés de la maquette) | stdlib |
 | `app.console` | Prototype console `python -m celestia` | stdlib |
-| `ui` | Interface graphique, formulaire, indicateurs, 30 Hz (D-044) | Dear PyGui (D-020) |
+| `app.gui_view` | Modèle de l'interface : libellés, couleurs d'état, disque lunaire, saisie des coordonnées (décimal ou DMS) | stdlib |
+| `app.gui` | Interface graphique, formulaire « Réglages », 30 Hz (D-044) ; calculs astronomiques en tâche de fond (D-045) | Dear PyGui (D-020) |
 | `firmware/` | RP2040 : horodatage du front 1 Hz, protocole, contrôle du cavalier, accès EEPROM | C, Pico SDK (D-022) |
 
 Règles :
 - `astro` et `calendar` : fonctions pures, sans E/S.
-- `ui` consomme `timesource` ; il ne lit jamais l'horloge système.
+- `app` (console et interface) consomme `timesource`, `astro`, `calendar` ; il ne lit jamais l'horloge système.
 - Temps interne en nanosecondes entières.
 
 ## 8. Glossaire

@@ -8,6 +8,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Interface Dear PyGui (`python -m celestia`) conforme à la maquette validée : heure, état et incertitude, date et progression de l'année, panneaux Soleil et Lune, formulaire « Réglages » (coordonnées décimales ou DMS, décalage), écran de démarrage, détail des serveurs NTP ; polices IBM Plex Sans et JetBrains Mono (OFL 1.1).
 - Documentation de cadrage : `README.md`, `CONTEXT.md`, `MEMORY.md`, `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `JOURNAL.md`, `CHANGELOG.md`.
 - Spécification du module RTC externe : RP2040 en USB-CDC + DS3231, horodatage matériel du front 1 Hz, firmware C (Pico SDK).
 - Spécification de la protection en écriture de la RTC et de l'EEPROM : synchro NTP validée et cavalier physique.
@@ -43,6 +44,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed
+- `python -m celestia` ouvre l'interface graphique ; le prototype console passe sous `--console`.
 - Borne d'erreur NTP : intervalle de majorité (Marzullo, RFC 5905 §11.2.1, D-049) au lieu de la pire borne.
 - Liste NTP révisée (9 serveurs, D-048) ; une seule source comptée par réseau (IPv4 /24, IPv6 /48).
 - Modèle temporel : hiérarchie NTP > RTC > monotone ; l'horloge monotone est limitée à l'interpolation infra-seconde.
