@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Essai v17 : 3 sources, borne par majorité (D-049)
+- Essai par l'utilisateur (`--once`) : SYNCHRONISÉ, 3 sources indépendantes — Cloudflare (±123 ms), 196.192.32.7 (±149 ms, écart −23 ms), 41.204.120.137 (aller-retour 265 ms, ±213 ms, écart +84 ms) ; doublons de réseau correctement écartés.
+- Constat : incertitude ±298 ms, contre ±124 ms avec une source. La règle conservatrice prenait max(|écart| + borne) = 84 + 213 ms : valide dès qu'une seule source est juste, mais une source lointaine élargissait tout.
+- Décision (D-049, choix utilisateur) : intervalle de majorité (Marzullo, RFC 5905 §11.2.1) ; repli sur la règle conservatrice sans majorité. Sur ces données : ±129 ms, valide si 2 sources sur 3 sont justes.
+- Vérification : 1 910 tests passants (dont les données réelles de cet essai), couverture 100 %, ruff et `mypy --strict` propres.
+- Prochaine étape : nouvel essai `--once`, puis interface Dear PyGui.
+
 ## 2026-10-09 — Essai v16 : une seule source, répartition des adresses
 - Essai par l'utilisateur (`--once`) : SYNCHRONISÉ, ±124 ms ; attribution des adresses désormais exacte, mais les 5 serveurs joignables ont tous répondu par Cloudflare (162.159.200.1 / .123) : 1 source indépendante.
 - Cause : chaque nom du pool choisit sa première adresse DNS ; la zone mg place souvent Cloudflare en tête. 196.192.32.7 et 41.204.120.137 n'ont jamais été interrogés.

@@ -7,10 +7,20 @@ error bound) is kept. The best samples are combined:
 2. reference: median of the offsets;
 3. a server is accepted if its offset lies within its own error bound plus
    that of the median server; others are rejected as false tickers;
-4. result: median of the accepted offsets; error bound: the largest
-   ``|offset_k - result| + error_k`` over accepted servers (conservative),
-   where error_k also covers the drift of the monotonic counter between the
-   sample and the reference point (ASSUMED_MONO_DRIFT_PPM).
+4. majority interval (D-049, Marzullo's algorithm as used by RFC 5905
+   section 11.2.1): each accepted server gives [offset_k - error_k,
+   offset_k + error_k]; with n accepted servers and m = n // 2 + 1, the
+   interval runs from the lowest to the highest point covered by at least m
+   intervals. If a majority of the accepted servers are correct, the true
+   offset lies in it;
+5. result: median of the accepted offsets, moved to the middle of the
+   majority interval if it lies outside; error bound: distance from the
+   result to the farther end of the interval. If no point is covered by m
+   intervals, the conservative bound ``max(|offset_k - result| + error_k)``
+   is used (valid if a single accepted server is correct).
+
+error_k also covers the drift of the monotonic counter between the sample
+and the reference point (ASSUMED_MONO_DRIFT_PPM).
 
 Servers (Q-006, D-040, D-048): fixed list, no leap-smearing servers (Google,
 Amazon and Meta smear leap seconds and are excluded).
@@ -159,8 +169,43 @@ def combine(samples: Sequence[NtpSample]) -> tuple[int, int, list[NtpSample], li
     accepted = [s for s in samples if abs(s.offset_ns - median) <= s.error_ns + reference.error_ns]
     rejected = [s for s in samples if s not in accepted]
     offset = _median([s.offset_ns for s in accepted])
-    error = max(abs(s.offset_ns - offset) + s.error_ns for s in accepted)
-    return offset, error, accepted, rejected
+    interval = majority_interval(
+        [(s.offset_ns - s.error_ns, s.offset_ns + s.error_ns) for s in accepted]
+    )
+    if interval is None:
+        error = max(abs(s.offset_ns - offset) + s.error_ns for s in accepted)
+        return offset, error, accepted, rejected
+    low, high = interval
+    if not low <= offset <= high:
+        offset = (low + high) // 2
+    return offset, max(offset - low, high - offset), accepted, rejected
+
+
+def majority_interval(intervals: Sequence[tuple[int, int]]) -> tuple[int, int] | None:
+    """Return (low, high) covering every point inside a majority of ``intervals``.
+
+    Marzullo's algorithm: endpoints are swept in order (starts before ends at
+    equal values, so touching intervals overlap); ``low`` is the first point
+    reached with at least n // 2 + 1 open intervals, ``high`` the last one.
+    Returns None if no point is inside a majority.
+    """
+    needed = len(intervals) // 2 + 1
+    events = sorted([(lo, 0) for lo, _ in intervals] + [(hi, 1) for _, hi in intervals])
+    count = 0
+    low: int | None = None
+    high: int | None = None
+    for value, kind in events:
+        if kind == 0:
+            count += 1
+            if count >= needed and low is None:
+                low = value
+        else:
+            if count >= needed:
+                high = value
+            count -= 1
+    if low is None or high is None:
+        return None
+    return low, high
 
 
 class Pacing(NamedTuple):

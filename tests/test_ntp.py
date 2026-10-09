@@ -168,3 +168,59 @@ def test_udp_synchronisation_spreads_addresses(monkeypatch: pytest.MonkeyPatch) 
     with pytest.raises(SynchronisationError):
         synchronise(("x",), sntp.udp_exchange, Pacing(1, 0.0, _no_sleep))
     assert calls == [("x",)]
+
+
+MS = 1_000_000
+
+
+def _sample(server: str, offset_ms: int, error_ms: int) -> sntp.NtpSample:
+    return sntp.NtpSample(server, 0, offset_ms * MS, error_ms * MS, 0, 2, 0)
+
+
+def test_majority_interval() -> None:
+    assert ntp.majority_interval([(-123, 123), (-172, 126), (-129, 297)]) == (-129, 126)
+    assert ntp.majority_interval([(0, 10)]) == (0, 10)
+    assert ntp.majority_interval([(0, 10), (5, 20)]) == (5, 10)
+    assert ntp.majority_interval([(0, 10), (10, 20)]) == (10, 10)  # touching overlap
+    assert ntp.majority_interval([(0, 1), (2, 3)]) is None
+    assert ntp.majority_interval([]) is None
+
+
+def test_combine_sainte_marie_2026_10_09() -> None:
+    """Essai réel v17 : Cloudflare, 196.192.32.7, 41.204.120.137 (écarts relatifs)."""
+    samples = [_sample("cf", 0, 123), _sample("mg0", -23, 149), _sample("mg1", 84, 213)]
+    offset, error, accepted, rejected = combine(samples)
+    assert len(accepted) == 3
+    assert rejected == []
+    assert offset == 0
+    assert error == 129 * MS  # former conservative rule: 84 + 213 = 297 ms
+
+
+def test_combine_moves_offset_into_majority_interval() -> None:
+    # Median 5 ms lies outside the common part [0, 4] ms: moved to its middle.
+    offset, error, accepted, _ = combine([_sample("a", 0, 4), _sample("b", 10, 10)])
+    assert len(accepted) == 2
+    assert (offset, error) == (2 * MS, 2 * MS)
+    samples = [_sample("a", 0, 100), _sample("b", 150, 60), _sample("c", 160, 60)]
+    offset, error, accepted, _ = combine(samples)
+    assert len(accepted) == 3
+    assert (offset, error) == (150 * MS, 60 * MS)
+
+
+def test_combine_without_majority_falls_back_to_conservative_bound() -> None:
+    samples = [
+        _sample("r", 0, 1000),
+        _sample("a", -1250, 750),
+        _sample("b", 1250, 750),
+        _sample("c", 0, 400),
+    ]
+    offset, error, accepted, _ = combine(samples)
+    assert len(accepted) == 4
+    assert (
+        ntp.majority_interval(
+            [(s.offset_ns - s.error_ns, s.offset_ns + s.error_ns) for s in accepted]
+        )
+        is None
+    )
+    assert offset == 0
+    assert error == 2000 * MS

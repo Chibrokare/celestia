@@ -97,7 +97,7 @@ Sans RTC (implémenté, `timesource.clock`, D-041) : SYNCHRONISÉ jusqu'à 30 mi
 - Par échange : délai δ = (t4 − t1) − (t3 − t2) ; UTC à t4 = t3 + δ/2 ; borne d'erreur = δ/2 + délai racine/2 + dispersion racine.
 - Rejet : mode ≠ serveur, version ≠ 3/4, strate 0 (kiss-o'-death) ou > 15, indicateur de saut 3, nonce non renvoyé, horodatages nuls.
 - Serveurs (D-040, D-048) : `time.cloudflare.com`, `0.mg.pool.ntp.org`, `1.mg.pool.ntp.org`, `2.mg.pool.ntp.org`, `0.pool.ntp.org`, `0.fr.pool.ntp.org`, `0.europe.pool.ntp.org`, `0.africa.pool.ntp.org`, `ntp.obspm.fr` (le LNE-OP demande à être informé d'un usage régulier). Une seule source par réseau (IPv4 /24, IPv6 /48). 4 requêtes par serveur espacées de 2 s, en parallèle entre serveurs.
-- Combinaison : meilleur échantillon par serveur ; médiane des décalages ; un serveur est retenu si son décalage tient dans sa borne d'erreur plus celle du serveur médian ; borne finale conservatrice.
+- Combinaison : meilleur échantillon par serveur ; médiane des décalages ; un serveur est retenu si son décalage tient dans sa borne d'erreur plus celle du serveur médian ; borne finale : intervalle de majorité (algorithme de Marzullo, RFC 5905 §11.2.1, D-049), repli sur la borne conservatrice si aucune majorité ne se recouvre.
 - Limites : une seconde intercalaire insérée n'est pas représentable dans un horodatage NTP (jusqu'à 1 s d'écart pendant cette seconde) ; ère NTP résolue par un pivot valable jusqu'en 2162.
 
 ### 4.5 Échelles de temps (D-013)
