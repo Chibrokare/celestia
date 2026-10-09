@@ -11,7 +11,6 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
-    "ntplib==0.4.0",
     "pyserial==3.5",
     "dearpygui==2.3.1",
 ]
@@ -48,6 +47,9 @@ convention = "google"
 "tests/**" = ["D"]
 # Generated data modules (tools/gen_*.py): one term per line.
 "src/celestia/astro/elp82b_data.py" = ["E501"]
+# French typography in display labels (en dash, non-ASCII letters).
+"src/celestia/app/display.py" = ["RUF001"]
+"tests/test_display.py" = ["RUF001"]
 
 [tool.ruff.format]
 exclude = ["src/celestia/astro/elp82b_data.py"]

@@ -1,0 +1,156 @@
+"""Synchronisation against several NTP servers (D-005, D-039, D-040; Q-006).
+
+Each server is queried SAMPLES_PER_SERVER times; its best sample (smallest
+error bound) is kept. The best samples are combined:
+
+1. offset of each server: TAI minus monotonic counter at reception;
+2. reference: median of the offsets;
+3. a server is accepted if its offset lies within its own error bound plus
+   that of the median server; others are rejected as false tickers;
+4. result: median of the accepted offsets; error bound: the largest
+   ``|offset_k - result| + error_k`` over accepted servers (conservative),
+   where error_k also covers the drift of the monotonic counter between the
+   sample and the reference point (ASSUMED_MONO_DRIFT_PPM).
+
+Servers (Q-006, D-040): fixed list, no leap-smearing servers (Google, Amazon
+and Meta smear leap seconds and are excluded).
+"""
+
+import time
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from typing import Final, NamedTuple
+
+from celestia.timesource.constants import ASSUMED_MONO_DRIFT_PPM
+from celestia.timesource.sntp import (
+    Exchange,
+    NtpSample,
+    SntpError,
+    best_sample,
+    query,
+    udp_exchange,
+)
+
+DEFAULT_SERVERS: Final = (
+    "0.fr.pool.ntp.org",
+    "0.europe.pool.ntp.org",
+    "0.africa.pool.ntp.org",
+    "time.cloudflare.com",
+    "ntp.obspm.fr",
+)
+"""Q-006. ntp.obspm.fr (LNE-OP, Observatoire de Paris) asks to be told about regular use."""
+
+SAMPLES_PER_SERVER: Final = 4
+SAMPLE_SPACING_S: Final = 2.0
+"""Pause between two requests to the same server (courtesy towards public servers)."""
+
+
+class Synchronisation(NamedTuple):
+    """Combined result of one synchronisation.
+
+    Attributes:
+        mono_ns: Monotonic counter of the reference point.
+        tai_ns: TAI at ``mono_ns``.
+        error_ns: Error bound at the reference point.
+        accepted: Servers whose sample was used.
+        rejected: Servers that failed or were rejected, with the reason.
+    """
+
+    mono_ns: int
+    tai_ns: int
+    error_ns: int
+    accepted: tuple[str, ...]
+    rejected: tuple[tuple[str, str], ...]
+
+
+class SynchronisationError(RuntimeError):
+    """Raised when no server gives a usable sample."""
+
+
+def _median(values: list[int]) -> int:
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) // 2
+
+
+def combine(samples: Sequence[NtpSample]) -> tuple[int, int, list[NtpSample], list[NtpSample]]:
+    """Return (offset_ns, error_ns, accepted, rejected) for one best sample per server.
+
+    Raises:
+        SynchronisationError: If ``samples`` is empty.
+    """
+    if not samples:
+        raise SynchronisationError("no sample")
+    median = _median([s.offset_ns for s in samples])
+    reference = min(samples, key=lambda s: abs(s.offset_ns - median))
+    accepted = [s for s in samples if abs(s.offset_ns - median) <= s.error_ns + reference.error_ns]
+    rejected = [s for s in samples if s not in accepted]
+    offset = _median([s.offset_ns for s in accepted])
+    error = max(abs(s.offset_ns - offset) + s.error_ns for s in accepted)
+    return offset, error, accepted, rejected
+
+
+def _server_best(
+    server: str,
+    exchange: Exchange,
+    samples: int,
+    spacing_s: float,
+    sleep: Callable[[float], None],
+) -> NtpSample:
+    collected: list[NtpSample] = []
+    errors: list[str] = []
+    for index in range(samples):
+        if index:
+            sleep(spacing_s)
+        try:
+            collected.append(query(server, exchange))
+        except SntpError as error:
+            errors.append(str(error))
+    if not collected:
+        raise SntpError(errors[-1] if errors else f"{server}: no reply")
+    return best_sample(collected)
+
+
+def synchronise(
+    servers: Sequence[str] = DEFAULT_SERVERS,
+    exchange: Exchange = udp_exchange,
+    samples: int = SAMPLES_PER_SERVER,
+    spacing_s: float = SAMPLE_SPACING_S,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Synchronisation:
+    """Query all servers in parallel and combine their best samples.
+
+    Raises:
+        SynchronisationError: If no server gives a usable sample.
+    """
+    best: list[NtpSample] = []
+    failures: list[tuple[str, str]] = []
+    with ThreadPoolExecutor(max_workers=max(1, len(servers))) as pool:
+        futures = {
+            server: pool.submit(_server_best, server, exchange, samples, spacing_s, sleep)
+            for server in servers
+        }
+        for server, future in futures.items():
+            try:
+                best.append(future.result())
+            except SntpError as error:
+                failures.append((server, str(error)))
+    if not best:
+        raise SynchronisationError("; ".join(reason for _, reason in failures) or "no server")
+    reference_mono = max(s.mono_ns for s in best)
+    aged = [
+        s._replace(
+            error_ns=s.error_ns + (reference_mono - s.mono_ns) * ASSUMED_MONO_DRIFT_PPM // 10**6
+        )
+        for s in best
+    ]
+    offset, error_ns, accepted, rejected = combine(aged)
+    return Synchronisation(
+        reference_mono,
+        reference_mono + offset,
+        error_ns,
+        tuple(s.server for s in accepted),
+        tuple(failures) + tuple((s.server, "false ticker") for s in rejected),
+    )

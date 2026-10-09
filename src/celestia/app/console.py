@@ -1,0 +1,146 @@
+"""Console prototype of CELESTIA (before the Dear PyGui interface, D-020).
+
+``python -m celestia``: synchronises with NTP in the background, then shows
+the display model once per second. The only settings accepted are the
+coordinates and the UTC offset (D-006: never a time or a date).
+"""
+
+import argparse
+import sys
+import threading
+import time
+from collections.abc import Callable, Sequence
+from typing import Final, TextIO
+
+from celestia.app.display import (
+    AstroState,
+    astro_is_stale,
+    build_snapshot,
+    compute_astro,
+    hemisphere_of,
+    render_text,
+)
+from celestia.astro.timescales import tai_ns_to_tt_ns
+from celestia.timesource.clock import ReferenceClock
+from celestia.timesource.constants import RESYNC_INTERVAL_NS
+from celestia.timesource.ntp import Synchronisation, SynchronisationError, synchronise
+from celestia.timesource.state import Settings, StateError, load, save, state_path
+
+_CLEAR: Final = "\x1b[2J\x1b[H"
+_NS_PER_S: Final = 1_000_000_000
+FIRST_SYNC_WAIT_S: Final = 30.0
+
+
+def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
+    """Parse the command line."""
+    parser = argparse.ArgumentParser(prog="celestia", description="CELESTIA — prototype console")
+    parser.add_argument("--once", action="store_true", help="afficher une seule fois puis quitter")
+    parser.add_argument("--latitude", type=float, help="latitude WGS 84 en degrés décimaux")
+    parser.add_argument("--longitude", type=float, help="longitude WGS 84 en degrés décimaux")
+    parser.add_argument("--offset", type=int, help="décalage fixe en minutes (ex. 180 = UTC+03:00)")
+    return parser.parse_args(argv)
+
+
+class SyncWorker:
+    """Background synchronisations every RESYNC_INTERVAL_NS (D-041)."""
+
+    def __init__(
+        self,
+        clock: ReferenceClock,
+        sync: Callable[[], Synchronisation] = synchronise,
+    ) -> None:
+        """Prepare the worker; :meth:`start` launches it."""
+        self.clock = clock
+        self._sync = sync
+        self.servers = 0
+        self.last_error: str | None = None
+        self.first_done = threading.Event()
+        self._stop = threading.Event()
+
+    def run_once(self) -> None:
+        """Synchronise once and feed the clock."""
+        try:
+            result = self._sync()
+        except SynchronisationError as error:
+            self.last_error = str(error)
+        else:
+            self.clock.apply(result)
+            self.servers = len(result.accepted)
+            self.last_error = None
+        self.first_done.set()
+
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            self.run_once()
+            self._stop.wait(RESYNC_INTERVAL_NS / _NS_PER_S)
+
+    def start(self) -> None:
+        """Start the background thread."""
+        threading.Thread(target=self._loop, name="celestia-ntp", daemon=True).start()
+
+    def stop(self) -> None:
+        """Ask the background thread to stop."""
+        self._stop.set()
+
+
+def frame(
+    clock: ReferenceClock,
+    worker: SyncWorker,
+    settings: Settings,
+    astro: AstroState | None,
+    problem: str | None,
+) -> tuple[str, AstroState | None]:
+    """Return the text of one frame and the (possibly refreshed) astronomical state."""
+    reading = clock.read()
+    if reading.tai_ns is not None:
+        tt_ns = tai_ns_to_tt_ns(reading.tai_ns)
+        hemisphere = hemisphere_of(settings)
+        if astro_is_stale(astro, tt_ns, hemisphere):
+            astro = compute_astro(tt_ns, hemisphere)
+    text = render_text(build_snapshot(reading, astro, settings, worker.servers, problem))
+    if worker.last_error is not None:
+        text += f"\n  ! Dernière synchronisation échouée : {worker.last_error}"
+    return text, astro
+
+
+def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
+    """Run the console prototype; return the exit status."""
+    arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
+    path = state_path()
+    loaded = load(path)
+    settings, problem = loaded.settings, loaded.problem
+    if (
+        arguments.latitude is not None
+        or arguments.longitude is not None
+        or arguments.offset is not None
+    ):
+        settings = Settings(
+            arguments.latitude if arguments.latitude is not None else settings.latitude_deg,
+            arguments.longitude if arguments.longitude is not None else settings.longitude_deg,
+            arguments.offset if arguments.offset is not None else settings.utc_offset_minutes,
+        )
+        try:
+            save(path, settings)
+        except (StateError, OSError) as error:
+            output.write(f"Réglages refusés : {error}\n")
+            return 2
+        problem = None
+    clock = ReferenceClock()
+    worker = SyncWorker(clock, synchronise)
+    worker.start()
+    astro: AstroState | None = None
+    try:
+        if arguments.once:
+            worker.first_done.wait(FIRST_SYNC_WAIT_S)
+            text, _ = frame(clock, worker, settings, astro, problem)
+            output.write(text + "\n")
+            return 0
+        while True:
+            text, astro = frame(clock, worker, settings, astro, problem)
+            output.write(_CLEAR + text + "\n")
+            output.flush()
+            time.sleep(1.0)
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        worker.stop()

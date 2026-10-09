@@ -1,0 +1,82 @@
+"""Tests of celestia.timesource.ntp (combination of several servers)."""
+
+import pytest
+
+from celestia.astro.constants import NS_PER_S
+from celestia.astro.timescales import utc_from_posix_ns, utc_to_tai_ns
+from celestia.timesource.constants import ASSUMED_MONO_DRIFT_PPM
+from celestia.timesource.ntp import (
+    DEFAULT_SERVERS,
+    SynchronisationError,
+    combine,
+    synchronise,
+)
+from tests.fake_ntp import FakeNetwork
+
+POSIX_2026 = 1_791_504_000 * NS_PER_S
+SERVERS = ("a", "b", "c", "d")
+
+
+def _no_sleep(_: float) -> None:
+    pass
+
+
+def _true_tai(network: FakeNetwork, mono_ns: int) -> int:
+    return utc_to_tai_ns(utc_from_posix_ns(network.posix_at_mono0_ns + mono_ns))
+
+
+def test_default_servers_exclude_smearing() -> None:
+    assert len(DEFAULT_SERVERS) == 5
+    assert not any(
+        name in server for server in DEFAULT_SERVERS for name in ("google", "aws", "facebook")
+    )
+
+
+def test_agreeing_servers() -> None:
+    network = FakeNetwork(POSIX_2026)
+    result = synchronise(SERVERS, network.exchange, samples=2, sleep=_no_sleep)
+    assert set(result.accepted) == set(SERVERS)
+    assert result.rejected == ()
+    assert result.tai_ns == pytest.approx(_true_tai(network, result.mono_ns), abs=2)
+    assert result.error_ns >= network.latency_ns
+
+
+def test_false_ticker_rejected() -> None:
+    network = FakeNetwork(POSIX_2026, offsets_ns={"d": 5 * NS_PER_S})
+    result = synchronise(SERVERS, network.exchange, samples=1, sleep=_no_sleep)
+    assert "d" not in result.accepted
+    assert ("d", "false ticker") in result.rejected
+    assert abs(result.tai_ns - _true_tai(network, result.mono_ns)) <= result.error_ns
+
+
+def test_failures_reported_and_tolerated() -> None:
+    network = FakeNetwork(POSIX_2026, failing={"a", "b"})
+    result = synchronise(SERVERS, network.exchange, samples=2, sleep=_no_sleep)
+    assert set(result.accepted) == {"c", "d"}
+    assert {server for server, _ in result.rejected} == {"a", "b"}
+
+
+def test_all_failing() -> None:
+    network = FakeNetwork(POSIX_2026, failing=set(SERVERS))
+    with pytest.raises(SynchronisationError, match="timed out"):
+        synchronise(SERVERS, network.exchange, samples=1, sleep=_no_sleep)
+    with pytest.raises(SynchronisationError, match="no sample"):
+        combine([])
+
+
+def test_sample_spacing_and_drift_ageing() -> None:
+    pauses: list[float] = []
+    network = FakeNetwork(POSIX_2026)
+    result = synchronise(("a",), network.exchange, samples=3, spacing_s=2.0, sleep=pauses.append)
+    assert pauses == [2.0, 2.0]
+    assert network.calls == 3
+    # The best sample is the most recent here (equal errors): no ageing.
+    assert result.error_ns == 2 * network.latency_ns // 2 + 0
+    assert ASSUMED_MONO_DRIFT_PPM > 0
+
+
+def test_offset_error_bound_contains_truth_with_asymmetry() -> None:
+    # Asymmetric server error of 3 ms is inside the 10 ms half-delay bound.
+    network = FakeNetwork(POSIX_2026, offsets_ns={"a": 3_000_000, "b": -3_000_000})
+    result = synchronise(("a", "b", "c"), network.exchange, samples=1, sleep=_no_sleep)
+    assert abs(result.tai_ns - _true_tai(network, result.mono_ns)) <= result.error_ns

@@ -1,0 +1,127 @@
+"""Tests of celestia.timesource.sntp (RFC 5905 client mode, fake server)."""
+
+import socket
+import threading
+
+import pytest
+
+from celestia.astro.constants import NS_PER_S
+from celestia.astro.timescales import tai_ns_to_utc, utc_from_calendar, utc_to_tai_ns
+from celestia.timesource import sntp
+from celestia.timesource.sntp import (
+    SntpError,
+    best_sample,
+    build_request,
+    ntp_timestamp_to_posix_ns,
+    parse_reply,
+    query,
+)
+from tests.fake_ntp import FakeNetwork, posix_ns_to_ntp, reply
+
+NONCE = bytes(range(1, 9))
+POSIX_2026 = 1_791_504_000 * NS_PER_S  # 2026-10-09T00:00:00Z
+UTC_2026 = utc_from_calendar(2026, 10, 9, 0, 0, 0)
+
+
+def test_request_layout() -> None:
+    request = build_request(NONCE)
+    assert len(request) == 48
+    assert request[0] == 0x23  # LI 0, VN 4, mode 3
+    assert request[40:] == NONCE
+    with pytest.raises(ValueError, match="8 bytes"):
+        build_request(b"short")
+
+
+@pytest.mark.parametrize(
+    "posix_ns",
+    [POSIX_2026, POSIX_2026 + 123_456_789, 2_085_978_496 * NS_PER_S + 5, 4_000_000_000 * NS_PER_S],
+)
+def test_timestamp_round_trip_across_era(posix_ns: int) -> None:
+    # 2_085_978_496 s = 2036-02-07T06:28:16Z, start of NTP era 1.
+    assert abs(ntp_timestamp_to_posix_ns(posix_ns_to_ntp(posix_ns)) - posix_ns) <= 1
+
+
+def test_parse_reply_symmetric_path() -> None:
+    t1, latency, processing = 5 * NS_PER_S, 20_000_000, 100_000
+    t2 = POSIX_2026 + latency
+    reply_bytes = reply(build_request(NONCE), t2, t2 + processing, root_delay_s=0.01,
+                        root_dispersion_s=0.002)  # fmt: skip
+    t4 = t1 + 2 * latency + processing
+    sample = parse_reply("s", reply_bytes, NONCE, t1, t4)
+    assert sample.delay_ns == pytest.approx(2 * latency, abs=2)
+    expected_tai = utc_to_tai_ns(UTC_2026) + 2 * latency + processing
+    assert sample.tai_ns == pytest.approx(expected_tai, abs=2)
+    assert tai_ns_to_utc(sample.tai_ns).days == UTC_2026.days
+    # 16.16 fixed point: resolution 15.3 µs per field.
+    assert sample.error_ns == pytest.approx(latency + 5_000_000 + 2_000_000, abs=20_000)
+    assert sample.mono_ns == t4
+    assert sample.offset_ns == sample.tai_ns - t4
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"mode": 3}, "not a server reply"),
+        ({"version": 2}, "not a server reply"),
+        ({"stratum": 0}, "kiss-o'-death"),
+        ({"stratum": 16}, "not synchronised"),
+        ({"leap": 3}, "not synchronised"),
+        ({"echo": False}, "does not match"),
+    ],
+)
+def test_rejections(changes: dict[str, int], message: str) -> None:
+    reply_bytes = reply(build_request(NONCE), POSIX_2026, POSIX_2026, **changes)  # type: ignore[arg-type]
+    with pytest.raises(SntpError, match=message):
+        parse_reply("s", reply_bytes, NONCE, 0, 1_000)
+
+
+def test_rejects_short_and_inconsistent() -> None:
+    with pytest.raises(SntpError, match="short reply"):
+        parse_reply("s", b"\x24" * 20, NONCE, 0, 1)
+    good = reply(build_request(NONCE), POSIX_2026, POSIX_2026)
+    with pytest.raises(SntpError, match="invalid timestamps"):
+        parse_reply("s", good, NONCE, 10, 5)
+
+
+def test_query_uses_exchange_and_wraps_errors() -> None:
+    network = FakeNetwork(POSIX_2026)
+    sample = query("a", network.exchange)
+    assert sample.server == "a"
+    assert sample.delay_ns == 2 * network.latency_ns
+    network.failing.add("b")
+    with pytest.raises(SntpError, match="timed out"):
+        query("b", network.exchange)
+
+
+def test_best_sample() -> None:
+    network = FakeNetwork(POSIX_2026)
+    samples = [query("a", network.exchange) for _ in range(3)]
+    worse = samples[0]._replace(error_ns=samples[0].error_ns + 1)
+    assert best_sample([worse, samples[1]]) == samples[1]
+    too_slow = samples[0]._replace(delay_ns=sntp.MAX_DELAY_NS + 1)
+    with pytest.raises(SntpError, match="no usable"):
+        best_sample([too_slow])
+
+
+def test_udp_exchange_with_local_server() -> None:
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    server.bind(("127.0.0.1", 0))
+    port = server.getsockname()[1]
+
+    def serve() -> None:
+        request, address = server.recvfrom(1024)
+        server.sendto(reply(request, POSIX_2026, POSIX_2026 + 1000), address)
+
+    thread = threading.Thread(target=serve)
+    thread.start()
+    original = sntp.NTP_PORT
+    try:
+        sntp.NTP_PORT = port  # type: ignore[misc]
+        sample = query("127.0.0.1", timeout_s=2.0)
+    finally:
+        sntp.NTP_PORT = original  # type: ignore[misc]
+        thread.join(5)
+        server.close()
+    assert sample.server == "127.0.0.1"
+    assert sample.delay_ns >= 0
+    assert sample.stratum == 2

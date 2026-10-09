@@ -1,6 +1,5 @@
 # Versions exactes (CONVENTIONS.md §8). Relevées le 2026-10-09.
 # Application
-ntplib==0.4.0
 pyserial==3.5
 dearpygui==2.3.1
 # Build et qualité
