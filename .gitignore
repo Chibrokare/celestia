@@ -17,3 +17,4 @@ firmware/build/
 
 # Fichier d'état local (Q-007)
 celestia-state.*
+.coverage
