@@ -15,6 +15,10 @@ SHA256 = {
     "erfa/pr00.c": "4b5a5ad183f69d7b62b2adbfefe742dea52e2a244bb22a4314af35c3c5a0d511",
     "erfa/bi00.c": "f68324a80058be4dac8beb9b185ac7280b03e2a46abe8490f0ef5a8287da5a0a",
     "horizons_sun_apparent.txt": "e1def509965a2e93dce30604e93de26728cab8ab53a1ef0e6e4c81294c45a2fc",
+    "horizons_sun_events.txt": "15fc2b369f5266324b7866222a8f0dc0261a6b041198bcd568f45794e7e3e634",
+    "usno_seasons_2000_2030.json": (
+        "da86a40beca631496116e3483bbfc6697c38de035c817b6efae2327191d40f76"
+    ),
 }
 
 

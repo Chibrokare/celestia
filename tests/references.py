@@ -60,3 +60,19 @@ def horizons_sun() -> list[HorizonsRow]:
             HorizonsRow(julian_day(fields[0]), float(fields[3]), float(fields[5]), float(fields[6]))
         )
     return rows
+
+
+class HorizonsLongitude(NamedTuple):
+    jd: JulianDay
+    longitude_deg: float
+
+
+def horizons_sun_events() -> list[HorizonsLongitude]:
+    """Apparent solar longitude (quantity 31) at computed event instants, TT."""
+    text = (REFERENCES / "horizons_sun_events.txt").read_text(encoding="ascii")
+    rows = []
+    for block in text.split("$$SOE")[1:]:
+        for line in block.split("$$EOE")[0].strip().splitlines():
+            fields = [field.strip() for field in line.split(",")]
+            rows.append(HorizonsLongitude(julian_day(fields[0]), float(fields[3])))
+    return rows
