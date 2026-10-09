@@ -64,6 +64,7 @@ class NtpSample(NamedTuple):
         delay_ns: Round-trip delay.
         stratum: Server stratum (1 to 15).
         leap_indicator: NTP leap indicator (0 to 2).
+        root_ns: Server's own contribution to the bound: root_delay / 2 + root_dispersion.
     """
 
     server: str
@@ -73,6 +74,7 @@ class NtpSample(NamedTuple):
     delay_ns: int
     stratum: int
     leap_indicator: int
+    root_ns: int = 0
 
     @property
     def offset_ns(self) -> int:
@@ -130,8 +132,9 @@ def parse_reply(server: str, reply: bytes, nonce: bytes, t1_ns: int, t4_ns: int)
     t3 = ntp_timestamp_to_posix_ns(transmit)
     delay = max(0, (t4_ns - t1_ns) - (t3 - t2))
     utc = utc_from_posix_ns(t3 + delay // 2)
-    error = delay // 2 + _short_to_ns(root_delay) // 2 + _short_to_ns(root_dispersion)
-    return NtpSample(server, t4_ns, utc_to_tai_ns(utc), error, delay, stratum, leap)
+    root = _short_to_ns(root_delay) // 2 + _short_to_ns(root_dispersion)
+    error = delay // 2 + root
+    return NtpSample(server, t4_ns, utc_to_tai_ns(utc), error, delay, stratum, leap, root)
 
 
 def _addresses(server: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
@@ -141,8 +144,27 @@ def _addresses(server: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
     return [(family, kind, proto, address) for family, kind, proto, _, address in ordered]
 
 
-_preferred: dict[str, tuple[int, int, int, tuple[object, ...]]] = {}
+_Address = tuple[int, int, int, tuple[object, ...]]
+_preferred: dict[str, _Address] = {}
 _preferred_lock = threading.Lock()
+
+
+def _exchange_address(
+    candidate: _Address, request: bytes, timeout_s: float
+) -> tuple[bytes, int, int]:
+    """Send ``request`` to one resolved address; return (reply, t1, t4).
+
+    Raises:
+        OSError: On network failure or timeout.
+    """
+    family, kind, proto, address = candidate
+    with socket.socket(family, kind, proto) as sock:
+        sock.settimeout(timeout_s)
+        t1 = time.perf_counter_ns()
+        sock.sendto(request, address)
+        reply, _ = sock.recvfrom(1024)
+        t4 = time.perf_counter_ns()
+    return reply, t1, t4
 
 
 def udp_exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
@@ -161,21 +183,59 @@ def udp_exchange(server: str, request: bytes, timeout_s: float) -> tuple[bytes, 
         candidate for candidate in _addresses(server) if candidate != preferred
     ]
     last_error: OSError = OSError(f"{server}: no address")
-    for family, kind, proto, address in candidates[:MAX_ADDRESSES_PER_QUERY]:
+    for candidate in candidates[:MAX_ADDRESSES_PER_QUERY]:
         try:
-            with socket.socket(family, kind, proto) as sock:
-                sock.settimeout(timeout_s)
-                t1 = time.perf_counter_ns()
-                sock.sendto(request, address)
-                reply, _ = sock.recvfrom(1024)
-                t4 = time.perf_counter_ns()
+            result = _exchange_address(candidate, request, timeout_s)
         except OSError as error:
             last_error = error
             continue
         with _preferred_lock:
-            _preferred[server] = (family, kind, proto, address)
-        return reply, t1, t4
+            _preferred[server] = candidate
+        return result
     raise last_error
+
+
+def answering_address(server: str) -> str | None:
+    """Return the IP address that answered last for ``server``, if any."""
+    with _preferred_lock:
+        preferred = _preferred.get(server)
+    return None if preferred is None else str(preferred[3][0])
+
+
+class ProbeResult(NamedTuple):
+    """Result of probing one resolved address of a server (diagnosis only)."""
+
+    server: str
+    address: str
+    sample: NtpSample | None
+    error: str | None
+
+
+PROBE_TIMEOUT_S: Final = 3.0
+
+
+def probe(
+    server: str,
+    timeout_s: float = PROBE_TIMEOUT_S,
+    exchange: Callable[[_Address, bytes, float], tuple[bytes, int, int]] = _exchange_address,
+) -> list[ProbeResult]:
+    """Query every resolved address of ``server`` once (diagnosis, not synchronisation)."""
+    try:
+        candidates = _addresses(server)
+    except OSError as error:
+        return [ProbeResult(server, "", None, f"{server}: {error}")]
+    results = []
+    for candidate in candidates:
+        address = str(candidate[3][0])
+        nonce = os.urandom(8)
+        try:
+            reply, t1, t4 = exchange(candidate, build_request(nonce), timeout_s)
+            results.append(
+                ProbeResult(server, address, parse_reply(server, reply, nonce, t1, t4), None)
+            )
+        except (OSError, SntpError) as error:
+            results.append(ProbeResult(server, address, None, f"{server}: {error}"))
+    return results
 
 
 def query(

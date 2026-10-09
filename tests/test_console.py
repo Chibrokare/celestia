@@ -12,6 +12,7 @@ from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import utc_from_calendar, utc_to_tai_ns
 from celestia.timesource.clock import ReferenceClock
 from celestia.timesource.ntp import ServerReport, Synchronisation, SynchronisationError
+from celestia.timesource.sntp import NtpSample, ProbeResult
 from celestia.timesource.state import STATE_FILE_NAME, Settings, load
 
 TAI_NOW = utc_to_tai_ns(utc_from_calendar(2026, 10, 9, 12, 0, 0))
@@ -158,3 +159,33 @@ def test_once_reports_unfinished_sync(isolated: Path, monkeypatch: pytest.Monkey
     text = output.getvalue()
     assert text.startswith("Synchronisation NTP en cours")
     assert "Synchronisation non terminée" in text
+
+
+def test_ntp_test_mode() -> None:
+    sample = NtpSample("ok", 0, 0, 124_000_000, 39_000_000, 3, 0, 104_500_000)
+
+    def fake_probe(server: str) -> list[ProbeResult]:
+        if server == "bad":
+            return [ProbeResult("bad", "192.0.2.9", None, "bad: timed out")]
+        return [ProbeResult("ok", "162.159.200.1", sample, None)]
+
+    output = io.StringIO()
+    assert console.ntp_test(output, ("ok", "bad"), fake_probe) == 0
+    text = output.getvalue()
+    assert "✓ ok [162.159.200.1] — aller-retour 39 ms, borne ±124 ms" in text
+    assert "(trajet ±20 ms + serveur ±104 ms), strate 3" in text
+    assert "✗ bad [192.0.2.9] — pas de réponse" in text
+
+
+def test_main_ntp_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(console, "ntp_test", lambda output: 0)
+    assert console.main(["--ntp-test"], io.StringIO()) == 0
+
+
+def test_server_lines_with_breakdown() -> None:
+    report = ServerReport("c", True, 39_000_000, 124_000_000, 0, None, 3, 104_000_000, "1.2.3.4")
+    line = console.server_lines([report])[1]
+    assert line == (
+        "    ✓ c [1.2.3.4] — aller-retour 39 ms, borne ±124 ms "
+        "(trajet ±20 ms + serveur ±104 ms), strate 3, écart +0 ms"
+    )

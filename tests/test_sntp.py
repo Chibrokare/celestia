@@ -203,3 +203,45 @@ def test_preferred_address_and_limit(monkeypatch: pytest.MonkeyPatch) -> None:
         server.close()
         for sock in dead:
             sock.close()
+
+
+def test_probe_every_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    addresses = [
+        (socket.AF_INET, socket.SOCK_DGRAM, 0, ("192.0.2.1", 123)),
+        (socket.AF_INET, socket.SOCK_DGRAM, 0, ("192.0.2.2", 123)),
+    ]
+    monkeypatch.setattr(sntp, "_addresses", lambda _: addresses)
+
+    def exchange(candidate: object, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
+        if candidate == addresses[0]:
+            raise TimeoutError("timed out")
+        return (
+            reply(request, POSIX_2026, POSIX_2026, root_delay_s=0.1, root_dispersion_s=0.05),
+            0,
+            40_000_000,
+        )
+
+    results = sntp.probe("x", exchange=exchange)
+    assert [r.address for r in results] == ["192.0.2.1", "192.0.2.2"]
+    assert results[0].sample is None
+    assert results[0].error == "x: timed out"
+    sample = results[1].sample
+    assert sample is not None
+    assert sample.root_ns == pytest.approx(50_000_000 + 50_000_000, abs=40_000)
+    assert sample.error_ns == sample.root_ns + sample.delay_ns // 2
+
+
+def test_probe_resolution_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(_: str) -> list[object]:
+        raise socket.gaierror("Name or service not known")
+
+    monkeypatch.setattr(sntp, "_addresses", fail)
+    results = sntp.probe("nowhere")
+    assert results[0].address == ""
+    assert "Name or service not known" in (results[0].error or "")
+
+
+def test_answering_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sntp, "_preferred", {"s": (socket.AF_INET, 2, 0, ("198.51.100.7", 123))})
+    assert sntp.answering_address("s") == "198.51.100.7"
+    assert sntp.answering_address("other") is None

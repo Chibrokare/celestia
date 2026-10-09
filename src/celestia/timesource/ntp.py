@@ -28,6 +28,7 @@ from celestia.timesource.sntp import (
     Exchange,
     NtpSample,
     SntpError,
+    answering_address,
     best_sample,
     query,
     udp_exchange,
@@ -61,6 +62,9 @@ class ServerReport(NamedTuple):
         error_ns: Error bound of the best sample (None on failure).
         deviation_ns: Offset of the server minus the combined result (None on failure).
         reason: Why the server was not used (None if accepted).
+        stratum: Server stratum (None on failure).
+        root_ns: Server's own share of the bound (None on failure).
+        address: IP address that answered (None if unknown).
     """
 
     server: str
@@ -69,6 +73,9 @@ class ServerReport(NamedTuple):
     error_ns: int | None
     deviation_ns: int | None
     reason: str | None
+    stratum: int | None = None
+    root_ns: int | None = None
+    address: str | None = None
 
 
 class Synchronisation(NamedTuple):
@@ -210,6 +217,9 @@ def synchronise(
                     sample.error_ns,
                     sample.offset_ns - offset,
                     None if used else "false ticker",
+                    sample.stratum,
+                    sample.root_ns,
+                    answering_address(server),
                 )
             )
     return Synchronisation(

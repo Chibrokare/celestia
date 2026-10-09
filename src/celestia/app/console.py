@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import Final, TextIO
 
 from celestia.app.display import (
@@ -24,12 +25,14 @@ from celestia.astro.timescales import tai_ns_to_tt_ns
 from celestia.timesource.clock import ReferenceClock
 from celestia.timesource.constants import RESYNC_INTERVAL_NS
 from celestia.timesource.ntp import (
+    DEFAULT_SERVERS,
     MAX_SYNC_DURATION_S,
     ServerReport,
     Synchronisation,
     SynchronisationError,
     synchronise,
 )
+from celestia.timesource.sntp import PROBE_TIMEOUT_S, ProbeResult, probe
 from celestia.timesource.state import Settings, StateError, load, save, state_path
 
 _CLEAR: Final = "\x1b[2J\x1b[H"
@@ -42,6 +45,11 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(prog="celestia", description="CELESTIA — prototype console")
     parser.add_argument("--once", action="store_true", help="afficher une seule fois puis quitter")
+    parser.add_argument(
+        "--ntp-test",
+        action="store_true",
+        help="tester chaque adresse de chaque serveur NTP, puis quitter",
+    )
     parser.add_argument("--latitude", type=float, help="latitude WGS 84 en degrés décimaux")
     parser.add_argument("--longitude", type=float, help="longitude WGS 84 en degrés décimaux")
     parser.add_argument("--offset", type=int, help="décalage fixe en minutes (ex. 180 = UTC+03:00)")
@@ -128,13 +136,57 @@ def server_lines(reports: Sequence[ServerReport]) -> list[str]:
             lines.append(f"    ✗ {report.server} — {explain(report.reason)}")
             continue
         mark = "✓" if report.accepted else "✗"
+        address = f" [{report.address}]" if report.address else ""
         detail = (
-            f"aller-retour {_ms(report.delay_ns)}, borne ±{_ms(report.error_ns)}, "
-            f"écart {_ms(report.deviation_ns, signed=True)}"
+            f"aller-retour {_ms(report.delay_ns)}, borne ±{_ms(report.error_ns)}"
+            + _breakdown(report.delay_ns, report.root_ns)
+            + (f", strate {report.stratum}" if report.stratum is not None else "")
+            + f", écart {_ms(report.deviation_ns, signed=True)}"
         )
         suffix = "" if report.accepted else f" — {explain(report.reason)}"
-        lines.append(f"    {mark} {report.server} — {detail}{suffix}")
+        lines.append(f"    {mark} {report.server}{address} — {detail}{suffix}")
     return lines
+
+
+def _breakdown(delay_ns: int, root_ns: int | None) -> str:
+    """Return `` (trajet ±20 ms + serveur ±104 ms)``: split of the error bound."""
+    if root_ns is None:
+        return ""
+    return f" (trajet ±{_ms(delay_ns // 2)} + serveur ±{_ms(root_ns)})"
+
+
+def probe_lines(results: Sequence[ProbeResult]) -> list[str]:
+    """Return one line per probed address (``--ntp-test``)."""
+    lines = []
+    for result in results:
+        address = f" [{result.address}]" if result.address else ""
+        if result.sample is None:
+            lines.append(f"    ✗ {result.server}{address} — {explain(result.error)}")
+            continue
+        sample = result.sample
+        lines.append(
+            f"    ✓ {result.server}{address} — aller-retour {_ms(sample.delay_ns)}, "
+            f"borne ±{_ms(sample.error_ns)}{_breakdown(sample.delay_ns, sample.root_ns)}, "
+            f"strate {sample.stratum}"
+        )
+    return lines
+
+
+def ntp_test(
+    output: TextIO,
+    servers: Sequence[str] = DEFAULT_SERVERS,
+    probe_server: Callable[[str], list[ProbeResult]] = probe,
+) -> int:
+    """Probe every address of every server once and print the results; return 0."""
+    output.write(
+        f"Test NTP : chaque adresse interrogée une fois (attente {PROBE_TIMEOUT_S:.0f} s)…\n"
+    )
+    output.flush()
+    with ThreadPoolExecutor(max_workers=max(1, len(servers))) as pool:
+        results = list(pool.map(probe_server, servers))
+    for server_results in results:
+        output.write("\n".join(probe_lines(server_results)) + "\n")
+    return 0
 
 
 def frame(
@@ -162,6 +214,8 @@ def frame(
 def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
     """Run the console prototype; return the exit status."""
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
+    if arguments.ntp_test:
+        return ntp_test(output)
     path = state_path()
     loaded = load(path)
     settings, problem = loaded.settings, loaded.problem
