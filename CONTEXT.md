@@ -94,8 +94,11 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 | TT | Argument et résultat des formules Meeus (JDE) |
 
 - `TT = UTC + (TAI − UTC)(t) + 32,184 s`.
-- `UTC = TT − 32,184 s − (TAI − UTC)(t)`. Évaluer `(TAI − UTC)` à l'instant UTC visé. Au voisinage d'une seconde intercalaire, résoudre par itération et vérifier par aller-retour.
-- Table des secondes intercalaires : historique IERS complet depuis 1972, embarqué dans `astro/constants.py` avec sa date de validité (IERS Bulletin C). Au-delà de cette date : dernière valeur conservée, signalement à l'écran (R-07).
+- `UTC = TT − 32,184 s − (TAI − UTC)(t)`, `(TAI − UTC)` évalué à l'instant UTC visé.
+- Représentations (D-024) : UTC = `UtcTime(days, tod_ns)` — jour UTC depuis 1970-01-01 et nanosecondes depuis 00:00:00 de ce jour ; un jour dure 86 400 s plus les secondes intercalaires insérées à sa fin, donc 23:59:60 est représentable. TAI = ns depuis 1970-01-01T00:00:00 TAI. TT = ns depuis J2000.0 (2000-01-01T12:00:00 TT).
+- Les deux sens sont calculés en forme fermée (recherche dichotomique dans la table), sans itération ; la conversion est bijective et tout aller-retour est exact à la nanoseconde, secondes intercalaires comprises.
+- Domaine (D-025) : UTC ≥ 1972-01-01 ; avant, `TimescaleRangeError`.
+- Table des secondes intercalaires : historique IERS complet depuis 1972, embarqué dans `astro/constants.py` (Bulletin C 72, juillet 2026 ; validité jusqu'au 2027-06-28). Copie du fichier source dans `docs/references/Leap_Second.dat`, comparée à la table par les tests. Au-delà de la validité : dernière valeur conservée, `is_leap_table_valid` renvoie faux, signalement à l'écran (R-07).
 - UT1 est assimilé à UTC (`|UT1 − UTC| < 0,9 s`). Aucune estimation polynomiale de ΔT n'est utilisée pour l'époque courante.
 - Jours juliens manipulés sous forme `(jd_entier, fraction_ns)` ou nanosecondes entières ; aucun aller-retour en `float` seul.
 - La RTC stocke UTC. La seconde 60 n'est pas représentable : une seconde intercalaire est traitée lors de la synchro NTP suivante.
@@ -155,6 +158,8 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 
 ## 7. Architecture cible (proposition, non actée)
 
+Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`.
+
 | Module | Responsabilité | Dépendances |
 |---|---|---|
 | `timesource.ntp` | Requêtes NTP, filtrage, étalonnage | `ntplib` |
@@ -164,7 +169,8 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 | `astro.timescales` | UTC ↔ TT, table TAI − UTC | stdlib |
 | `astro.sun` / `astro.moon` | Longitudes apparentes, itérations haute précision | stdlib (`math`) |
 | `astro` (autres) | JD, saisons, phases | stdlib |
-| `calendar` | Grégorien, bissextile, jour de l'année, progression | stdlib |
+| `calendar.gregorian` | Date ↔ numéro de jour, bissextile, longueur des mois | stdlib |
+| `calendar` (autres) | Jour de l'année, progression | stdlib |
 | `ui` | Affichage, formulaire, indicateurs | Dear PyGui (D-020) |
 | `firmware/` | RP2040 : horodatage du front 1 Hz, protocole, contrôle du cavalier, accès EEPROM | C, Pico SDK (D-022) |
 
@@ -200,7 +206,9 @@ Règles :
 - J. Meeus, *Astronomical Algorithms*, 2e éd., Willmann-Bell, 1998.
 - P. Bretagnon, G. Francou, « Planetary theories in rectangular and spherical variables: VSOP87 solutions », *Astronomy & Astrophysics*, 1988.
 - RFC 5905 — Network Time Protocol v4.
-- IERS Bulletin C — secondes intercalaires.
+- IERS Bulletin C — secondes intercalaires ; fichier `Leap_Second.dat` (Bulletin 72, juillet 2026).
+- IAU 1991, résolution A4, recommandation IV — définition de TT (TT − TAI = 32,184 s).
+- H. Hinnant, *chrono-Compatible Low-Level Date Algorithms* — conversions date ↔ numéro de jour.
 - CGPM 2022, résolution 4 — avenir de UTC.
 - Analog Devices (Maxim), fiche technique DS3231.
 - Raspberry Pi Ltd, fiche technique RP2040 et documentation Pico SDK.

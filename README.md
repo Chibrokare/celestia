@@ -4,7 +4,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 
 | Élément | Valeur |
 |---|---|
-| Statut | Cadrage — aucune ligne de code |
+| Statut | Développement initial — `astro.timescales` implémenté et testé |
 | Version | 0.0.0 (non publiée) |
 | Licence | MIT |
 | Plateforme | Windows 10 / 11 — 64 bits |
@@ -103,19 +103,28 @@ cmake -S firmware -B firmware/build
 cmake --build firmware/build
 ```
 
-## Structure prévue
+## Vérification
+
+```powershell
+ruff check . ; ruff format --check . ; mypy ; pytest
+```
+
+## Structure
+
+Les éléments marqués « prévu » n'existent pas encore.
 
 ```
 celestia/
+├── .github/workflows/   # CI : ruff, mypy, pytest (Windows, Python 3.11 et 3.13)
 ├── src/celestia/
-│   ├── __main__.py      # point d'entrée
-│   ├── timesource/      # ntp, rtc, clock (fusion, incertitude), state
-│   ├── astro/           # timescales, sun, moon, jour julien, saisons, phases
-│   ├── calendar/        # grégorien, bissextile, jour de l'année
-│   └── ui/              # affichage, formulaire (Dear PyGui)
-├── firmware/            # RP2040, C, Pico SDK
+│   ├── __main__.py      # point d'entrée (prévu)
+│   ├── timesource/      # ntp, rtc, clock (fusion, incertitude), state (prévus)
+│   ├── astro/           # constants, timescales ; sun, moon, julian, saisons, phases (prévus)
+│   ├── calendar/        # gregorian ; jour de l'année, progression (prévus)
+│   └── ui/              # affichage, formulaire Dear PyGui (prévus)
+├── firmware/            # RP2040, C, Pico SDK (sources prévues)
 ├── tests/
-├── docs/
+├── docs/references/     # sources de référence (IERS Leap_Second.dat)
 ├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md
 ├── CONVENTIONS.md  JOURNAL.md  CHANGELOG.md
 ├── LICENSE

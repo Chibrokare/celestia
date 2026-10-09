@@ -16,6 +16,17 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Initialisation du dépôt et `astro.timescales`
+- Objectif : créer la structure du dépôt et implémenter la conversion exacte UTC ↔ TT avec ses tests de référence.
+- Réalisé : structure `src/celestia/` (`timesource`, `astro`, `calendar`, `ui`), `pyproject.toml` (ruff, `mypy --strict`, pytest), `requirements.txt` figé, `LICENSE` MIT, CI GitHub Actions (Windows, Python 3.11 et 3.13), `firmware/.clang-format`. Code : `calendar.gregorian`, `astro.constants` (table TAI − UTC, IERS Bulletin C 72 de juillet 2026, valide jusqu'au 2027-06-28), `astro.timescales`. Copie de référence IERS dans `docs/references/Leap_Second.dat` (SHA-256 `6cb6f5d4…68d7`), recoupée avec la `leap-seconds.list` IANA.
+- Vérification : 72 tests passants, couverture 100 % ; ruff et `mypy --strict` propres ; Python 3.11.15 et 3.13.16 (Linux). CI Windows non encore exécutée.
+- Tests de référence : J2000.0 = 2000-01-01T11:58:55,816 UTC ; TAI − UTC aux dates charnières ; 2016-12-31T23:59:60,5 UTC = 2017-01-01T00:00:36,5 TAI ; continuité à la nanoseconde à travers les 27 secondes intercalaires ; 20 000 allers-retours aléatoires exacts ; table identique au fichier IERS (dates, MJD, expiration) ; garde contre toute lecture de l'horloge système dans `src/`.
+- Décisions : D-024 (représentations UTC / TAI / TT), D-025 (domaine UTC ≥ 1972-01-01).
+- Questions : aucune nouvelle ; Q-006, Q-007, Q-009 toujours ouvertes.
+- Risques : R-06 couvert par tests ; R-07 : table datée, contrôlée par test, expiration exposée par `is_leap_table_valid`.
+- Build : sans objet (pas encore de point d'entrée `__main__.py`). Firmware : sans objet (`CMakeLists.txt` différé à l'implémentation, faute de pouvoir compiler ici).
+- Prochaine étape : `astro.julian` (JD / JDE en `(jd_entier, fraction_ns)`, Meeus ch. 7), puis `astro.sun` (ch. 25, VSOP87 ch. 32).
+
 ## 2026-10-09 — Arbitrages interface, mode dégradé, firmware, calibration
 - Objectif : trancher les dernières questions bloquantes avant l'initialisation du dépôt.
 - Réalisé : mise à jour de `MEMORY.md`, `CONTEXT.md` (§4.2, §4.3, §4.4, §4.6, §7), `AGENTS.md`, `CONVENTIONS.md` (nouvelle §5 firmware C), `README.md`, `CHANGELOG.md`.

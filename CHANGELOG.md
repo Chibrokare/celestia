@@ -16,6 +16,11 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - Spécification des éphémérides haute précision (itération sur longitudes apparentes, VSOP87 tronquée).
 - Spécification du comportement sans module RTC : heure de session, sinon masquée.
 - Conventions de code C pour le firmware.
+- Structure du dépôt : paquets `timesource`, `astro`, `calendar`, `ui` ; `pyproject.toml` ; dépendances figées ; licence MIT ; CI Windows (Python 3.11 et 3.13).
+- `calendar.gregorian` : arithmétique grégorienne exacte sur numéros de jour.
+- `astro.constants` : table TAI − UTC de l'IERS (Bulletin C 72, valide jusqu'au 2027-06-28), TT − TAI, époque J2000.0.
+- `astro.timescales` : conversions exactes UTC ↔ TAI ↔ TT, seconde intercalaire 23:59:60 représentable, indicateur de validité de la table.
+- Copie de référence IERS `docs/references/Leap_Second.dat`, contrôlée par les tests.
 
 ### Changed
 - Modèle temporel : hiérarchie NTP > RTC > monotone ; l'horloge monotone est limitée à l'interpolation infra-seconde.

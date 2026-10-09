@@ -31,6 +31,8 @@ Dernière mise à jour : 2026-10-09
 | D-021 | 2026-10-09 | Sans RTC et sans réseau : heure affichée seulement si une synchro NTP a eu lieu depuis le lancement du processus (interpolation monotone, état « NON VÉRIFIÉ » et incertitude croissante) ; sinon heure masquée avec le message « Synchronisation requise » | Choix utilisateur (résout Q-002) |
 | D-022 | 2026-10-09 | Firmware RP2040 en C (Pico SDK) | Choix utilisateur (résout Q-013) |
 | D-023 | 2026-10-09 | Calibration stockée sur le PC (fichier d'état) **et** dans l'EEPROM du module (AT24C32) quand elle est présente. En cas de divergence, la version la plus récente et horodatée en UTC prévaut. Sans EEPROM : PC seul. L'écriture en EEPROM suit la même règle que la RTC (D-017) | Choix utilisateur (résout Q-014) |
+| D-024 | 2026-10-09 | Représentations des échelles : UTC = `UtcTime(days, tod_ns)` (jour UTC depuis 1970-01-01, ns dans le jour ; jour de 86 400 s + secondes intercalaires, 23:59:60 représentable) ; TAI = ns depuis 1970-01-01T00:00:00 TAI ; TT = ns depuis J2000.0 TT. Conversions en forme fermée, bijectives, sans itération | Implémentation (application de D-013) |
+| D-025 | 2026-10-09 | Domaine de `astro.timescales` : UTC ≥ 1972-01-01 (début du système à secondes intercalaires). Avant : `TimescaleRangeError` | Implémentation (application de D-013) |
 
 ## 2. Questions ouvertes
 
@@ -66,8 +68,8 @@ Dernière mise à jour : 2026-10-09
 | R-03 | Comportement du compteur en veille / hibernation | Moyenne | Réalignement sur la RTC au réveil ; détection de saut |
 | R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne | Mesure dès le premier build ; exclusions PyInstaller |
 | R-05 | Faux positifs antivirus (`--onefile`) | Moyenne | Build reproductible, signature à étudier |
-| R-06 | Erreurs de conversion UTC / TT | Moyenne | D-013 ; tests aller-retour et contre exemples Meeus / IMCCE |
-| R-07 | Seconde intercalaire publiée après la date de la table embarquée | Faible | Date de validité de la table affichée ; signalement à l'écran au-delà |
+| R-06 | Erreurs de conversion UTC / TT | Moyenne → **Faible** | D-013, D-024 ; tests aller-retour exacts, traversée des 27 secondes intercalaires, J2000.0 (`tests/test_timescales.py`) |
+| R-07 | Seconde intercalaire publiée après la date de la table embarquée | Faible | Table datée (Bulletin C 72, expiration 2027-06-28), contrôlée contre `docs/references/Leap_Second.dat` ; `is_leap_table_valid` à exploiter par l'interface pour le signalement à l'écran |
 | R-08 | Latence et gigue USB-série sur l'horodatage du front de seconde | Moyenne | Horodatage côté MCU (D-016), filtrage statistique, compensation de la latence fixe |
 | R-09 | Pilote requis pour certains convertisseurs USB-série | Faible → **Maîtrisé** | USB-CDC natif (D-016) |
 | R-10 | Épuisement de la pile de sauvegarde RTC | Faible | Lecture du drapeau OSF ; alerte et état « non vérifié » |
@@ -82,6 +84,8 @@ Dernière mise à jour : 2026-10-09
 
 - `time.perf_counter_ns()` : horloge monotone haute résolution (QPC), référence indéfinie, valable uniquement au sein d'un processus.
 - `TAI − UTC = 37 s` depuis le 2017-01-01 ; `TT − UTC = 69,184 s`.
+- IERS Bulletin C 72 (juillet 2026) : aucune seconde intercalaire annoncée ; fichier `Leap_Second.dat` valide jusqu'au 2027-06-28.
+- J2000.0 (2000-01-01T12:00:00 TT) = 2000-01-01T11:58:55,816 UTC.
 - Résultats Meeus (ch. 27, 49) exprimés en JDE (TT).
 - `|UT1 − UTC| < 0,9 s` : négligeable devant l'exactitude des formules Meeus utilisées.
 - 1 ppm de dérive ≈ 0,0864 s par jour ≈ 31,6 s par an.
