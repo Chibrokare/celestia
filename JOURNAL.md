@@ -16,6 +16,11 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Console Windows : effacement d'écran
+- Essai par l'utilisateur : `python -m celestia` (v18, avant installation de la v19) affiche `←[2J←[H` à chaque rafraîchissement : cmd.exe n'interprète pas les séquences ANSI sans activation. Synchronisation : 3 sources, ±174 ms.
+- Correction : `console.enable_ansi` active le traitement des séquences sur la console Windows ; à défaut, simple saut de lignes.
+- Vérification : 1 949 tests passants, couverture 100 %.
+
 ## 2026-10-10 — Interface Dear PyGui (D-050)
 - Essai v18 par l'utilisateur : 3 sources indépendantes, ±171 ms par la règle de majorité (zone −170 à +126 ms) ; synchronisation NTP validée sur le réseau réel (R-20).
 - Maquette (3 écrans) validée « en l'état » par l'utilisateur ; style propre à CELESTIA.

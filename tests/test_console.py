@@ -222,3 +222,45 @@ def test_server_lines_with_breakdown() -> None:
         "    ✓ c [1.2.3.4] — aller-retour 39 ms, borne ±124 ms "
         "(trajet ±20 ms + serveur ±104 ms), strate 3, écart +0 ms"
     )
+
+
+class _Kernel32:
+    def __init__(self, console: bool) -> None:
+        self.console = console
+        self.mode = 0
+
+    def GetStdHandle(self, handle: int) -> int:  # noqa: N802 - Windows API name
+        return handle
+
+    def GetConsoleMode(self, handle: int, mode: object) -> int:  # noqa: N802
+        return int(self.console)
+
+    def SetConsoleMode(self, handle: int, mode: int) -> int:  # noqa: N802
+        self.mode = mode
+        return 1
+
+
+def test_enable_ansi(monkeypatch: pytest.MonkeyPatch) -> None:
+    import ctypes  # noqa: PLC0415
+
+    assert console.enable_ansi("linux")
+    kernel = _Kernel32(console=True)
+    monkeypatch.setattr(ctypes, "windll", type("W", (), {"kernel32": kernel}), raising=False)
+    assert console.enable_ansi("win32")
+    assert kernel.mode & 0x0004
+    monkeypatch.setattr(
+        ctypes, "windll", type("W", (), {"kernel32": _Kernel32(False)}), raising=False
+    )
+    assert not console.enable_ansi("win32")
+
+
+def test_main_loop_without_ansi(isolated: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def interrupt(_: float) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("celestia.app.console.time.sleep", interrupt)
+    monkeypatch.setattr(console, "enable_ansi", lambda: False)
+    monkeypatch.setattr(console.SyncWorker, "start", lambda self: None)
+    output = io.StringIO()
+    assert console.main([], output) == 0
+    assert output.getvalue().startswith("\n\nCELESTIA")

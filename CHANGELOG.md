@@ -54,6 +54,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.seasons` utilise le solveur commun `astro.angle_events` (sécante au lieu de Newton).
 
 ### Fixed
+- Prototype console sous Windows : l'écran est effacé au lieu d'afficher `←[2J←[H`.
 - Synchronisation NTP : chaque serveur commence par une adresse d'un réseau non encore utilisé (les noms du pool ne convergent plus tous vers Cloudflare).
 - Diagnostic et dédoublonnage NTP : l'adresse attribuée à un serveur est celle de la réponse retenue, plus la dernière adresse ayant répondu.
 - Client SNTP : chaque adresse résolue est essayée, IPv4 d'abord (la première adresse pouvait être une IPv6 non routée).

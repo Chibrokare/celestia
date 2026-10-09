@@ -36,6 +36,26 @@ from celestia.timesource.sntp import PROBE_ATTEMPTS, PROBE_TIMEOUT_S, ProbeResul
 from celestia.timesource.state import Settings, StateError, load, save, state_path
 
 _CLEAR: Final = "\x1b[2J\x1b[H"
+_STD_OUTPUT_HANDLE: Final = -11
+_ENABLE_VIRTUAL_TERMINAL_PROCESSING: Final = 0x0004
+
+
+def enable_ansi(platform: str = sys.platform) -> bool:
+    """Let the Windows console interpret ANSI sequences (screen clearing); return success.
+
+    cmd.exe prints ``←[2J←[H`` instead of clearing the screen until virtual
+    terminal processing is enabled on the output handle.
+    """
+    if platform != "win32":
+        return True
+    import ctypes  # noqa: PLC0415 - Windows only
+
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
+    handle = kernel32.GetStdHandle(_STD_OUTPUT_HANDLE)
+    mode = ctypes.c_uint32()
+    if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+        return False
+    return bool(kernel32.SetConsoleMode(handle, mode.value | _ENABLE_VIRTUAL_TERMINAL_PROCESSING))
 _NS_PER_S: Final = 1_000_000_000
 FIRST_SYNC_WAIT_S: Final = MAX_SYNC_DURATION_S + 5.0
 """--once waits at most this long for the first synchronisation."""
@@ -261,9 +281,10 @@ def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
                 )
             output.write(text + "\n")
             return 0
+        clear = _CLEAR if enable_ansi() else "\n" * 2
         while True:
             text, astro = frame(clock, worker, settings, astro, problem)
-            output.write(_CLEAR + text + "\n")
+            output.write(clear + text + "\n")
             output.flush()
             time.sleep(1.0)
     except KeyboardInterrupt:
