@@ -141,12 +141,24 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 |---|---|
 | Jour julien / date calendaire | 7 |
 | Temps dynamique / ΔT | 10 (référence uniquement, cf. §4.5) |
+| Nutation (IAU 1980, 106 termes) | 22 |
 | Coordonnées du Soleil | 25 |
 | Équinoxes et solstices (estimation initiale) | 27 |
-| Planètes / Terre, VSOP87 tronquée | 32 + annexe III |
+| Terre, VSOP87D complète (D-027) | 32 |
 | Position de la Lune | 47 |
 | Fraction illuminée | 48 |
 | Phases de la Lune (estimation initiale) | 49 |
+
+### Position du Soleil (implémentée, D-027, D-028)
+Chaîne de `astro.sun`, pour un instant TT :
+1. Terre héliocentrique L, B, R : VSOP87D complète (2 425 termes), écliptique et équinoxe de la date (ch. 32).
+2. Soleil géométrique : L + 180°, −B (ch. 25).
+3. Passage au FK5 (éq. 32.3).
+4. Correction d'équinoxe IAU 2000 : biais de repère et vitesse de précession (D-028).
+5. Nutation en longitude IAU 1980, 106 termes (ch. 22).
+6. Aberration : −20,4898" / R (éq. 25.10).
+
+Exactitude mesurée contre JPL Horizons (DE441) sur 1975-2026 : ≤ 0,034" en longitude (≈ 0,8 s sur l'instant d'un équinoxe), ≤ 0,020" en latitude. Sans l'étape 4 : ≤ 0,11", avec une dérive d'environ 0,3"/siècle.
 
 ### Méthode haute précision (D-018)
 - Équinoxes et solstices : estimation par ch. 27, puis itération (Newton ou sécante) jusqu'à ce que la longitude apparente du Soleil (ch. 25 avec VSOP87, ch. 32) vaille 0°, 90°, 180° ou 270°.
@@ -158,7 +170,7 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 
 ## 7. Architecture cible (proposition, non actée)
 
-Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`.
+Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`.
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|
@@ -167,8 +179,12 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`.
 | `timesource.clock` | Fusion des sources, interpolation, incertitude, état | stdlib |
 | `timesource.state` | Persistance (calibration, coordonnées, décalage) | stdlib |
 | `astro.timescales` | UTC ↔ TT, table TAI − UTC | stdlib |
-| `astro.sun` / `astro.moon` | Longitudes apparentes, itérations haute précision | stdlib (`math`) |
-| `astro` (autres) | JD, saisons, phases | stdlib |
+| `astro.julian` | JDE exact, siècles et millénaires juliens | stdlib |
+| `astro.vsop87_earth` | Séries VSOP87D de la Terre (généré) | — |
+| `astro.nutation` | Nutation IAU 1980, correction d'équinoxe IAU 2000 | stdlib (`math`) |
+| `astro.sun` | Position géométrique et apparente du Soleil | stdlib (`math`) |
+| `astro.moon` | Position apparente de la Lune | stdlib (`math`) |
+| `astro` (autres) | Saisons, phases (itérations haute précision) | stdlib |
 | `calendar.gregorian` | Date ↔ numéro de jour, bissextile, longueur des mois | stdlib |
 | `calendar` (autres) | Jour de l'année, progression | stdlib |
 | `ui` | Affichage, formulaire, indicateurs | Dear PyGui (D-020) |
@@ -209,6 +225,9 @@ Règles :
 - IERS Bulletin C — secondes intercalaires ; fichier `Leap_Second.dat` (Bulletin 72, juillet 2026).
 - IAU 1991, résolution A4, recommandation IV — définition de TT (TT − TAI = 32,184 s).
 - H. Hinnant, *chrono-Compatible Low-Level Date Algorithms* — conversions date ↔ numéro de jour.
+- IMCCE, fichiers `VSOP87D.ear` et `vsop87.chk` (identiques à CDS VI/81).
+- ERFA (dérivé de IAU SOFA), `eraNut80`, `eraPr00`, `eraBi00` — BSD-3-Clause.
+- JPL Horizons (DE441) — référence de mesure de la position du Soleil.
 - CGPM 2022, résolution 4 — avenir de UTC.
 - Analog Devices (Maxim), fiche technique DS3231.
 - Raspberry Pi Ltd, fiche technique RP2040 et documentation Pico SDK.

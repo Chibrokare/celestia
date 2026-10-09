@@ -4,7 +4,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 
 | Élément | Valeur |
 |---|---|
-| Statut | Développement initial — `astro.timescales` implémenté et testé |
+| Statut | Développement initial — échelles de temps, jour julien et position du Soleil implémentés et testés |
 | Version | 0.0.0 (non publiée) |
 | Licence | MIT |
 | Plateforme | Windows 10 / 11 — 64 bits |
@@ -75,7 +75,7 @@ Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
 | Synchronisation | `ntplib` |
 | Liaison RTC | `pyserial` |
 | Firmware | C11, Pico SDK, CMake |
-| Astronomie | Meeus + VSOP87 tronquée, implémentation interne |
+| Astronomie | Meeus + VSOP87D complète + nutation IAU 1980 avec correction IAU 2000, implémentation interne |
 
 ## Utilisation (cible)
 
@@ -119,12 +119,14 @@ celestia/
 ├── src/celestia/
 │   ├── __main__.py      # point d'entrée (prévu)
 │   ├── timesource/      # ntp, rtc, clock (fusion, incertitude), state (prévus)
-│   ├── astro/           # constants, timescales ; sun, moon, julian, saisons, phases (prévus)
-│   ├── calendar/        # gregorian ; jour de l'année, progression (prévus)
+│   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun ; moon, saisons, phases (prévus)
+│   ├── calendar/        # gregorian (dates, jour de semaine, jour de l'année) ; progression (prévue)
 │   └── ui/              # affichage, formulaire Dear PyGui (prévus)
 ├── firmware/            # RP2040, C, Pico SDK (sources prévues)
 ├── tests/
-├── docs/references/     # sources de référence (IERS Leap_Second.dat)
+├── tools/               # générateur des séries VSOP87
+├── docs/references/     # sources de référence (IERS, IMCCE, ERFA, JPL Horizons)
+├── THIRD_PARTY_NOTICES.md
 ├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md
 ├── CONVENTIONS.md  JOURNAL.md  CHANGELOG.md
 ├── LICENSE

@@ -16,6 +16,18 @@ Modèle :
 
 ---
 
+## 2026-10-09 — `astro.julian`, nutation et `astro.sun`
+- Objectif : implémenter le jour julien et le JDE (Meeus ch. 7), puis la position apparente du Soleil (Meeus ch. 25, 32).
+- Réalisé : `astro.julian` (JDE exact en `(jour, fraction_ns)`, T, τ) ; `calendar.gregorian` complété (jour de la semaine, jour de l'année) ; `astro.vsop87_earth` généré par `tools/gen_vsop87_earth.py` (VSOP87D complète, 2 425 termes) ; `astro.nutation` (IAU 1980 complète, 106 termes ; correction d'équinoxe IAU 2000) ; `astro.sun` (VSOP87D, FK5, correction IAU 2000, nutation, aberration) ; `THIRD_PARTY_NOTICES.md`. Sources de référence versionnées : `VSOP87D.ear`, `vsop87.chk` (IMCCE, identiques à CDS VI/81), ERFA (`nut80.c`, `t_nut80.c`, `pr00.c`, `bi00.c`, licence), réponse JPL Horizons du 2026-10-09 (DE441).
+- Mesures (2026-10-09, contre JPL Horizons, 30 époques 1975-2026, toutes longitudes) : Meeus pur (IAU 1976/1980) jusqu'à 0,11" en longitude, avec une dérive d'environ 0,3"/siècle ; avec correction IAU 2000, ≤ 0,034" en longitude (≈ 0,8 s sur l'instant d'un équinoxe), ≤ 0,020" en latitude, ≤ 6,3 × 10⁻⁸ ua en distance. VSOP87D : valeurs IMCCE reproduites à 10⁻¹⁰ près. Nutation : valeur de test ERFA reproduite à 10⁻¹³ rad. Temps de calcul : 0,41 ms par position (Python 3.11, Linux).
+- Limite : au-delà de la couverture EOP de Horizons (2026-10-08), Horizons utilise des prédictions figées ; ces époques ne servent pas de référence.
+- Vérification : 143 tests passants, couverture 100 % ; ruff et `mypy --strict` propres ; Python 3.11.15 et 3.13.16.
+- Décisions : D-026 (représentation du JDE), D-027 (VSOP87D complète, nutation IAU 1980 complète), D-028 (correction d'équinoxe IAU 2000).
+- Questions : aucune nouvelle ; Q-006, Q-007, Q-009 ouvertes.
+- Risques : R-13 maîtrisé (mesuré) ; nouveau R-17 (avis de licence ERFA à joindre au `.exe`).
+- Build : sans objet.
+- Prochaine étape : `astro.seasons` (instants des équinoxes et solstices par itération sur la longitude apparente, D-018), validés contre des instants publiés (IMCCE / USNO).
+
 ## 2026-10-09 — Initialisation du dépôt et `astro.timescales`
 - Objectif : créer la structure du dépôt et implémenter la conversion exacte UTC ↔ TT avec ses tests de référence.
 - Réalisé : structure `src/celestia/` (`timesource`, `astro`, `calendar`, `ui`), `pyproject.toml` (ruff, `mypy --strict`, pytest), `requirements.txt` figé, `LICENSE` MIT, CI GitHub Actions (Windows, Python 3.11 et 3.13), `firmware/.clang-format`. Code : `calendar.gregorian`, `astro.constants` (table TAI − UTC, IERS Bulletin C 72 de juillet 2026, valide jusqu'au 2027-06-28), `astro.timescales`. Copie de référence IERS dans `docs/references/Leap_Second.dat` (SHA-256 `6cb6f5d4…68d7`), recoupée avec la `leap-seconds.list` IANA.

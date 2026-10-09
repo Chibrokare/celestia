@@ -21,6 +21,12 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.constants` : table TAI − UTC de l'IERS (Bulletin C 72, valide jusqu'au 2027-06-28), TT − TAI, époque J2000.0.
 - `astro.timescales` : conversions exactes UTC ↔ TAI ↔ TT, seconde intercalaire 23:59:60 représentable, indicateur de validité de la table.
 - Copie de référence IERS `docs/references/Leap_Second.dat`, contrôlée par les tests.
+- `astro.julian` : jour julien des éphémérides exact, siècles et millénaires juliens.
+- `calendar.gregorian` : jour de la semaine, jour de l'année.
+- `astro.vsop87_earth` : séries VSOP87D complètes de la Terre, et leur générateur `tools/gen_vsop87_earth.py`.
+- `astro.nutation` : nutation IAU 1980 complète et correction d'équinoxe IAU 2000.
+- `astro.sun` : position géométrique et apparente du Soleil ; écart mesuré contre JPL Horizons ≤ 0,034" en longitude (1975-2026).
+- `THIRD_PARTY_NOTICES.md` : avis de licence des données incorporées (ERFA, BSD-3-Clause).
 
 ### Changed
 - Modèle temporel : hiérarchie NTP > RTC > monotone ; l'horloge monotone est limitée à l'interpolation infra-seconde.

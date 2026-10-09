@@ -33,6 +33,9 @@ Dernière mise à jour : 2026-10-09
 | D-023 | 2026-10-09 | Calibration stockée sur le PC (fichier d'état) **et** dans l'EEPROM du module (AT24C32) quand elle est présente. En cas de divergence, la version la plus récente et horodatée en UTC prévaut. Sans EEPROM : PC seul. L'écriture en EEPROM suit la même règle que la RTC (D-017) | Choix utilisateur (résout Q-014) |
 | D-024 | 2026-10-09 | Représentations des échelles : UTC = `UtcTime(days, tod_ns)` (jour UTC depuis 1970-01-01, ns dans le jour ; jour de 86 400 s + secondes intercalaires, 23:59:60 représentable) ; TAI = ns depuis 1970-01-01T00:00:00 TAI ; TT = ns depuis J2000.0 TT. Conversions en forme fermée, bijectives, sans itération | Implémentation (application de D-013) |
 | D-025 | 2026-10-09 | Domaine de `astro.timescales` : UTC ≥ 1972-01-01 (début du système à secondes intercalaires). Avant : `TimescaleRangeError` | Implémentation (application de D-013) |
+| D-026 | 2026-10-09 | JDE représenté par `JulianDay(day, fraction_ns)` (jour julien entier, ns depuis son midi) ; T et τ seuls calculés en `float`. TT utilisé comme argument TDB (\|TT − TDB\| < 2 ms) | Implémentation (application de CONTEXT §4.5) |
+| D-027 | 2026-10-09 | Précise D-018 : VSOP87D de la Terre **complète** (2 425 termes, IMCCE) au lieu d'une version tronquée ; nutation IAU 1980 complète (106 termes, ERFA, BSD-3-Clause) au lieu des 63 termes de Meeus | Implémentation (D-009 : exactitude maximale ; coût mesuré 0,41 ms par position) |
+| D-028 | 2026-10-09 | Longitudes rapportées à l'équinoxe de la date corrigées par la précession IAU 2000 (−0,29965"/siècle) et le biais de repère (−0,041775"). Écart du Soleil contre JPL Horizons : 0,11" → 0,034" | Choix utilisateur |
 
 ## 2. Questions ouvertes
 
@@ -75,10 +78,11 @@ Dernière mise à jour : 2026-10-09
 | R-10 | Épuisement de la pile de sauvegarde RTC | Faible | Lecture du drapeau OSF ; alerte et état « non vérifié » |
 | R-11 | Variations thermiques hors 0–40 °C | Faible | Température lue sur le DS3231, journalisée et intégrée à l'incertitude |
 | R-12 | Écriture malveillante de la RTC via le port série | Moyenne → **Faible** | D-017 (cavalier) ; reste possible pour qui a un accès physique au module |
-| R-13 | Taille et temps de calcul des séries VSOP87 tronquées | Faible | Version tronquée de Meeus (annexe III) ; mesure de taille et de temps de calcul |
+| R-13 | Taille et temps de calcul des séries VSOP87 | Faible → **Maîtrisé** | Série complète (D-027) : 142 Ko de source, 0,41 ms par position (mesure du 2026-10-09) |
 | R-14 | Décalage horaire mal saisi | Faible | Bornes −12:00 / +14:00, pas de 15 min, étiquette UTC±hh:mm toujours visible |
 | R-15 | Dear PyGui requiert un GPU / pilote graphique compatible | Faible | Test sur matériel cible ancien ; message d'erreur explicite au démarrage |
 | R-16 | Calibration divergente entre PC et EEPROM (changement de module ou de PC) | Faible | Identifiant unique du module stocké avec la calibration ; règle D-023 |
+| R-17 | Avis de licence ERFA (BSD-3-Clause) absent d'une distribution binaire | Faible | `THIRD_PARTY_NOTICES.md` et `docs/references/erfa/ERFA_LICENSE` à joindre au `.exe` |
 
 ## 4. Faits techniques établis
 
@@ -86,6 +90,8 @@ Dernière mise à jour : 2026-10-09
 - `TAI − UTC = 37 s` depuis le 2017-01-01 ; `TT − UTC = 69,184 s`.
 - IERS Bulletin C 72 (juillet 2026) : aucune seconde intercalaire annoncée ; fichier `Leap_Second.dat` valide jusqu'au 2027-06-28.
 - J2000.0 (2000-01-01T12:00:00 TT) = 2000-01-01T11:58:55,816 UTC.
+- Sensibilité : 1" de longitude solaire ≈ 24 s sur l'instant d'un équinoxe ou d'un solstice.
+- Écart mesuré du Soleil apparent contre JPL Horizons (DE441, 1975-2026) : ≤ 0,034" en longitude, ≤ 0,020" en latitude, ≤ 6,3 × 10⁻⁸ ua (D-028).
 - Résultats Meeus (ch. 27, 49) exprimés en JDE (TT).
 - `|UT1 − UTC| < 0,9 s` : négligeable devant l'exactitude des formules Meeus utilisées.
 - 1 ppm de dérive ≈ 0,0864 s par jour ≈ 31,6 s par an.
