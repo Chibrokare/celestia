@@ -120,6 +120,7 @@ def test_server_lines_and_explanations() -> None:
     assert "en désaccord" in lines[3]
     assert console.explain(None) == "raison inconnue"
     assert console.explain("odd") == "odd"
+    assert console.explain("duplicate of a (same network)").startswith("non compté : même réseau")
 
 
 def test_frame_lists_servers() -> None:

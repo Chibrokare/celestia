@@ -12,10 +12,17 @@ error bound) is kept. The best samples are combined:
    where error_k also covers the drift of the monotonic counter between the
    sample and the reference point (ASSUMED_MONO_DRIFT_PPM).
 
-Servers (Q-006, D-040): fixed list, no leap-smearing servers (Google, Amazon
-and Meta smear leap seconds and are excluded).
+Servers (Q-006, D-040, D-048): fixed list, no leap-smearing servers (Google,
+Amazon and Meta smear leap seconds and are excluded).
+
+Several host names can lead to the same machine or operator (the pool
+includes Cloudflare). Before combining, samples whose answering addresses
+share a network (IPv4 /24, IPv6 /48) count as one source: only the one with
+the smallest error bound is kept, so that one operator cannot outvote the
+others in the median (D-048).
 """
 
+import ipaddress
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -35,13 +42,20 @@ from celestia.timesource.sntp import (
 )
 
 DEFAULT_SERVERS: Final = (
+    "time.cloudflare.com",
+    "0.mg.pool.ntp.org",
+    "1.mg.pool.ntp.org",
+    "2.mg.pool.ntp.org",
+    "0.pool.ntp.org",
     "0.fr.pool.ntp.org",
     "0.europe.pool.ntp.org",
     "0.africa.pool.ntp.org",
-    "time.cloudflare.com",
     "ntp.obspm.fr",
 )
-"""Q-006. ntp.obspm.fr (LNE-OP, Observatoire de Paris) asks to be told about regular use."""
+"""D-040, D-048. The first five answered from Sainte-Marie (2026-10-09); the last four
+did not, but are kept for other networks. ntp.obspm.fr (LNE-OP, Observatoire de
+Paris) asks to be told about regular use. Cloudflare documents that it does not
+smear leap seconds."""
 
 SAMPLES_PER_SERVER: Final = 4
 SAMPLE_SPACING_S: Final = 2.0
@@ -105,6 +119,35 @@ class SynchronisationError(RuntimeError):
         """Keep the per-server reports with the message."""
         super().__init__(message)
         self.reports = reports
+
+
+def network_of(address: str | None) -> str | None:
+    """Return the network (IPv4 /24, IPv6 /48) of ``address``, or None if unknown."""
+    if not address:
+        return None
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return None
+    prefix = 24 if ip.version == 4 else 48
+    return str(ipaddress.ip_network(f"{ip}/{prefix}", strict=False))
+
+
+def duplicate_sources(samples: list[NtpSample], addresses: dict[str, str | None]) -> dict[str, str]:
+    """Return {duplicate server: kept server}, keeping one sample per network.
+
+    Within a network the sample with the smallest error bound is kept; a
+    server whose address is unknown is its own source.
+    """
+    kept: dict[str, NtpSample] = {}
+    duplicates: dict[str, str] = {}
+    for sample in sorted(samples, key=lambda s: s.error_ns):
+        key = network_of(addresses.get(sample.server)) or f"host:{sample.server}"
+        if key in kept:
+            duplicates[sample.server] = kept[key].server
+        else:
+            kept[key] = sample
+    return duplicates
 
 
 def _median(values: list[int]) -> int:
@@ -192,15 +235,18 @@ def synchronise(
         raise SynchronisationError(
             "; ".join(reason for _, reason in failures) or "no server", failed_reports
         )
+    addresses = {s.server: answering_address(s.server) for s in best}
+    duplicates = duplicate_sources(best, addresses)
     reference_mono = max(s.mono_ns for s in best)
-    aged = [
+    aged_all = [
         s._replace(
             error_ns=s.error_ns + (reference_mono - s.mono_ns) * ASSUMED_MONO_DRIFT_PPM // 10**6
         )
         for s in best
     ]
+    aged = [s for s in aged_all if s.server not in duplicates]
     offset, error_ns, accepted, rejected = combine(aged)
-    by_server = {s.server: s for s in aged}
+    by_server = {s.server: s for s in aged_all}
     failed = dict(failures)
     reports = []
     for server in servers:
@@ -209,6 +255,10 @@ def synchronise(
             reports.append(ServerReport(server, False, None, None, None, failed.get(server)))
         else:
             used = sample in accepted
+            if server in duplicates:
+                reason: str | None = f"duplicate of {duplicates[server]} (same network)"
+            else:
+                reason = None if used else "false ticker"
             reports.append(
                 ServerReport(
                     server,
@@ -216,10 +266,10 @@ def synchronise(
                     sample.delay_ns,
                     sample.error_ns,
                     sample.offset_ns - offset,
-                    None if used else "false ticker",
+                    reason,
                     sample.stratum,
                     sample.root_ns,
-                    answering_address(server),
+                    addresses.get(server),
                 )
             )
     return Synchronisation(
@@ -227,6 +277,10 @@ def synchronise(
         reference_mono + offset,
         error_ns,
         tuple(s.server for s in accepted),
-        tuple(failures) + tuple((s.server, "false ticker") for s in rejected),
+        tuple(failures)
+        + tuple((s.server, "false ticker") for s in rejected)
+        + tuple(
+            (server, f"duplicate of {kept} (same network)") for server, kept in duplicates.items()
+        ),
         tuple(reports),
     )

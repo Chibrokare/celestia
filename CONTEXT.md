@@ -48,7 +48,7 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 
 | Rang | Source | Rôle | Exactitude |
 |---|---|---|---|
-| 1 | NTP (client SNTP interne, D-039 ; 5 serveurs, D-040) | Étalon : met à l'heure et calibre la RTC | ~1 à quelques dizaines de ms (Internet) |
+| 1 | NTP (client SNTP interne, D-039 ; 9 serveurs, D-040, D-048) | Étalon : met à l'heure et calibre la RTC | ~1 à quelques dizaines de ms (Internet) |
 | 2 | RTC externe TCXO | Référence maîtresse hors ligne, survit aux redémarrages | ±2 ppm non calibrée (0–40 °C) ; résiduel calibré à mesurer |
 | 3 | Horloge monotone (`perf_counter_ns`) | Interpolation infra-seconde entre deux fronts de la RTC | Dérive PC sans effet notable sur 1 s (µs) |
 | — | Horloge système Windows | **Jamais utilisée** | — |
@@ -96,7 +96,7 @@ Sans RTC (implémenté, `timesource.clock`, D-041) : SYNCHRONISÉ jusqu'à 30 mi
 - Client SNTP interne (RFC 5905, mode client) : requête avec un nonce aléatoire dans l'horodatage d'émission, horodatage t1 et t4 par `time.perf_counter_ns()` ; l'horloge système n'est jamais lue.
 - Par échange : délai δ = (t4 − t1) − (t3 − t2) ; UTC à t4 = t3 + δ/2 ; borne d'erreur = δ/2 + délai racine/2 + dispersion racine.
 - Rejet : mode ≠ serveur, version ≠ 3/4, strate 0 (kiss-o'-death) ou > 15, indicateur de saut 3, nonce non renvoyé, horodatages nuls.
-- Serveurs (D-040) : `0.fr.pool.ntp.org`, `0.europe.pool.ntp.org`, `0.africa.pool.ntp.org`, `time.cloudflare.com`, `ntp.obspm.fr` (le LNE-OP demande à être informé d'un usage régulier). 4 requêtes par serveur espacées de 2 s, en parallèle entre serveurs.
+- Serveurs (D-040, D-048) : `time.cloudflare.com`, `0.mg.pool.ntp.org`, `1.mg.pool.ntp.org`, `2.mg.pool.ntp.org`, `0.pool.ntp.org`, `0.fr.pool.ntp.org`, `0.europe.pool.ntp.org`, `0.africa.pool.ntp.org`, `ntp.obspm.fr` (le LNE-OP demande à être informé d'un usage régulier). Une seule source par réseau (IPv4 /24, IPv6 /48). 4 requêtes par serveur espacées de 2 s, en parallèle entre serveurs.
 - Combinaison : meilleur échantillon par serveur ; médiane des décalages ; un serveur est retenu si son décalage tient dans sa borne d'erreur plus celle du serveur médian ; borne finale conservatrice.
 - Limites : une seconde intercalaire insérée n'est pas représentable dans un horodatage NTP (jusqu'à 1 s d'écart pendant cette seconde) ; ère NTP résolue par un pivot valable jusqu'en 2162.
 

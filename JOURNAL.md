@@ -16,6 +16,15 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Test NTP élargi, liste de serveurs révisée (D-048)
+- Essai par l'utilisateur (`--ntp-test` sur 12 cibles) : adresse de contrôle 192.0.2.1 muette, donc aucune interception ; chaque adresse répond 3/3 ou 0/3, donc filtrage et non perte de paquets.
+- Joignables : `time.cloudflare.com` (≈ 38 ms), `time.apple.com` (≈ 82 ms), `time.windows.com` (340 ms, strate 4, délai racine annoncé 0), `0.pool.ntp.org` et `0.mg.pool.ntp.org` (Cloudflare, 196.192.32.7 à ≈ 35 ms, 41.204.120.137 à ≈ 260 ms). Muets : NIST, PTB, NPL, zones mu, re, za.
+- Constat : les serveurs proches annoncent tous ≈ 200 ms de délai racine (leur propre source est lointaine) ; la borne garantie reste ≈ ±120 ms tant qu'aucun serveur proche n'annonce mieux. Limite du réseau, pas du logiciel.
+- Recherche : Cloudflare documente l'absence de lissage des secondes intercalaires ; rien de publié pour Apple ni pour `time.windows.com`.
+- Décision (D-048, choix utilisateur) : liste de 9 serveurs, injoignables conservés ; Apple et Microsoft écartés. Un pool pouvant renvoyer Cloudflare, les échantillons d'un même réseau (/24, /48) comptent pour une source.
+- Vérification : 1 904 tests passants, couverture 100 %, ruff et `mypy --strict` propres.
+- Prochaine étape : essai `python -m celestia --once`, puis interface Dear PyGui.
+
 ## 2026-10-09 — Test NTP par adresse : 13 adresses muettes sur 15
 - Essai par l'utilisateur (`--ntp-test`) : les 13 adresses de `0.fr`, `0.europe`, `0.africa.pool.ntp.org` et `ntp.obspm.fr` (hébergeurs et pays variés) ne répondent pas en 3 s ; les 2 adresses anycast de `time.cloudflare.com` répondent (aller-retour 44–45 ms, borne ±128–129 ms, dont ±106 ms annoncés par le serveur, strate 3).
 - Analyse : un blocage aussi uniforme, sur des réseaux sans rapport entre eux, désigne le chemin réseau local (box, opérateur) plutôt que les serveurs. Hypothèses à départager : filtrage du port UDP 123 sauf vers certaines destinations, perte de paquets, ou interception. La part serveur de ±106 ms est anormalement élevée pour Cloudflare : à vérifier (délai racine ou dispersion racine).

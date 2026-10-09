@@ -43,6 +43,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed
+- Liste NTP révisée (9 serveurs, D-048) ; une seule source comptée par réseau (IPv4 /24, IPv6 /48).
 - Modèle temporel : hiérarchie NTP > RTC > monotone ; l'horloge monotone est limitée à l'interpolation infra-seconde.
 - Conversion TT ↔ UTC : table des secondes intercalaires IERS embarquée, sans approximation de ΔT.
 - Heure affichée : UTC + décalage fixe, sans recours au fuseau Windows.

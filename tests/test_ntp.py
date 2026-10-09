@@ -28,7 +28,9 @@ def _true_tai(network: FakeNetwork, mono_ns: int) -> int:
 
 
 def test_default_servers_exclude_smearing() -> None:
-    assert len(DEFAULT_SERVERS) == 5
+    assert len(DEFAULT_SERVERS) == 9
+    assert DEFAULT_SERVERS[0] == "time.cloudflare.com"
+    assert len(set(DEFAULT_SERVERS)) == len(DEFAULT_SERVERS)
     assert not any(
         name in server for server in DEFAULT_SERVERS for name in ("google", "aws", "facebook")
     )
@@ -126,3 +128,30 @@ def test_max_duration_constant() -> None:
         pytest.approx(ntp.SERVER_DEADLINE_S + sntp.MAX_ADDRESSES_PER_QUERY * sntp.DEFAULT_TIMEOUT_S)
         == ntp.MAX_SYNC_DURATION_S
     )
+
+
+def test_network_of() -> None:
+    assert ntp.network_of("162.159.200.123") == "162.159.200.0/24"
+    assert ntp.network_of("2606:4700:f1::123") == "2606:4700:f1::/48"
+    assert ntp.network_of(None) is None
+    assert ntp.network_of("") is None
+    assert ntp.network_of("not-an-ip") is None
+
+
+def test_same_network_counts_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    addresses = {
+        "a": "162.159.200.1",
+        "b": "162.159.200.123",
+        "c": "196.192.32.7",
+        "d": None,
+    }
+    monkeypatch.setattr(ntp, "answering_address", addresses.get)
+    network = FakeNetwork(POSIX_2026)
+    result = synchronise(SERVERS, network.exchange, Pacing(1, 0.0, _no_sleep))
+    assert set(result.accepted) == {"a", "c", "d"}
+    assert ("b", "duplicate of a (same network)") in result.rejected
+    report = next(r for r in result.reports if r.server == "b")
+    assert not report.accepted
+    assert report.address == "162.159.200.123"
+    assert report.reason == "duplicate of a (same network)"
+    assert report.deviation_ns is not None

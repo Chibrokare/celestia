@@ -109,6 +109,7 @@ _REASONS: Final = (
     ("Name or service not known", "nom introuvable (DNS)"),
     ("unreachable", "réseau injoignable"),
     ("false ticker", "écarté : en désaccord avec les autres serveurs"),
+    ("duplicate of", "non compté : même réseau qu'un autre serveur retenu"),
     ("kiss-o'-death", "refus du serveur (kiss-o'-death)"),
     ("not synchronised", "serveur non synchronisé"),
     ("does not match", "réponse ne correspondant pas à la requête"),
