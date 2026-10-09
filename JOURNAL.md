@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Deuxième essai réel : synchronisation non terminée, durée bornée
+- Essai par l'utilisateur : `python -m celestia --once` → « SYNCHRONISATION REQUISE », sans erreur ni diagnostic.
+- Cause : régression du correctif précédent. Chaque adresse DNS était essayée 2 s, 4 requêtes par serveur : un serveur muet pouvait occuper plus de 30 s, au-delà de l'attente fixe de `--once` ; l'affichage partait avant la fin.
+- Corrections (D-047) : 1,5 s par adresse, 2 adresses au plus par requête, adresse ayant répondu mémorisée, aucune nouvelle requête après 10 s (au plus 13 s) ; `--once` annonce l'attente (au plus 18 s), signale une synchronisation non terminée et liste chaque serveur même en cas d'échec total.
+- Vérification : 1 896 tests passants ; ici, réseau NTP bloqué : 10,5 s puis diagnostic complet des 5 serveurs.
+- Prochaine étape : nouvel essai sous Windows.
+
 ## 2026-10-09 — Premier essai réel sous Windows, diagnostic NTP
 - Essai par l'utilisateur (Windows, Python 3.11, Sainte-Marie) : `pip install -e .` puis `python -m celestia --once` → heure affichée, statut SYNCHRONISÉ, valeurs astronomiques conformes ; **1 serveur NTP retenu sur 5**, incertitude ±118 ms.
 - Analyse : la borne d'erreur NTP vaut au moins la moitié de l'aller-retour (≈ 236 ms depuis Madagascar) — valeur honnête, pas un défaut. Les 4 serveurs non retenus ne sont pas identifiés par l'affichage de l'époque.

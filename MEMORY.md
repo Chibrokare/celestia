@@ -54,6 +54,7 @@ Dernière mise à jour : 2026-10-09
 | D-044 | 2026-10-09 | Rafraîchissement de l'affichage : 30 Hz | Choix utilisateur (résout Q-009) |
 | D-045 | 2026-10-09 | Affichage en deux étages : calculs astronomiques en tâche de fond (≈ 0,3 s, au plus toutes les 60 s ou au passage d'un événement), mise en forme légère à chaque image. Prototype console `python -m celestia` avant l'interface Dear PyGui | Implémentation |
 | D-046 | 2026-10-09 | Coordonnées de référence fournies par l'utilisateur pour Sainte-Marie : latitude −16,83333°, longitude 49,91666° (fichier `06-DOCUMENTS/20261008-Coordonnees.Sainte.Marie-v01-FINAL.json` du dossier de travail), décalage UTC+03:00 | Source utilisateur |
+| D-047 | 2026-10-09 | Durée de synchronisation bornée : 1,5 s d'attente par adresse, 2 adresses au plus par requête (celle qui a répondu en premier), aucune nouvelle requête après 10 s, soit au plus 13 s ; affichage unique (`--once`) attendant au plus 18 s, avec message explicite | Implémentation (retour d'essai) |
 
 ## 2. Questions ouvertes
 
@@ -105,7 +106,7 @@ Dernière mise à jour : 2026-10-09
 | R-17 | Avis de licence ERFA (BSD-3-Clause) absent d'une distribution binaire | Faible | `THIRD_PARTY_NOTICES.md` et `docs/references/erfa/ERFA_LICENSE` à joindre au `.exe` |
 | R-18 | Dérive de ELP2000-82B (ajustée sur DE200) par rapport aux éphémérides modernes | Faible | Mesurée : ≤ 0,35" en 2026, ≤ 1,45" en 2100 (≤ 3,4 s sur une phase). Remplacement par ELP/MPP02 possible si nécessaire |
 | R-19 | Démarrage < 2 s et RAM < 80 Mo (cahier des charges) | Moyenne | Partie astronomique mesurée : 0,48 s et 20 Mo (Linux, Python 3.11) ; à mesurer sur Windows avec l'interface et l'`.exe` |
-| R-20 | Synchronisation NTP sur réseau réel | Moyenne | 2026-10-09, premier essai réel sous Windows (Sainte-Marie) : synchronisation réussie, 1 serveur retenu sur 5, incertitude ±118 ms. Cause probable des échecs : seule la première adresse DNS était essayée (IPv6 non routée) — corrigé (IPv4 d'abord, chaque adresse essayée). Diagnostic par serveur ajouté ; nouvel essai à faire |
+| R-20 | Synchronisation NTP sur réseau réel | Moyenne | 2026-10-09, premier essai réel sous Windows (Sainte-Marie) : synchronisation réussie, 1 serveur retenu sur 5, incertitude ±118 ms. Cause probable des échecs : seule la première adresse DNS était essayée (IPv6 non routée) — corrigé (IPv4 d'abord, chaque adresse essayée). Diagnostic par serveur ajouté. Deuxième essai : synchronisation non terminée dans les 30 s (régression du correctif) — durée bornée (D-047) ; nouvel essai à faire |
 | R-21 | Borne de dérive supposée (100 ppm) avant mesure | Faible | Remplacée par la dérive mesurée après 15 min ; à confronter à une mesure réelle sur le PC cible |
 
 ## 4. Faits techniques établis

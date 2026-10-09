@@ -49,6 +49,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ### Fixed
 - Client SNTP : chaque adresse résolue est essayée, IPv4 d'abord (la première adresse pouvait être une IPv6 non routée).
+- Synchronisation bornée à 13 s ; l'affichage unique annonce l'attente, signale une synchronisation non terminée et détaille chaque serveur même en cas d'échec total.
 
 ### Removed
 - GPS retiré du périmètre v1.0.
