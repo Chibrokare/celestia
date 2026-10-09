@@ -1,0 +1,28 @@
+# Changelog
+
+Toutes les modifications notables de ce projet sont consignées dans ce fichier.
+
+Format : [Keep a Changelog 1.1.0](https://keepachangelog.com/fr/1.1.0/).
+Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
+
+## [Unreleased]
+
+### Added
+- Documentation de cadrage : `README.md`, `CONTEXT.md`, `MEMORY.md`, `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `JOURNAL.md`, `CHANGELOG.md`.
+- Spécification du module RTC externe : RP2040 en USB-CDC + DS3231, horodatage matériel du front 1 Hz, firmware C (Pico SDK).
+- Spécification de la protection en écriture de la RTC et de l'EEPROM : synchro NTP validée et cavalier physique.
+- Spécification de la calibration de dérive, de son double stockage (PC + EEPROM du module) et de l'affichage de l'incertitude.
+- Spécification du formulaire : coordonnées géographiques, libellés de saisons par hémisphère, décalage horaire fixe.
+- Spécification des éphémérides haute précision (itération sur longitudes apparentes, VSOP87 tronquée).
+- Spécification du comportement sans module RTC : heure de session, sinon masquée.
+- Conventions de code C pour le firmware.
+
+### Changed
+- Modèle temporel : hiérarchie NTP > RTC > monotone ; l'horloge monotone est limitée à l'interpolation infra-seconde.
+- Conversion TT ↔ UTC : table des secondes intercalaires IERS embarquée, sans approximation de ΔT.
+- Heure affichée : UTC + décalage fixe, sans recours au fuseau Windows.
+- Interface : Dear PyGui retenu.
+
+### Removed
+- GPS retiré du périmètre v1.0.
+- CustomTkinter retiré des options d'interface.

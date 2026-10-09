@@ -1,0 +1,143 @@
+# CELESTIA — Horloge Astronomique Indéréglable (HAI)
+
+Horloge de référence **offline**, **indépendante de l'horloge système Windows**, conçue pour l'exactitude maximale sur le long terme. Elle affiche l'heure à la milliseconde, la date complète, les saisons astronomiques et les phases de la Lune.
+
+| Élément | Valeur |
+|---|---|
+| Statut | Cadrage — aucune ligne de code |
+| Version | 0.0.0 (non publiée) |
+| Licence | MIT |
+| Plateforme | Windows 10 / 11 — 64 bits |
+| Langage | Python 3.11+ (application), C (firmware) |
+| Livrable | Un seul `.exe` portable, < 20 Mo + module RTC USB |
+
+## Fonctionnalités (v1.0)
+
+**Temps**
+- Heure 24 h : HH:MM:SS.mmm, en UTC + décalage fixe (étiquette `UTC±hh:mm` visible)
+- Jour de la semaine, jour, mois, année
+- Indicateur année bissextile
+- Jour de l'année (1 → 365/366)
+- Progression de l'année (%)
+- État de la source et incertitude estimée
+
+**Cycles solaires**
+- Saison en cours (Printemps / Été / Automne / Hiver), selon l'hémisphère
+- Date et heure du prochain équinoxe ou solstice (méthode itérative haute précision)
+- Jours restants avant cet événement
+
+**Cycles lunaires**
+- Phase actuelle et fraction illuminée (%)
+- Âge de la Lune (jours)
+- Prochaine Nouvelle Lune
+- Prochaine Pleine Lune
+
+**Configuration**
+- Coordonnées géographiques (latitude, longitude WGS 84)
+- Décalage horaire fixe (−12:00 à +14:00, pas de 15 min), indépendant de Windows
+
+**Indépendance**
+- Étalon : NTP, avec calibration de la dérive
+- Référence hors ligne : RTC externe à quartz compensé en température (DS3231), sur pile, en USB
+- Calibration conservée sur le PC et dans le module
+- Interpolation infra-seconde : horloge monotone
+- Calculs astronomiques purement mathématiques (Meeus, VSOP87 tronquée)
+- Conversion exacte TT ↔ UTC (table des secondes intercalaires IERS)
+- Aucun réglage manuel de l'heure ou de la date
+
+## Matériel requis
+
+| Élément | Rôle |
+|---|---|
+| Raspberry Pi Pico (RP2040) | Liaison USB-CDC sans pilote, horodatage du front 1 Hz |
+| Module DS3231 + pile CR2032 (EEPROM AT24C32 recommandée) | Garde l'heure et la calibration hors ligne et après redémarrage |
+| Cavalier d'autorisation | Autorise l'écriture de la RTC et de l'EEPROM ; à retirer en usage courant |
+
+Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
+
+**Sans module** : l'heure n'est affichée qu'après une synchronisation NTP obtenue depuis le lancement, avec l'état « NON VÉRIFIÉ ». Sinon elle est masquée (« Synchronisation requise »).
+
+## Contraintes
+
+- Exécutable unique, sans installation
+- 100 % offline après la première synchronisation
+- Logiciel libre (MIT)
+- Taille < 20 Mo
+- Module RTC sans pilote tiers (USB-CDC)
+
+## Stack technique
+
+| Rôle | Choix |
+|---|---|
+| Langage | Python 3.11+ |
+| Interface | Dear PyGui |
+| Packaging | PyInstaller `--onefile` |
+| Synchronisation | `ntplib` |
+| Liaison RTC | `pyserial` |
+| Firmware | C11, Pico SDK, CMake |
+| Astronomie | Meeus + VSOP87 tronquée, implémentation interne |
+
+## Utilisation (cible)
+
+1. Flasher le firmware (`celestia-fw.uf2`) sur le Pico.
+2. Brancher le module RTC, cavalier en place.
+3. Lancer `celestia.exe` avec accès Internet : synchronisation NTP et mise à l'heure de la RTC.
+4. Saisir les coordonnées et le décalage horaire.
+5. Retirer le cavalier.
+6. Fonctionnement autonome. Chaque nouvelle connexion affine la calibration logicielle ; remettre le cavalier pour une correction matérielle et une sauvegarde dans le module.
+
+## Compilation depuis les sources (cible)
+
+Application :
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pytest
+pyinstaller --onefile --windowed --name celestia src/celestia/__main__.py
+```
+
+Firmware (Pico SDK installé, `PICO_SDK_PATH` défini) :
+```powershell
+cmake -S firmware -B firmware/build
+cmake --build firmware/build
+```
+
+## Structure prévue
+
+```
+celestia/
+├── src/celestia/
+│   ├── __main__.py      # point d'entrée
+│   ├── timesource/      # ntp, rtc, clock (fusion, incertitude), state
+│   ├── astro/           # timescales, sun, moon, jour julien, saisons, phases
+│   ├── calendar/        # grégorien, bissextile, jour de l'année
+│   └── ui/              # affichage, formulaire (Dear PyGui)
+├── firmware/            # RP2040, C, Pico SDK
+├── tests/
+├── docs/
+├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md
+├── CONVENTIONS.md  JOURNAL.md  CHANGELOG.md
+├── LICENSE
+└── README.md
+```
+
+## Documentation
+
+| Fichier | Contenu |
+|---|---|
+| `CONTEXT.md` | Contexte, périmètre, modèle temporel, architecture, glossaire, références |
+| `MEMORY.md` | Décisions actées, questions ouvertes, risques |
+| `AGENTS.md` | Instructions pour agents IA |
+| `CLAUDE.md` | Instructions spécifiques Claude |
+| `CONVENTIONS.md` | Normes de code (Python, C), versionnage, commits, documentation |
+| `JOURNAL.md` | Journal de bord des sessions |
+| `CHANGELOG.md` | Historique des versions |
+
+## Contribution
+
+Respecter `CONVENTIONS.md`. Toute modification fonctionnelle : tests, entrée `CHANGELOG.md`, entrée `JOURNAL.md`.
+
+## Licence
+
+MIT — voir `LICENSE`.

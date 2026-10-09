@@ -1,0 +1,92 @@
+# AGENTS — Instructions pour agents IA
+
+S'applique à tout agent IA (Claude, Codex, Copilot, Cursor, etc.) intervenant sur CELESTIA.
+
+## 1. Ordre des sources de vérité
+
+1. Demande explicite de l'utilisateur dans la session.
+2. `MEMORY.md` — décisions actées.
+3. `CONTEXT.md` — périmètre, modèle temporel, architecture.
+4. `CONVENTIONS.md` — normes.
+5. Code et tests existants.
+
+En cas de contradiction : s'arrêter et demander. Ne jamais trancher seul une question listée dans `MEMORY.md §2`.
+
+## 2. Priorité absolue
+
+L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre considération : ergonomie, performance, simplicité. Toute proposition qui la dégrade doit être signalée et soumise à l'utilisateur.
+
+## 3. Démarrage de session
+
+1. Lire `MEMORY.md`, puis la dernière entrée de `JOURNAL.md`.
+2. Identifier les questions ouvertes touchées par la demande.
+3. Annoncer en une phrase le travail prévu.
+
+## 4. Règles impératives
+
+### Temps
+- Ne jamais utiliser `time.time()`, `datetime.now()`, `datetime.utcnow()` ni aucune lecture de l'horloge système, ni comme source, ni comme repli.
+- Ne jamais utiliser le fuseau horaire Windows.
+- Respecter la hiérarchie NTP > RTC externe > monotone (`CONTEXT.md §4.1`).
+- L'horloge monotone ne sert qu'à interpoler entre deux fronts de seconde de la RTC, ou, sans RTC, depuis une synchro NTP obtenue dans le processus (D-021).
+- Sans RTC ni synchro dans le processus : heure masquée, message « Synchronisation requise ». Aucun repli.
+- Ne jamais écrire de fonctionnalité permettant de saisir ou modifier l'heure ou la date.
+- Le décalage horaire (D-019) s'applique à l'affichage uniquement, jamais à la référence UTC.
+- Ne jamais modifier l'horloge système Windows.
+- Temps interne en nanosecondes entières (`int`, suffixe `_ns`).
+- Toute valeur temporelle porte son échelle : `utc`, `tt`, `local`, `mono`, `rtc`.
+- Toute heure affichée est accompagnée de son état et de son incertitude (`CONTEXT.md §4.4`).
+
+### RTC, EEPROM et firmware
+- L'écriture de la RTC et de l'EEPROM n'a lieu que dans `timesource.rtc`, après une synchro NTP validée **et** avec le cavalier présent (D-017, D-023).
+- Le firmware refuse toute écriture sans cavalier. Cette vérification est matérielle, côté firmware ; aucune option logicielle ne la contourne.
+- Aucune commande de débogage ou de maintenance ne doit permettre d'écrire la RTC autrement.
+- Le protocole série est versionné ; tout changement incompatible incrémente la version MAJEURE.
+- Firmware en C (Pico SDK, D-022) : horodatage du front 1 Hz par interruption, sans allocation dynamique dans le chemin d'interruption.
+
+### Échelles de temps
+- Conversions UTC ↔ TT uniquement via `astro.timescales`.
+- Utiliser la table TAI − UTC embarquée. Aucune approximation de ΔT pour l'époque courante.
+- Tout aller-retour UTC → TT → UTC doit être exact à la nanoseconde (test obligatoire).
+
+### Astronomie
+- Implémenter Meeus sans bibliothèque externe (pas d'`astropy`, `skyfield`, `ephem`).
+- Instants d'équinoxes, solstices et phases : méthode itérative haute précision (D-018, `CONTEXT.md §6`). Les formules directes ch. 27 / 49 servent uniquement d'estimation initiale.
+- Citer en docstring le chapitre et l'équation Meeus utilisés.
+- Convertir systématiquement JDE (TT) → UTC avant affichage.
+- Chaque fonction astronomique est testée contre une valeur de référence publiée, avec tolérance explicite.
+
+### Formulaire
+- Coordonnées et décalage : validation stricte des bornes (`CONTEXT.md §5`), persistance dans le fichier d'état.
+- Ne jamais déduire un fuseau horaire des coordonnées.
+
+### Dépendances
+- Python autorisées : stdlib, `ntplib`, `pyserial`, `dearpygui`, `pyinstaller`, `pytest`, `ruff`, `mypy`.
+- Firmware : Pico SDK uniquement.
+- Toute nouvelle dépendance : licence compatible MIT, impact sur la taille mesuré, validation utilisateur, consignation dans `MEMORY.md`.
+
+### Architecture
+- `astro` et `calendar` : fonctions pures, aucune E/S.
+- `ui` ne dépend que de `timesource`, `astro`, `calendar`.
+- Accès réseau et port série uniquement dans `timesource`.
+
+## 5. Clôture de session (obligatoire)
+
+1. Tests passants (`pytest`), lint propre (`ruff check`), typage propre (`mypy`) ; firmware compilé sans avertissement.
+2. `JOURNAL.md` : nouvelle entrée datée, en tête.
+3. `CHANGELOG.md` : ajout sous `[Unreleased]` si modification visible.
+4. `MEMORY.md` : décisions prises, questions résolues ou nouvelles, risques.
+5. `CONTEXT.md` : mise à jour si périmètre ou architecture modifiés.
+6. Commit au format Conventional Commits.
+
+## 6. Interdits
+
+- Inventer une référence, une valeur astronomique ou une précision non mesurée.
+- Présenter un chiffre d'exactitude sans mesure sur matériel réel.
+- Supprimer ou réécrire l'historique de `JOURNAL.md`, `CHANGELOG.md`, `MEMORY.md`.
+- Introduire du code mort, des `TODO` sans identifiant de question ou de risque associé.
+- Contourner une contrainte C-01 à C-07 (`CONTEXT.md §3`).
+
+## 7. Définition de « terminé »
+
+Code typé et documenté, tests de référence passants, incertitude propagée jusqu'à l'affichage, taille de l'`.exe` mesurée si le build est concerné, documentation mise à jour.

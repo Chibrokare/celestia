@@ -1,0 +1,90 @@
+# MEMORY — CELESTIA
+
+Registre persistant des décisions, questions ouvertes et risques. Toute décision nouvelle ou modifiée est consignée ici avec sa date. Une décision n'est jamais supprimée : elle est marquée « Remplacée par D-xxx ».
+
+Dernière mise à jour : 2026-10-09
+
+## 1. Décisions actées
+
+| ID | Date | Décision | Origine |
+|---|---|---|---|
+| D-001 | 2026-10-09 | Langage : Python 3.11+ | Spécification |
+| D-002 | 2026-10-09 | Licence : MIT | Spécification |
+| D-003 | 2026-10-09 | Packaging : PyInstaller, fichier unique | Spécification |
+| D-004 | 2026-10-09 | Astronomie : formules de Meeus, implémentation interne, sans bibliothèque externe | Spécification |
+| D-005 | 2026-10-09 | Synchronisation : `ntplib` + horloge monotone | Spécification |
+| D-006 | 2026-10-09 | Aucun réglage manuel de l'heure ou de la date | Spécification |
+| D-007 | 2026-10-09 | Normes documentaires : SemVer 2.0.0, Keep a Changelog 1.1.0, Conventional Commits 1.0.0, PEP 8, fichiers AGENTS.md / CLAUDE.md | Choix utilisateur |
+| D-008 | 2026-10-09 | Le projet est en phase de cadrage ; la documentation précède le code | Choix utilisateur |
+| D-009 | 2026-10-09 | **Exigence prioritaire : exactitude maximale du temps sur le long terme hors ligne.** Toute décision d'architecture lui est subordonnée | Choix utilisateur |
+| D-010 | 2026-10-09 | Référence de temps hors ligne : **RTC externe à quartz compensé en température (TCXO, type DS3231) sur pile, connectée en USB**. Elle est maîtresse hors ligne et survit aux redémarrages | Choix utilisateur (résout R-01) |
+| D-011 | 2026-10-09 | Hiérarchie des sources : NTP (étalon) > RTC externe (maîtresse hors ligne) > horloge monotone (interpolation infra-seconde uniquement). L'horloge système Windows n'est jamais une source | Conséquence D-009 / D-010 |
+| D-012 | 2026-10-09 | Calibration obligatoire : dérive de la RTC mesurée contre NTP sur plusieurs synchronisations, corrigée (registre de vieillissement + correction logicielle fine) ; incertitude estimée affichée en permanence | Choix utilisateur (résout Q-008) |
+| D-013 | 2026-10-09 | Conversion TT ↔ UTC exacte : `TT = UTC + (TAI − UTC) + 32,184 s`, avec table des secondes intercalaires IERS embarquée et datée. Aucune approximation polynomiale de ΔT pour l'époque courante | Choix utilisateur |
+| D-014 | 2026-10-09 | Formulaire de coordonnées géographiques (latitude, longitude WGS 84) ; l'hémisphère des saisons est déduit de la latitude | Choix utilisateur (résout Q-004) |
+| D-015 | 2026-10-09 | GPS non retenu en v1.0 | Choix utilisateur (résout Q-005) |
+| D-016 | 2026-10-09 | Module RTC : microcontrôleur à USB-CDC natif + DS3231. Référence proposée : Raspberry Pi Pico (RP2040). Le microcontrôleur horodate le front 1 Hz. Firmware MIT dans `firmware/` | Choix utilisateur (résout Q-010) |
+| D-017 | 2026-10-09 | Écriture de la RTC (heure et registre de vieillissement) autorisée seulement si **deux conditions** sont réunies : synchro NTP validée côté logiciel **et** cavalier physique d'autorisation présent sur le module. Sans cavalier, le firmware refuse toute écriture | Choix utilisateur (résout Q-011) |
+| D-018 | 2026-10-09 | Éphémérides haute précision : instants obtenus par itération sur la longitude apparente du Soleil (Meeus ch. 25 + ch. 32 VSOP87) et sur l'élongation Lune − Soleil (ch. 47) ; formules directes ch. 27 / 49 utilisées comme estimation initiale | Choix utilisateur (résout Q-012) |
+| D-019 | 2026-10-09 | Heure affichée : UTC + décalage fixe saisi dans le formulaire, indépendant de Windows. Le décalage n'altère jamais la référence UTC et est toujours affiché (ex. « UTC+03:00 ») | Choix utilisateur (résout Q-003) |
+| D-020 | 2026-10-09 | Interface : Dear PyGui | Choix utilisateur (résout Q-001) |
+| D-021 | 2026-10-09 | Sans RTC et sans réseau : heure affichée seulement si une synchro NTP a eu lieu depuis le lancement du processus (interpolation monotone, état « NON VÉRIFIÉ » et incertitude croissante) ; sinon heure masquée avec le message « Synchronisation requise » | Choix utilisateur (résout Q-002) |
+| D-022 | 2026-10-09 | Firmware RP2040 en C (Pico SDK) | Choix utilisateur (résout Q-013) |
+| D-023 | 2026-10-09 | Calibration stockée sur le PC (fichier d'état) **et** dans l'EEPROM du module (AT24C32) quand elle est présente. En cas de divergence, la version la plus récente et horodatée en UTC prévaut. Sans EEPROM : PC seul. L'écriture en EEPROM suit la même règle que la RTC (D-017) | Choix utilisateur (résout Q-014) |
+
+## 2. Questions ouvertes
+
+| ID | Question | Options | Impact |
+|---|---|---|---|
+| Q-006 | Serveurs NTP | `pool.ntp.org` / liste multiple / configurable | Robustesse et exactitude de l'étalonnage |
+| Q-007 | Emplacement du fichier d'état | À côté de l'`.exe` (portable) / `%LOCALAPPDATA%` | Portabilité, droits d'écriture |
+| Q-009 | Fréquence de rafraîchissement de l'affichage | 10 / 30 / 60 Hz | Charge CPU, lisibilité des ms |
+
+### Questions résolues
+
+| ID | Résolution | Date |
+|---|---|---|
+| Q-001 | Dear PyGui (D-020) | 2026-10-09 |
+| Q-002 (formulation initiale) | Continuité après redémarrage assurée par la RTC externe (D-010). Reformulée pour le cas sans RTC | 2026-10-09 |
+| Q-002 (reformulée) | Heure de session si synchro dans le processus, sinon masquée (D-021) | 2026-10-09 |
+| Q-003 | UTC + décalage fixe (D-019) | 2026-10-09 |
+| Q-004 | Formulaire de coordonnées (D-014) | 2026-10-09 |
+| Q-005 | GPS non retenu en v1.0 (D-015) | 2026-10-09 |
+| Q-008 | Calibration obligatoire (D-012) | 2026-10-09 |
+| Q-010 | MCU USB-CDC + DS3231 (D-016) | 2026-10-09 |
+| Q-011 | Protection logicielle + cavalier matériel (D-017) | 2026-10-09 |
+| Q-012 | Éphémérides haute précision (D-018) | 2026-10-09 |
+| Q-013 | Firmware en C, Pico SDK (D-022) | 2026-10-09 |
+| Q-014 | Calibration PC + EEPROM du module (D-023) | 2026-10-09 |
+
+## 3. Risques
+
+| ID | Risque | Gravité | Mesure |
+|---|---|---|---|
+| R-01 | Compteur monotone remis à zéro au redémarrage | Critique → **Maîtrisé si RTC présente** | D-010 ; sans RTC : D-021 |
+| R-02 | Dérive de l'oscillateur de référence | Élevée | PC : n'intervient plus qu'à l'échelle d'une seconde (interpolation). RTC : ±2 ppm max non calibrée (0–40 °C), soit ≤ 0,173 s/jour ou ≈ 63 s/an ; réduite par calibration D-012 — résiduel à **mesurer**, non garanti |
+| R-03 | Comportement du compteur en veille / hibernation | Moyenne | Réalignement sur la RTC au réveil ; détection de saut |
+| R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne | Mesure dès le premier build ; exclusions PyInstaller |
+| R-05 | Faux positifs antivirus (`--onefile`) | Moyenne | Build reproductible, signature à étudier |
+| R-06 | Erreurs de conversion UTC / TT | Moyenne | D-013 ; tests aller-retour et contre exemples Meeus / IMCCE |
+| R-07 | Seconde intercalaire publiée après la date de la table embarquée | Faible | Date de validité de la table affichée ; signalement à l'écran au-delà |
+| R-08 | Latence et gigue USB-série sur l'horodatage du front de seconde | Moyenne | Horodatage côté MCU (D-016), filtrage statistique, compensation de la latence fixe |
+| R-09 | Pilote requis pour certains convertisseurs USB-série | Faible → **Maîtrisé** | USB-CDC natif (D-016) |
+| R-10 | Épuisement de la pile de sauvegarde RTC | Faible | Lecture du drapeau OSF ; alerte et état « non vérifié » |
+| R-11 | Variations thermiques hors 0–40 °C | Faible | Température lue sur le DS3231, journalisée et intégrée à l'incertitude |
+| R-12 | Écriture malveillante de la RTC via le port série | Moyenne → **Faible** | D-017 (cavalier) ; reste possible pour qui a un accès physique au module |
+| R-13 | Taille et temps de calcul des séries VSOP87 tronquées | Faible | Version tronquée de Meeus (annexe III) ; mesure de taille et de temps de calcul |
+| R-14 | Décalage horaire mal saisi | Faible | Bornes −12:00 / +14:00, pas de 15 min, étiquette UTC±hh:mm toujours visible |
+| R-15 | Dear PyGui requiert un GPU / pilote graphique compatible | Faible | Test sur matériel cible ancien ; message d'erreur explicite au démarrage |
+| R-16 | Calibration divergente entre PC et EEPROM (changement de module ou de PC) | Faible | Identifiant unique du module stocké avec la calibration ; règle D-023 |
+
+## 4. Faits techniques établis
+
+- `time.perf_counter_ns()` : horloge monotone haute résolution (QPC), référence indéfinie, valable uniquement au sein d'un processus.
+- `TAI − UTC = 37 s` depuis le 2017-01-01 ; `TT − UTC = 69,184 s`.
+- Résultats Meeus (ch. 27, 49) exprimés en JDE (TT).
+- `|UT1 − UTC| < 0,9 s` : négligeable devant l'exactitude des formules Meeus utilisées.
+- 1 ppm de dérive ≈ 0,0864 s par jour ≈ 31,6 s par an.
+- DS3231 : exactitude ±2 ppm de 0 à 40 °C, registre de vieillissement (pas typique ≈ 0,1 ppm), sortie 1 Hz, capteur de température, drapeau OSF.
+- Les modules DS3231 courants intègrent souvent une EEPROM AT24C32 ; sa présence n'est pas garantie et doit être détectée.
+- `float` 64 bits sur un jour julien (~2,46 × 10⁶) : résolution ≈ 40 µs ; insuffisant pour des allers-retours exacts → temps interne en `int` nanosecondes.

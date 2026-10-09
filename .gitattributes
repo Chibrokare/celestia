@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+# Sources de référence : conservées octet pour octet (contrôle SHA-256)
+docs/references/** -text
