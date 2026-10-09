@@ -56,6 +56,8 @@ def enable_ansi(platform: str = sys.platform) -> bool:
     if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
         return False
     return bool(kernel32.SetConsoleMode(handle, mode.value | _ENABLE_VIRTUAL_TERMINAL_PROCESSING))
+
+
 _NS_PER_S: Final = 1_000_000_000
 FIRST_SYNC_WAIT_S: Final = MAX_SYNC_DURATION_S + 5.0
 """--once waits at most this long for the first synchronisation."""

@@ -89,6 +89,15 @@ python -m celestia --once       # un seul affichage console
 python -m celestia --ntp-test   # test de chaque adresse des serveurs NTP
 ```
 
+## Fabrication de l'exécutable
+
+```powershell
+pip install -e .[dev]
+python tools/build_exe.py      # produit dist\CELESTIA.exe et vérifie la taille (C-02 : < 20 Mo)
+```
+
+`CELESTIA.exe` est un fichier unique sans fenêtre console ; le fichier de réglages `celestia-state.json` est créé à côté de lui. Licences (MIT, ERFA, polices OFL) incluses dans l'exécutable.
+
 Sans accès Internet au premier lancement, l'heure reste masquée (« SYNCHRONISATION REQUISE »). Seuls les coordonnées et le décalage horaire sont réglables ; jamais l'heure ni la date.
 
 ## Utilisation (cible)
@@ -138,7 +147,7 @@ celestia/
 │   └── app/             # display (modèle), console (prototype), gui_view (modèle de l'interface), gui (Dear PyGui), fonts/ (OFL)
 ├── firmware/            # RP2040, C, Pico SDK (sources prévues)
 ├── tests/
-├── tools/               # générateurs des séries VSOP87 et ELP2000-82B
+├── tools/               # générateurs VSOP87 / ELP2000-82B, fabrication de l'exécutable (build_exe.py)
 ├── docs/references/     # sources de référence (IERS, IMCCE, ERFA, JPL Horizons, USNO)
 ├── THIRD_PARTY_NOTICES.md
 ├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md

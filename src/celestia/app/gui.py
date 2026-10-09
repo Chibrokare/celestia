@@ -12,6 +12,7 @@ Every displayed string comes from :mod:`celestia.app.gui_view`. The only
 settings offered are the coordinates and the display offset (D-006).
 """
 
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -558,6 +559,16 @@ class CelestiaGui:
             dpg.draw_line((x1, y1), (x2, y2), parent="moon", color=_rgba(TEXT), thickness=1.2)
 
 
+def _report_failure(message: str) -> None:  # pragma: no cover - needs a display
+    """Show ``message`` in a Windows message box (no console in the .exe), else print it."""
+    if sys.platform == "win32":
+        import ctypes  # noqa: PLC0415 - Windows only
+
+        ctypes.windll.user32.MessageBoxW(None, message, "CELESTIA", 0x10)
+        return
+    print(f"CELESTIA : {message}. Utiliser « python -m celestia --console ».")
+
+
 def main() -> int:  # pragma: no cover - needs a display; logic tested through CelestiaGui
     """Open the window and run the render loop; return the exit status."""
     loaded = load(state_path())
@@ -586,8 +597,7 @@ def main() -> int:  # pragma: no cover - needs a display; logic tested through C
         dpg.setup_dearpygui()
         dpg.show_viewport()
     except Exception as error:
-        print(f"CELESTIA : interface graphique indisponible ({error}).")
-        print("Utiliser « python -m celestia --console ».")
+        _report_failure(f"Interface graphique indisponible : {error}")
         dpg.destroy_context()
         return 1
     sync.start()

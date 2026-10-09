@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Interface validée ; fabrication de l'exécutable (D-051)
+- Essai par l'utilisateur : interface Dear PyGui (v20) « ok ».
+- Réalisé : `tools/build_exe.py` (ligne de commande PyInstaller : fichier unique, sans console, polices et licences embarquées, exclusions) et `tools/celestia_exe.py` ; échec de l'interface signalé par boîte de message sous Windows (l'exécutable n'a pas de console).
+- Mesure ici (Linux, à titre indicatif seulement) : 15,31 Mo ; exécutable lancé sans erreur sous affichage virtuel. Taille Windows non mesurée : à relever sur la machine cible (R-04, C-02), ainsi que le démarrage (C-09) et la mémoire (C-08).
+- Vérification : tests passants, couverture 100 %, ruff et `mypy --strict` propres.
+- Prochaine étape : build sous Windows, relevé taille / démarrage / mémoire.
+
 ## 2026-10-10 — Console Windows : effacement d'écran
 - Essai par l'utilisateur : `python -m celestia` (v18, avant installation de la v19) affiche `←[2J←[H` à chaque rafraîchissement : cmd.exe n'interprète pas les séquences ANSI sans activation. Synchronisation : 3 sources, ±174 ms.
 - Correction : `console.enable_ansi` active le traitement des séquences sur la console Windows ; à défaut, simple saut de lignes.

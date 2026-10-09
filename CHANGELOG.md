@@ -8,6 +8,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- `tools/build_exe.py` : fabrication de `CELESTIA.exe` (PyInstaller, fichier unique) avec contrôle de la taille (C-02).
 - Interface Dear PyGui (`python -m celestia`) conforme à la maquette validée : heure, état et incertitude, date et progression de l'année, panneaux Soleil et Lune, formulaire « Réglages » (coordonnées décimales ou DMS, décalage), écran de démarrage, détail des serveurs NTP ; polices IBM Plex Sans et JetBrains Mono (OFL 1.1).
 - Documentation de cadrage : `README.md`, `CONTEXT.md`, `MEMORY.md`, `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `JOURNAL.md`, `CHANGELOG.md`.
 - Spécification du module RTC externe : RP2040 en USB-CDC + DS3231, horodatage matériel du front 1 Hz, firmware C (Pico SDK).
