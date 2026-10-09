@@ -27,6 +27,10 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.nutation` : nutation IAU 1980 complète et correction d'équinoxe IAU 2000.
 - `astro.sun` : position géométrique et apparente du Soleil ; écart mesuré contre JPL Horizons ≤ 0,034" en longitude (1975-2026).
 - `THIRD_PARTY_NOTICES.md` : avis de licence des données incorporées (ERFA, BSD-3-Clause).
+- `astro.moon` : position apparente de la Lune, théorie ELP2000-82B complète ; écart mesuré contre JPL Horizons ≤ 0,35" (1975-2026), ≤ 1,45" (2100).
+- `astro.lunar_phases` : instants des phases principales (≤ 0,72 s jusqu'en 2026, ≤ 3,4 s en 2100), fraction illuminée, âge, nom de la phase.
+- `astro.angle_events` : solveur d'instants commun (méthode de la sécante).
+- `tools/gen_elp82b.py` et sources ELP2000-82B de l'IMCCE dans `docs/references/elp82b/`.
 - `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed
@@ -34,6 +38,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - Conversion TT ↔ UTC : table des secondes intercalaires IERS embarquée, sans approximation de ΔT.
 - Heure affichée : UTC + décalage fixe, sans recours au fuseau Windows.
 - Interface : Dear PyGui retenu.
+- `astro.seasons` utilise le solveur commun `astro.angle_events` (sécante au lieu de Newton).
 
 ### Removed
 - GPS retiré du périmètre v1.0.

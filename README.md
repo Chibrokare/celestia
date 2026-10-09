@@ -4,7 +4,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 
 | Élément | Valeur |
 |---|---|
-| Statut | Développement initial — échelles de temps, jour julien, Soleil et saisons implémentés et testés |
+| Statut | Développement initial — calculs astronomiques implémentés et testés (temps, Soleil, saisons, Lune, phases) ; source de temps, interface et `.exe` à faire |
 | Version | 0.0.0 (non publiée) |
 | Licence | MIT |
 | Plateforme | Windows 10 / 11 — 64 bits |
@@ -27,7 +27,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 - Jours restants avant cet événement
 
 **Cycles lunaires**
-- Phase actuelle et fraction illuminée (%)
+- Phase actuelle et fraction illuminée (%) ; phases exactes à ≤ 0,7 s (écart mesuré contre JPL Horizons jusqu'en 2026)
 - Âge de la Lune (jours)
 - Prochaine Nouvelle Lune
 - Prochaine Pleine Lune
@@ -75,7 +75,7 @@ Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
 | Synchronisation | `ntplib` |
 | Liaison RTC | `pyserial` |
 | Firmware | C11, Pico SDK, CMake |
-| Astronomie | Meeus + VSOP87D complète + nutation IAU 1980 avec correction IAU 2000, implémentation interne |
+| Astronomie | Meeus + VSOP87D complète (Soleil) + ELP2000-82B complète (Lune) + nutation IAU 1980 + précession IAU 2000/2006, implémentation interne |
 
 ## Utilisation (cible)
 
@@ -119,13 +119,13 @@ celestia/
 ├── src/celestia/
 │   ├── __main__.py      # point d'entrée (prévu)
 │   ├── timesource/      # ntp, rtc, clock (fusion, incertitude), state (prévus)
-│   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun, seasons ; moon, phases (prévus)
+│   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun, angle_events, seasons, elp82b_data, moon, lunar_phases
 │   ├── calendar/        # gregorian (dates, jour de semaine, jour de l'année) ; progression (prévue)
 │   └── ui/              # affichage, formulaire Dear PyGui (prévus)
 ├── firmware/            # RP2040, C, Pico SDK (sources prévues)
 ├── tests/
-├── tools/               # générateur des séries VSOP87
-├── docs/references/     # sources de référence (IERS, IMCCE, ERFA, JPL Horizons)
+├── tools/               # générateurs des séries VSOP87 et ELP2000-82B
+├── docs/references/     # sources de référence (IERS, IMCCE, ERFA, JPL Horizons, USNO)
 ├── THIRD_PARTY_NOTICES.md
 ├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md
 ├── CONVENTIONS.md  JOURNAL.md  CHANGELOG.md

@@ -37,14 +37,23 @@ Dernière mise à jour : 2026-10-09
 | D-027 | 2026-10-09 | Précise D-018 : VSOP87D de la Terre **complète** (2 425 termes, IMCCE) au lieu d'une version tronquée ; nutation IAU 1980 complète (106 termes, ERFA, BSD-3-Clause) au lieu des 63 termes de Meeus | Implémentation (D-009 : exactitude maximale ; coût mesuré 0,41 ms par position) |
 | D-028 | 2026-10-09 | Longitudes rapportées à l'équinoxe de la date corrigées par la précession IAU 2000 (−0,29965"/siècle) et le biais de repère (−0,041775"). Écart du Soleil contre JPL Horizons : 0,11" → 0,034" | Choix utilisateur |
 | D-029 | 2026-10-09 | Précise D-018 : estimation initiale des équinoxes et solstices par le mouvement moyen du Soleil depuis la longitude courante, au lieu des tables Meeus 27.A-C (non disponibles sous forme vérifiable dans le dépôt). Le résultat ne dépend que de `sun_apparent` ; racine acceptée à moins de 60 jours de l'estimation | Implémentation |
+| D-030 | 2026-10-09 | Lune : théorie ELP2000-82B **complète** (37 872 termes, IMCCE) au lieu de la version tronquée de Meeus ch. 47 (≈ 10"). Portage de la routine officielle ELP82B_1, vérifié contre elle (écart 7 × 10⁻⁷ km) | Implémentation (D-009) |
+| D-031 | 2026-10-09 | Lune apparente : ELP (origine inertielle J2000 sur l'écliptique de la date) + précession générale en longitude IAU 2006 (ERFA `eraP06e`) + temps de lumière géocentrique + nutation IAU 1980. La correction D-028 ne s'applique pas à la Lune (déjà incluse dans p_A IAU 2006) | Implémentation, mesurée contre JPL Horizons |
+| D-032 | 2026-10-09 | Précise D-018 : phases principales obtenues par itération sur l'élongation apparente Lune − Soleil, et non par les séries de phases moyennes de Meeus ch. 49 ; mois synodique moyen (Meeus éq. 49.1) utilisé uniquement pour l'estimation initiale | Implémentation |
+| D-033 | 2026-10-09 | Nom de phase affiché : phase principale (Nouvelle, Premier Quartier, Pleine, Dernier Quartier) dans les ±12 h de son instant ; sinon croissant / gibbeuse, croissante / décroissante | Implémentation — à confirmer par l'utilisateur |
+| D-034 | 2026-10-09 | Solveur commun `astro.angle_events` (méthode de la sécante, tolérance 0,1 s) pour saisons et phases ; remplace la méthode de Newton à dérivée numérique (2 fois moins d'évaluations) | Implémentation |
+| D-035 | 2026-10-09 | Validation 2026 → 2100 (exigée par le cahier des charges) contre JPL Horizons avec tolérances élargies au-delà d'octobre 2026 (orientation de la Terre prédite) ; mesure stricte maintenue sur 1975-2026 | Choix utilisateur |
+| D-036 | 2026-10-09 | Dossier de travail Windows de l'utilisateur : dépôt Git dans `02-TRAVAIL/20261009-Celestia.Code` (noms internes exemptés de la convention de nommage du dossier) + archive `YYYYMMDD-Celestia.Depot-vXX-STATUT.zip` à chaque jalon ; règles du dossier (`AGENTS.md` racine) appliquées : arrivée par `00-ENTREE`, journalisation `LOG.md` et `06-DOCUMENTS/LOG-PROJET.md` | Choix utilisateur |
+| D-037 | 2026-10-09 | Cahier des charges v1.0 (`00-ENTREE/Cahier des charges - Horloge autonome.docx`) intégré : contraintes C-08 à C-11, exigences d'interface (CONTEXT §2), validation 2026 → 2100 | Source utilisateur |
 
 ## 2. Questions ouvertes
 
 | ID | Question | Options | Impact |
 |---|---|---|---|
 | Q-006 | Serveurs NTP | `pool.ntp.org` / liste multiple / configurable | Robustesse et exactitude de l'étalonnage |
-| Q-007 | Emplacement du fichier d'état | À côté de l'`.exe` (portable) / `%LOCALAPPDATA%` | Portabilité, droits d'écriture |
+| Q-007 | Emplacement et protection du fichier d'état | À côté de l'`.exe` (portable) / `%LOCALAPPDATA%` ; signé ou chiffré (cahier des charges : « JSON local chiffré ou signé ») | Portabilité, droits d'écriture, intégrité de la calibration |
 | Q-009 | Fréquence de rafraîchissement de l'affichage | 10 / 30 / 60 Hz | Charge CPU, lisibilité des ms |
+| Q-015 | Nom du logiciel | CELESTIA / AstroChron (fichier `00-ENTREE/Celestia ou AstroChron.txt`) | Nom de l'`.exe`, interface |
 
 ### Questions résolues
 
@@ -84,6 +93,8 @@ Dernière mise à jour : 2026-10-09
 | R-15 | Dear PyGui requiert un GPU / pilote graphique compatible | Faible | Test sur matériel cible ancien ; message d'erreur explicite au démarrage |
 | R-16 | Calibration divergente entre PC et EEPROM (changement de module ou de PC) | Faible | Identifiant unique du module stocké avec la calibration ; règle D-023 |
 | R-17 | Avis de licence ERFA (BSD-3-Clause) absent d'une distribution binaire | Faible | `THIRD_PARTY_NOTICES.md` et `docs/references/erfa/ERFA_LICENSE` à joindre au `.exe` |
+| R-18 | Dérive de ELP2000-82B (ajustée sur DE200) par rapport aux éphémérides modernes | Faible | Mesurée : ≤ 0,35" en 2026, ≤ 1,45" en 2100 (≤ 3,4 s sur une phase). Remplacement par ELP/MPP02 possible si nécessaire |
+| R-19 | Démarrage < 2 s et RAM < 80 Mo (cahier des charges) | Moyenne | Partie astronomique mesurée : 0,48 s et 20 Mo (Linux, Python 3.11) ; à mesurer sur Windows avec l'interface et l'`.exe` |
 
 ## 4. Faits techniques établis
 
@@ -93,6 +104,10 @@ Dernière mise à jour : 2026-10-09
 - J2000.0 (2000-01-01T12:00:00 TT) = 2000-01-01T11:58:55,816 UTC.
 - Sensibilité : 1" de longitude solaire ≈ 24 s sur l'instant d'un équinoxe ou d'un solstice.
 - Écart mesuré du Soleil apparent contre JPL Horizons (DE441, 1975-2026) : ≤ 0,034" en longitude, ≤ 0,020" en latitude, ≤ 6,3 × 10⁻⁸ ua (D-028).
+- Lune apparente contre JPL Horizons (120 dates 1975-2100) : longitude ≤ 0,35" (1975-2026), ≤ 1,45" (2100) ; latitude ≤ 0,12" ; distance géométrique ≤ 0,044 km (≤ 0,19 km en 2100).
+- Phases contre JPL Horizons (616 instants 1976-2100) : ≤ 0,72 s (1976-2026), ≤ 3,43 s (2026-2100). Fraction illuminée : ≤ 0,003 point de %.
+- La « delta » des tables observateur de Horizons (quantité 20) s'écarte de jusqu'à 40 km de la distance géométrique ; la distance de la Lune se compare à la table de vecteurs.
+- Sensibilité : 1" d'élongation ≈ 2 s sur l'instant d'une phase.
 - Instants des équinoxes et solstices contre JPL Horizons (203 événements, 1976-2026) : erreur ≤ 0,80 s. L'API USNO « Earth's Seasons » (à la minute) s'écarte jusqu'à 41 s : contrôle de cohérence seulement.
 - Résultats Meeus (ch. 27, 49) exprimés en JDE (TT).
 - `|UT1 − UTC| < 0,9 s` : négligeable devant l'exactitude des formules Meeus utilisées.

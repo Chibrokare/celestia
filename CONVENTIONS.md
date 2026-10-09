@@ -83,6 +83,7 @@ Regroupées dans `astro/constants.py`, chacune avec sa source et sa date de vali
 - Lecture du temps et port série injectés (`mono_now_ns`, faux périphérique RTC) pour des tests déterministes.
 - Tests obligatoires : aller-retour UTC ↔ TT exact, traversée de seconde intercalaire, bornes du formulaire, libellés de saisons par hémisphère, propagation de l'incertitude, refus d'écriture sans cavalier, arbitrage de calibration PC / EEPROM, affichage masqué sans source.
 - Firmware : tests du protocole par banc (module réel) consignés dans `JOURNAL.md`.
+- Modules de données générés (`astro/vsop87_earth.py`, `astro/elp82b_data.py`) : produits par `tools/gen_*.py`, jamais édités à la main ; `elp82b_data.py` est exempté de la longueur de ligne et du formatage ruff (un terme par ligne).
 - Sources de référence externes (ex. fichier IERS) versionnées dans `docs/references/`, octet pour octet ; leur empreinte SHA-256 est vérifiée par les tests. Toute mise à jour de table embarquée passe par le remplacement de ce fichier et du test d'empreinte.
 - Intégration continue : `.github/workflows/tests.yml` (Windows, Python 3.11 et 3.13) exécute ruff, mypy et pytest.
 

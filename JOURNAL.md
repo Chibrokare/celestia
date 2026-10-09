@@ -16,6 +16,24 @@ Modèle :
 
 ---
 
+## 2026-10-09 — `astro.moon`, phases, dossier de travail Windows
+- Objectif : position de la Lune (Meeus ch. 47), phases et fraction illuminée (ch. 48, 49) ; mise en place du dépôt dans le dossier de travail de l'utilisateur.
+- Dossier utilisateur : accès accordé à `dossier de travail de l'utilisateur`. Règles du dossier lues (`AGENTS.md` racine). Archive v08 déposée via `00-ENTREE` puis classée dans `02-TRAVAIL` ; dépôt Git dépaqueté dans `02-TRAVAIL/20261009-Celestia.Code` (D-036). Cahier des charges et fichiers `HAI_project` de `00-ENTREE` lus et intégrés (D-037).
+- Réalisé : `astro.moon` (ELP2000-82B complète, 37 872 termes, générée par `tools/gen_elp82b.py`) ; `astro.lunar_phases` ; `astro.angle_events` (solveur sécante commun, `astro.seasons` adapté) ; références ELP (IMCCE, identiques à CDS VI/79), ERFA `eraP06e`, JPL Horizons (Lune apparente, vecteurs, phases), USNO (phases 2000-2030).
+- Vérification du portage : routine officielle ELP82B_1 compilée (gfortran 13.3, `-std=legacy -fno-automatic`) ; écart 7 × 10⁻⁷ km sur 10 dates.
+- Mesures (2026-10-09, contre JPL Horizons DE441) :
+  - première chaîne (ELP + nutation) : écart croissant de ~5 029"/siècle (origine inertielle J2000 non convertie) → précession générale IAU 2006 ajoutée ;
+  - Lune apparente : longitude ≤ 0,35" (1975-2026), ≤ 1,45" (2100) ; latitude ≤ 0,12" ; distance ≤ 0,044 km (≤ 0,19 km en 2100) ;
+  - phases (616 instants 1976-2100) : ≤ 0,72 s (1976-2026), ≤ 3,43 s (2026-2100) ;
+  - fraction illuminée : ≤ 0,003 point de % ; USNO : cohérent à la minute ;
+  - coût : 6,5 ms par position de la Lune ; ensemble des calculs affichés 0,31 s ; import + calculs 0,48 s ; mémoire 20 Mo (Linux, Python 3.11).
+- Vérification : 1 778 tests passants, couverture 100 % ; ruff et `mypy --strict` propres ; Python 3.11.15 et 3.13.16 ; suite complète ≈ 45 s.
+- Décisions : D-030 à D-037.
+- Questions : nouvelle Q-015 (nom du logiciel) ; Q-007 précisée (fichier d'état signé ou chiffré).
+- Risques : nouveaux R-18 (dérive ELP2000-82B), R-19 (démarrage et mémoire à mesurer sur Windows).
+- Build : sans objet.
+- Prochaine étape : `calendar` (progression de l'année), puis `timesource` (NTP, horloge monotone, état) pour pouvoir assembler une première interface.
+
 ## 2026-10-09 — `astro.seasons`
 - Objectif : calculer les instants des équinoxes et solstices par itération sur la longitude apparente du Soleil, et les comparer à des instants publiés.
 - Réalisé : `astro.seasons` — itération de Newton (dérivée numérique, pas ±1 h) jusqu'à une correction < 0,1 s, rejet des racines éloignées de plus de 60 jours de l'estimation ; événement précédent et suivant ; saison courante ; hémisphère déduit de la latitude (0 = Nord) ; libellés selon `CONTEXT.md §5.1`. Références versionnées : réponses JPL Horizons aux 203 instants calculés de 1976 à 2026, API USNO « Earth's Seasons » 2000-2030.

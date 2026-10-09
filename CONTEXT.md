@@ -16,6 +16,7 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 - Module RTC externe USB (TCXO) et son firmware (D-010, D-016, D-022).
 - Indicateur d'état de la source et d'incertitude estimée.
 - Formulaire : coordonnées géographiques (D-014) et décalage horaire fixe (D-019).
+- Interface (cahier des charges §2.5, D-037) : fenêtre unique, premier plan optionnel, plein écran possible, contraste élevé, thème sombre par défaut, réduction dans la barre des tâches. Maquette textuelle : cahier des charges §4.
 
 ### Exclu
 - Réglage manuel de l'heure ou de la date (interdit par conception).
@@ -36,6 +37,10 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 | C-05 | Windows 10 / 11, 64 bits |
 | C-06 | Aucune saisie manuelle de temps. Les coordonnées et le décalage d'affichage ne modifient pas la référence UTC |
 | C-07 | Le module RTC fonctionne sans pilote tiers sous Windows 10 / 11 (USB-CDC natif) |
+| C-08 | Mémoire < 80 Mo en fonctionnement (cahier des charges §5) |
+| C-09 | Démarrage < 2 s (cahier des charges §5) |
+| C-10 | Aucune écriture dans le registre Windows, aucun service installé ; Windows 10 1809 et supérieur (cahier des charges §5) |
+| C-11 | Tests de validation des calculs 2026 → 2100, années bissextiles comprises (cahier des charges §7, D-035) |
 
 ## 4. Modèle temporel
 
@@ -145,9 +150,9 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 | Coordonnées du Soleil | 25 |
 | Équinoxes et solstices (estimation initiale) | 27 |
 | Terre, VSOP87D complète (D-027) | 32 |
-| Position de la Lune | 47 |
+| Position de la Lune : ELP2000-82B complète (D-030) | 47 |
 | Fraction illuminée | 48 |
-| Phases de la Lune (estimation initiale) | 49 |
+| Phases de la Lune (mois synodique moyen pour l'estimation initiale, D-032) | 49 |
 
 ### Position du Soleil (implémentée, D-027, D-028)
 Chaîne de `astro.sun`, pour un instant TT :
@@ -161,21 +166,29 @@ Chaîne de `astro.sun`, pour un instant TT :
 Exactitude mesurée contre JPL Horizons (DE441) sur 1975-2026 : ≤ 0,034" en longitude (≈ 0,8 s sur l'instant d'un équinoxe), ≤ 0,020" en latitude. Sans l'étape 4 : ≤ 0,11", avec une dérive d'environ 0,3"/siècle.
 
 ### Équinoxes, solstices et saisons (implémentés, D-018, D-029)
-- `astro.seasons` : itération de Newton sur la longitude apparente du Soleil, dérivée numérique (pas ±1 h), arrêt quand la correction est < 0,1 s ; estimation initiale par le mouvement moyen (D-029) ; racine rejetée si elle est à plus de 60 jours de l'estimation.
+- `astro.seasons` : itération sur la longitude apparente du Soleil par le solveur commun `astro.angle_events` (méthode de la sécante, D-034), arrêt quand la correction est < 0,1 s ; estimation initiale par le mouvement moyen (D-029) ; racine rejetée si elle est à plus de 60 jours de l'estimation.
 - Saison courante : quadrant de la longitude apparente + hémisphère (§5.1).
 - Exactitude mesurée contre JPL Horizons (203 événements, 1976-2026) : ≤ 0,80 s.
 
-### Méthode haute précision (D-018)
-- Équinoxes et solstices : estimation par ch. 27, puis itération (Newton ou sécante) jusqu'à ce que la longitude apparente du Soleil (ch. 25 avec VSOP87, ch. 32) vaille 0°, 90°, 180° ou 270°.
-- Phases de la Lune : estimation par ch. 49, puis itération sur l'élongation en longitude Lune − Soleil (ch. 47 et 25) jusqu'à 0°, 90°, 180°, 270°.
-- Critère d'arrêt : correction inférieure à une constante nommée (ex. 0,1 s), nombre d'itérations borné.
-- Exactitude obtenue à **mesurer** contre IMCCE / USNO ; objectif : quelques secondes.
-- Âge de la Lune : temps écoulé depuis la dernière Nouvelle Lune.
-- Saison : encadrement entre deux événements + hémisphère (§5.1).
+### Position de la Lune (implémentée, D-030, D-031)
+Chaîne de `astro.moon`, pour un instant TT :
+1. ELP2000-82B complète (37 872 termes), portage de la routine IMCCE ELP82B_1 : longitude sur l'écliptique moyen de la date comptée depuis l'origine inertielle J2000, latitude, distance.
+2. Précession générale en longitude IAU 2006 (ERFA `eraP06e`) : passage à l'équinoxe moyen de la date.
+3. Temps de lumière géocentrique : position prise à t − R/c.
+4. Nutation en longitude IAU 1980 (ch. 22), à t.
+
+Exactitude mesurée contre JPL Horizons (DE441) : longitude ≤ 0,35" (1975-2026), ≤ 1,45" (2100) ; latitude ≤ 0,12" ; distance ≤ 0,044 km (≤ 0,19 km en 2100). Portage contrôlé contre la routine officielle compilée : 7 × 10⁻⁷ km. Coût : 6,5 ms par position.
+
+### Phases, fraction illuminée, âge (implémentés, D-032, D-033)
+- `astro.lunar_phases` : instants des phases principales par itération (`angle_events`) sur l'élongation apparente Lune − Soleil = 0°, 90°, 180°, 270°.
+- Fraction illuminée : Meeus éq. 48.1 à 48.3 avec les positions apparentes.
+- Âge : temps écoulé depuis la Nouvelle Lune précédente.
+- Nom de phase : phase principale dans les ±12 h de son instant, sinon croissant / gibbeuse, croissante / décroissante (D-033).
+- Exactitude mesurée contre JPL Horizons : phases ≤ 0,72 s (1976-2026), ≤ 3,43 s (2026-2100) ; fraction illuminée ≤ 0,003 point de %. Calcul complet de l'affichage (Nouvelle et Pleine Lune suivantes, âge, nom, saison) : 0,31 s.
 
 ## 7. Architecture cible (proposition, non actée)
 
-Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.seasons`.
+Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`.
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|
@@ -188,9 +201,11 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `as
 | `astro.vsop87_earth` | Séries VSOP87D de la Terre (généré) | — |
 | `astro.nutation` | Nutation IAU 1980, correction d'équinoxe IAU 2000 | stdlib (`math`) |
 | `astro.sun` | Position géométrique et apparente du Soleil | stdlib (`math`) |
-| `astro.moon` | Position apparente de la Lune | stdlib (`math`) |
+| `astro.angle_events` | Solveur d'instants (sécante) commun | stdlib |
 | `astro.seasons` | Équinoxes, solstices, saison courante, hémisphère | stdlib (`math`) |
-| `astro` (autres) | Phases de la Lune (itérations haute précision) | stdlib |
+| `astro.elp82b_data` | Séries ELP2000-82B (généré) | — |
+| `astro.moon` | Position apparente de la Lune | stdlib (`math`) |
+| `astro.lunar_phases` | Phases, fraction illuminée, âge, nom de phase | stdlib (`math`) |
 | `calendar.gregorian` | Date ↔ numéro de jour, bissextile, longueur des mois | stdlib |
 | `calendar` (autres) | Jour de l'année, progression | stdlib |
 | `ui` | Affichage, formulaire, indicateurs | Dear PyGui (D-020) |
@@ -216,6 +231,8 @@ Règles :
 | RP2040 | Microcontrôleur du Raspberry Pi Pico |
 | Pico SDK | Kit de développement C/C++ officiel du RP2040 |
 | Cavalier | Pont physique sur le module autorisant l'écriture de la RTC et de l'EEPROM |
+| ELP2000-82B | Théorie semi-analytique du mouvement de la Lune (Chapront-Touzé et Chapront), constantes ajustées sur DE200/LE200 |
+| Élongation | Différence des longitudes apparentes Lune − Soleil ; 0°, 90°, 180°, 270° aux phases principales |
 | VSOP87 | Théorie analytique des mouvements planétaires (Bretagnon et Francou) |
 | QPC | QueryPerformanceCounter, compteur utilisé par `perf_counter` |
 | ppm | Partie par million ; 1 ppm ≈ 0,0864 s/jour |
@@ -233,8 +250,11 @@ Règles :
 - H. Hinnant, *chrono-Compatible Low-Level Date Algorithms* — conversions date ↔ numéro de jour.
 - IMCCE, fichiers `VSOP87D.ear` et `vsop87.chk` (identiques à CDS VI/81).
 - ERFA (dérivé de IAU SOFA), `eraNut80`, `eraPr00`, `eraBi00` — BSD-3-Clause.
-- JPL Horizons (DE441) — référence de mesure de la position du Soleil et des instants des saisons.
-- USNO, API « Earth's Seasons » — contrôle de cohérence des instants à la minute.
+- M. Chapront-Touzé, J. Chapront, ELP 2000-82B (A&A 124, 50, 1983 ; A&A 190, 342, 1988), IMCCE / CDS VI/79 ; routine ELP82B_1.
+- ERFA `eraP06e` (précession IAU 2006).
+- JPL Horizons (DE441) — référence de mesure du Soleil, de la Lune, des saisons et des phases.
+- Cahier des charges v1.0, octobre 2026 (`00-ENTREE/Cahier des charges - Horloge autonome.docx` du dossier de travail).
+- USNO, API « Earth's Seasons » et « Moon phases » — contrôle de cohérence des instants à la minute.
 - CGPM 2022, résolution 4 — avenir de UTC.
 - Analog Devices (Maxim), fiche technique DS3231.
 - Raspberry Pi Ltd, fiche technique RP2040 et documentation Pico SDK.
