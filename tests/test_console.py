@@ -162,24 +162,36 @@ def test_once_reports_unfinished_sync(isolated: Path, monkeypatch: pytest.Monkey
 
 
 def test_ntp_test_mode() -> None:
-    sample = NtpSample("ok", 0, 0, 124_000_000, 39_000_000, 3, 0, 104_500_000)
+    sample = NtpSample("ok", 0, 0, 124_000_000, 39_000_000, 3, 0, 104_500_000, 9_000_000)
 
     def fake_probe(server: str) -> list[ProbeResult]:
         if server == "bad":
-            return [ProbeResult("bad", "192.0.2.9", None, "bad: timed out")]
-        return [ProbeResult("ok", "162.159.200.1", sample, None)]
+            return [ProbeResult("bad", "192.0.2.9", None, "bad: timed out", 0, 3)]
+        if server == "dns":
+            return [ProbeResult("dns", "", None, "dns: getaddrinfo failed", 0, 0)]
+        return [ProbeResult("ok", "162.159.200.1", sample, None, 3, 3)]
 
     output = io.StringIO()
-    assert console.ntp_test(output, ("ok", "bad"), fake_probe) == 0
+    assert console.ntp_test(output, ("ok", "bad", "dns"), fake_probe) == 0
     text = output.getvalue()
-    assert "✓ ok [162.159.200.1] — aller-retour 39 ms, borne ±124 ms" in text
+    assert "✓ ok [162.159.200.1] — 3/3 réponses — aller-retour 39 ms, borne ±124 ms" in text
     assert "(trajet ±20 ms + serveur ±104 ms), strate 3" in text
-    assert "✗ bad [192.0.2.9] — pas de réponse" in text
+    assert "[délai racine 9 ms, dispersion racine 100 ms]" in text
+    assert "✗ bad [192.0.2.9] — 0/3 réponses — pas de réponse" in text
+    assert "✗ dns — nom introuvable (DNS)" in text
 
 
 def test_main_ntp_test(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(console, "ntp_test", lambda output: 0)
+    calls: list[tuple[str, ...]] = []
+
+    def fake(output: object, servers: tuple[str, ...] = ("défaut",)) -> int:
+        calls.append(tuple(servers))
+        return 0
+
+    monkeypatch.setattr(console, "ntp_test", fake)
     assert console.main(["--ntp-test"], io.StringIO()) == 0
+    assert console.main(["--ntp-test", "a.example", "b.example"], io.StringIO()) == 0
+    assert calls == [("défaut",), ("a.example", "b.example")]
 
 
 def test_server_lines_with_breakdown() -> None:

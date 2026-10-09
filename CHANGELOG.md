@@ -39,6 +39,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `app.display` et prototype console `python -m celestia`.
 - Diagnostic NTP par serveur dans la console (aller-retour, borne, écart, raison d'échec).
 - `python -m celestia --ntp-test` : test de chaque adresse de chaque serveur NTP ; borne d'erreur décomposée (trajet / serveur), strate, adresse IP.
+- `--ntp-test SERVEUR…` : test d'une liste de serveurs ou d'adresses quelconque, 3 requêtes par adresse, délai et dispersion racine séparés.
 - `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed

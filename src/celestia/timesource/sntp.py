@@ -65,6 +65,7 @@ class NtpSample(NamedTuple):
         stratum: Server stratum (1 to 15).
         leap_indicator: NTP leap indicator (0 to 2).
         root_ns: Server's own contribution to the bound: root_delay / 2 + root_dispersion.
+        root_delay_ns: Root delay announced by the server (diagnosis).
     """
 
     server: str
@@ -75,6 +76,7 @@ class NtpSample(NamedTuple):
     stratum: int
     leap_indicator: int
     root_ns: int = 0
+    root_delay_ns: int = 0
 
     @property
     def offset_ns(self) -> int:
@@ -132,9 +134,12 @@ def parse_reply(server: str, reply: bytes, nonce: bytes, t1_ns: int, t4_ns: int)
     t3 = ntp_timestamp_to_posix_ns(transmit)
     delay = max(0, (t4_ns - t1_ns) - (t3 - t2))
     utc = utc_from_posix_ns(t3 + delay // 2)
-    root = _short_to_ns(root_delay) // 2 + _short_to_ns(root_dispersion)
+    root_delay_ns = _short_to_ns(root_delay)
+    root = root_delay_ns // 2 + _short_to_ns(root_dispersion)
     error = delay // 2 + root
-    return NtpSample(server, t4_ns, utc_to_tai_ns(utc), error, delay, stratum, leap, root)
+    return NtpSample(
+        server, t4_ns, utc_to_tai_ns(utc), error, delay, stratum, leap, root, root_delay_ns
+    )
 
 
 def _addresses(server: str) -> list[tuple[int, int, int, tuple[object, ...]]]:
@@ -203,38 +208,56 @@ def answering_address(server: str) -> str | None:
 
 
 class ProbeResult(NamedTuple):
-    """Result of probing one resolved address of a server (diagnosis only)."""
+    """Result of probing one resolved address of a server (diagnosis only).
+
+    Attributes:
+        server: Host name (or literal IP address) probed.
+        address: Resolved IP address ("" if resolution failed).
+        sample: Best valid sample (None if no valid reply).
+        error: Last failure (None if every attempt succeeded).
+        replies: Number of valid replies.
+        attempts: Number of requests sent.
+    """
 
     server: str
     address: str
     sample: NtpSample | None
     error: str | None
+    replies: int = 0
+    attempts: int = 1
 
 
 PROBE_TIMEOUT_S: Final = 3.0
+PROBE_ATTEMPTS: Final = 3
+"""Requests per address: separates packet loss (some replies) from blocking (none)."""
 
 
 def probe(
     server: str,
     timeout_s: float = PROBE_TIMEOUT_S,
     exchange: Callable[[_Address, bytes, float], tuple[bytes, int, int]] = _exchange_address,
+    attempts: int = PROBE_ATTEMPTS,
 ) -> list[ProbeResult]:
-    """Query every resolved address of ``server`` once (diagnosis, not synchronisation)."""
+    """Query every resolved address of ``server`` ``attempts`` times (diagnosis only)."""
     try:
         candidates = _addresses(server)
     except OSError as error:
-        return [ProbeResult(server, "", None, f"{server}: {error}")]
+        return [ProbeResult(server, "", None, f"{server}: {error}", 0, 0)]
     results = []
     for candidate in candidates:
-        address = str(candidate[3][0])
-        nonce = os.urandom(8)
-        try:
-            reply, t1, t4 = exchange(candidate, build_request(nonce), timeout_s)
-            results.append(
-                ProbeResult(server, address, parse_reply(server, reply, nonce, t1, t4), None)
-            )
-        except (OSError, SntpError) as error:
-            results.append(ProbeResult(server, address, None, f"{server}: {error}"))
+        samples: list[NtpSample] = []
+        last_error: str | None = None
+        for _ in range(attempts):
+            nonce = os.urandom(8)
+            try:
+                reply, t1, t4 = exchange(candidate, build_request(nonce), timeout_s)
+                samples.append(parse_reply(server, reply, nonce, t1, t4))
+            except (OSError, SntpError) as error:
+                last_error = f"{server}: {error}"
+        best = min(samples, key=lambda s: s.error_ns) if samples else None
+        results.append(
+            ProbeResult(server, str(candidate[3][0]), best, last_error, len(samples), attempts)
+        )
     return results
 
 

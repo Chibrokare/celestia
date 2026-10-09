@@ -32,7 +32,7 @@ from celestia.timesource.ntp import (
     SynchronisationError,
     synchronise,
 )
-from celestia.timesource.sntp import PROBE_TIMEOUT_S, ProbeResult, probe
+from celestia.timesource.sntp import PROBE_ATTEMPTS, PROBE_TIMEOUT_S, ProbeResult, probe
 from celestia.timesource.state import Settings, StateError, load, save, state_path
 
 _CLEAR: Final = "\x1b[2J\x1b[H"
@@ -47,8 +47,10 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--once", action="store_true", help="afficher une seule fois puis quitter")
     parser.add_argument(
         "--ntp-test",
-        action="store_true",
-        help="tester chaque adresse de chaque serveur NTP, puis quitter",
+        nargs="*",
+        metavar="SERVEUR",
+        help="tester chaque adresse des serveurs NTP indiqués (par défaut : la liste fixe), "
+        "puis quitter",
     )
     parser.add_argument("--latitude", type=float, help="latitude WGS 84 en degrés décimaux")
     parser.add_argument("--longitude", type=float, help="longitude WGS 84 en degrés décimaux")
@@ -160,14 +162,17 @@ def probe_lines(results: Sequence[ProbeResult]) -> list[str]:
     lines = []
     for result in results:
         address = f" [{result.address}]" if result.address else ""
+        count = f" — {result.replies}/{result.attempts} réponses" if result.attempts else ""
         if result.sample is None:
-            lines.append(f"    ✗ {result.server}{address} — {explain(result.error)}")
+            lines.append(f"    ✗ {result.server}{address}{count} — {explain(result.error)}")
             continue
         sample = result.sample
+        root_dispersion_ns = sample.root_ns - sample.root_delay_ns // 2
         lines.append(
-            f"    ✓ {result.server}{address} — aller-retour {_ms(sample.delay_ns)}, "
+            f"    ✓ {result.server}{address}{count} — aller-retour {_ms(sample.delay_ns)}, "
             f"borne ±{_ms(sample.error_ns)}{_breakdown(sample.delay_ns, sample.root_ns)}, "
-            f"strate {sample.stratum}"
+            f"strate {sample.stratum} [délai racine {_ms(sample.root_delay_ns)}, "
+            f"dispersion racine {_ms(root_dispersion_ns)}]"
         )
     return lines
 
@@ -179,7 +184,8 @@ def ntp_test(
 ) -> int:
     """Probe every address of every server once and print the results; return 0."""
     output.write(
-        f"Test NTP : chaque adresse interrogée une fois (attente {PROBE_TIMEOUT_S:.0f} s)…\n"
+        f"Test NTP : chaque adresse interrogée {PROBE_ATTEMPTS} fois "
+        f"(attente {PROBE_TIMEOUT_S:.0f} s par requête)…\n"
     )
     output.flush()
     with ThreadPoolExecutor(max_workers=max(1, len(servers))) as pool:
@@ -214,7 +220,9 @@ def frame(
 def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
     """Run the console prototype; return the exit status."""
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
-    if arguments.ntp_test:
+    if arguments.ntp_test is not None:
+        if arguments.ntp_test:
+            return ntp_test(output, arguments.ntp_test)
         return ntp_test(output)
     path = state_path()
     loaded = load(path)

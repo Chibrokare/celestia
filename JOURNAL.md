@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Test NTP par adresse : 13 adresses muettes sur 15
+- Essai par l'utilisateur (`--ntp-test`) : les 13 adresses de `0.fr`, `0.europe`, `0.africa.pool.ntp.org` et `ntp.obspm.fr` (hébergeurs et pays variés) ne répondent pas en 3 s ; les 2 adresses anycast de `time.cloudflare.com` répondent (aller-retour 44–45 ms, borne ±128–129 ms, dont ±106 ms annoncés par le serveur, strate 3).
+- Analyse : un blocage aussi uniforme, sur des réseaux sans rapport entre eux, désigne le chemin réseau local (box, opérateur) plutôt que les serveurs. Hypothèses à départager : filtrage du port UDP 123 sauf vers certaines destinations, perte de paquets, ou interception. La part serveur de ±106 ms est anormalement élevée pour Cloudflare : à vérifier (délai racine ou dispersion racine).
+- Ajouts : `--ntp-test` accepte une liste de serveurs ou d'adresses IP ; 3 requêtes par adresse (« n/3 réponses » sépare perte et blocage) ; délai racine et dispersion racine affichés séparément.
+- Vérification : 1 902 tests passants, couverture 100 %, ruff et `mypy --strict` propres.
+- Prochaine étape : test d'une liste élargie de candidats sans lissage, avec une adresse de contrôle non attribuée (192.0.2.1) pour détecter une interception ; puis décision sur la liste des serveurs (D-040).
+
 ## 2026-10-09 — Troisième essai réel : un seul serveur répond
 - Essai par l'utilisateur : synchronisation terminée, statut SYNCHRONISÉ. Seul `time.cloudflare.com` répond (aller-retour 39 ms, borne ±124 ms) ; `0.fr`, `0.europe`, `0.africa.pool.ntp.org` et `ntp.obspm.fr` : pas de réponse.
 - Analyse : le port 123 n'est pas bloqué en général (Cloudflare répond ; au premier essai un serveur lointain à ≈ 236 ms avait répondu). Blocage ou limitation propre à certaines adresses, à localiser. La borne de ±124 ms vient surtout du serveur (≈ 104 ms de délai et dispersion « racine » annoncés), pas du trajet (±20 ms).

@@ -212,8 +212,13 @@ def test_probe_every_address(monkeypatch: pytest.MonkeyPatch) -> None:
     ]
     monkeypatch.setattr(sntp, "_addresses", lambda _: addresses)
 
+    calls = {"second": 0}
+
     def exchange(candidate: object, request: bytes, timeout_s: float) -> tuple[bytes, int, int]:
         if candidate == addresses[0]:
+            raise TimeoutError("timed out")
+        calls["second"] += 1
+        if calls["second"] == 2:
             raise TimeoutError("timed out")
         return (
             reply(request, POSIX_2026, POSIX_2026, root_delay_s=0.1, root_dispersion_s=0.05),
@@ -225,8 +230,11 @@ def test_probe_every_address(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [r.address for r in results] == ["192.0.2.1", "192.0.2.2"]
     assert results[0].sample is None
     assert results[0].error == "x: timed out"
+    assert (results[0].replies, results[0].attempts) == (0, sntp.PROBE_ATTEMPTS)
+    assert (results[1].replies, results[1].attempts) == (2, 3)
     sample = results[1].sample
     assert sample is not None
+    assert sample.root_delay_ns == pytest.approx(100_000_000, abs=20_000)
     assert sample.root_ns == pytest.approx(50_000_000 + 50_000_000, abs=40_000)
     assert sample.error_ns == sample.root_ns + sample.delay_ns // 2
 
@@ -238,6 +246,7 @@ def test_probe_resolution_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sntp, "_addresses", fail)
     results = sntp.probe("nowhere")
     assert results[0].address == ""
+    assert results[0].attempts == 0
     assert "Name or service not known" in (results[0].error or "")
 
 
