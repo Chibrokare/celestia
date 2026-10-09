@@ -38,6 +38,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `timesource.state` : réglages (coordonnées, décalage) en JSON signé HMAC, à côté de l'`.exe`.
 - `app.display` et prototype console `python -m celestia`.
 - Diagnostic NTP par serveur dans la console (aller-retour, borne, écart, raison d'échec).
+- `python -m celestia --ntp-test` : test de chaque adresse de chaque serveur NTP ; borne d'erreur décomposée (trajet / serveur), strate, adresse IP.
 - `astro.seasons` : instants des équinoxes et solstices (écart mesuré contre JPL Horizons ≤ 0,80 s, 1976-2026), saison courante selon l'hémisphère.
 
 ### Changed

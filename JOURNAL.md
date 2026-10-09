@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-09 — Troisième essai réel : un seul serveur répond
+- Essai par l'utilisateur : synchronisation terminée, statut SYNCHRONISÉ. Seul `time.cloudflare.com` répond (aller-retour 39 ms, borne ±124 ms) ; `0.fr`, `0.europe`, `0.africa.pool.ntp.org` et `ntp.obspm.fr` : pas de réponse.
+- Analyse : le port 123 n'est pas bloqué en général (Cloudflare répond ; au premier essai un serveur lointain à ≈ 236 ms avait répondu). Blocage ou limitation propre à certaines adresses, à localiser. La borne de ±124 ms vient surtout du serveur (≈ 104 ms de délai et dispersion « racine » annoncés), pas du trajet (±20 ms).
+- Ajouts : décomposition de la borne (trajet / serveur), strate et adresse IP dans le diagnostic ; `python -m celestia --ntp-test` interroge chaque adresse de chaque serveur une fois (attente 3 s).
+- Vérification : 1 902 tests passants, couverture 100 % des modules modifiés.
+- Prochaine étape : résultat de `--ntp-test` sous Windows, puis décision sur la liste des serveurs (D-040).
+
 ## 2026-10-09 — Deuxième essai réel : synchronisation non terminée, durée bornée
 - Essai par l'utilisateur : `python -m celestia --once` → « SYNCHRONISATION REQUISE », sans erreur ni diagnostic.
 - Cause : régression du correctif précédent. Chaque adresse DNS était essayée 2 s, 4 requêtes par serveur : un serveur muet pouvait occuper plus de 30 s, au-delà de l'attente fixe de `--once` ; l'affichage partait avant la fin.
