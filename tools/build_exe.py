@@ -29,12 +29,15 @@ EXCLUDED: Final = (
 def data_files(root: Path = ROOT) -> list[tuple[Path, str]]:
     """Return (source, destination folder inside the bundle) for every embedded file."""
     fonts = root / "src" / "celestia" / "app" / "fonts"
+    assets = root / "src" / "celestia" / "app" / "assets"
     licences = [
         root / "LICENSE",
         root / "THIRD_PARTY_NOTICES.md",
         root / "docs" / "references" / "erfa" / "ERFA_LICENSE",
     ]
-    return [(fonts, "celestia/app/fonts")] + [(path, "licences") for path in licences]
+    return [(fonts, "celestia/app/fonts"), (assets, "celestia/app/assets")] + [
+        (path, "licences") for path in licences
+    ]
 
 
 def pyinstaller_arguments(root: Path = ROOT, separator: str = os.pathsep) -> list[str]:
@@ -51,6 +54,7 @@ def pyinstaller_arguments(root: Path = ROOT, separator: str = os.pathsep) -> lis
         "--workpath", str(root / "build"),
         "--specpath", str(root / "build"),
         "--collect-binaries", "dearpygui",
+        "--icon", str(root / "src" / "celestia" / "app" / "assets" / "celestia.ico"),
     ]  # fmt: skip
     for source, destination in data_files(root):
         arguments += ["--add-data", f"{source}{separator}{destination}"]

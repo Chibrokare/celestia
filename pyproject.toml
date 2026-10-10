@@ -27,7 +27,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-"celestia.app" = ["fonts/*.ttf", "fonts/*.txt"]
+"celestia.app" = ["fonts/*.ttf", "fonts/*.txt", "assets/*.ico"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

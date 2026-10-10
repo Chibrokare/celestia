@@ -165,3 +165,28 @@ def test_parse_longitude_west_letters() -> None:
 def test_parse_angle_errors(text: str, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         parse_angle(text, "Latitude", 90.0, "NS", "S")
+
+
+def test_logo_circles_match_icon_generator() -> None:
+    import importlib.util  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
+
+    from celestia.app import gui_view  # noqa: PLC0415
+
+    path = Path(__file__).resolve().parents[1] / "tools" / "gen_icon.py"
+    spec = importlib.util.spec_from_file_location("gen_icon", path)
+    assert spec is not None
+    assert spec.loader is not None
+    generator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generator)
+    assert generator.MAIN.outer == gui_view.LOGO_OUTER
+    assert generator.MAIN.inner_radius == gui_view.LOGO_INNER_RADIUS
+    assert generator.MAIN.dot == gui_view.LOGO_DOT
+    outer, inner, dot = gui_view.logo_circles(64)
+    assert inner == pytest.approx(generator.MAIN.inner())
+    assert (outer, dot) == (gui_view.LOGO_OUTER, gui_view.LOGO_DOT)
+    # The cut-out disc passes through both horns of the crescent.
+    x, y, r = outer
+    ix, iy, ir = inner
+    assert math.hypot(x - ix, (y - r) - iy) == pytest.approx(ir)
+    assert gui_view.logo_circles(32)[0] == (16.5, 16.0, 10.5)

@@ -16,6 +16,14 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Mesures v22 et logo (D-052)
+- Mesures par l'utilisateur (build v22, `CELESTIA.exe`) : démarrage « presque instantané » (C-09 conforme) ; mémoire 61,4 Mo (application) + 6,8 Mo (chargeur PyInstaller) = 68,2 Mo (C-08 < 80 Mo conforme, marge réduite) ; titre de fenêtre corrigé confirmé ; 3 sources NTP, ±180 ms.
+- Défaut constaté : lignes du détail des serveurs tronquées à droite → retour à la ligne.
+- Logo : trois pistes présentées (A cadran des saisons, B analemme, C croissant et instant) ; choix utilisateur : C (D-052).
+- Réalisé : `tools/gen_icon.py` (rastérisation sur-échantillonnée, PNG et ICO en bibliothèque standard, variantes 16–48 px épaissies) → `src/celestia/app/assets/celestia.ico`, `docs/brand/celestia-logo.svg` ; icône de l'exécutable (PyInstaller `--icon`) et de la fenêtre ; logo dans l'en-tête ; tests de cohérence (fichiers régénérés à l'identique, géométrie partagée avec l'interface).
+- Vérification : tests passants, couverture 100 %, ruff et `mypy --strict` propres ; en-tête contrôlé par capture.
+- Prochaine étape : nouveau build Windows, contrôle de l'icône, rangement dans `03-EXPORTS`.
+
 ## 2026-10-10 — Premier build Windows : mesures
 - Build par l'utilisateur (`python tools\build_exe.py`, v21) : `CELESTIA.exe` = 10,39 Mo (10 889 566 octets) — C-02 (< 20 Mo) conforme.
 - Mémoire relevée par l'utilisateur (System Explorer, processus CELESTIA.exe PID 23680) : 7,6 Mo (colonne « Mem Usage »), 14,0 Mo (vue Tâches), 43,8 Mo de mémoire virtuelle — C-08 (< 80 Mo) conforme. Réserve : un exécutable PyInstaller « fichier unique » lance deux processus (chargeur et application) ; un seul figure sur les captures, le second reste à relever.

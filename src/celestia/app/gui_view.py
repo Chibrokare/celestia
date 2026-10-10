@@ -64,6 +64,31 @@ HEMISPHERES: Final = {Hemisphere.NORTH: "Nord", Hemisphere.SOUTH: "Sud"}
 _WAXING: Final = (LunarPhase.NEW_MOON, LunarPhase.FIRST_QUARTER)
 
 
+Circle = tuple[float, float, float]
+LOGO_OUTER: Final[Circle] = (33.0, 32.0, 21.0)
+LOGO_INNER_RADIUS: Final = 26.0
+LOGO_DOT: Final[Circle] = (41.0, 32.0, 4.2)
+"""Logo C « Croissant et instant » (D-052), 64-unit square; same as tools/gen_icon.py."""
+
+
+def logo_circles(size: float) -> tuple[Circle, Circle, Circle]:
+    """Return (crescent outer disc, disc cut out of it, dot), scaled to ``size`` px.
+
+    The cut-out disc passes through both horns of the outer one, its centre to
+    the right; painting it in the background colour over the outer disc leaves
+    the crescent.
+    """
+    scale = size / 64
+    x, y, r = LOGO_OUTER
+    inner_x = x + math.sqrt(LOGO_INNER_RADIUS**2 - r**2)
+    dot_x, dot_y, dot_r = LOGO_DOT
+    return (
+        (x * scale, y * scale, r * scale),
+        (inner_x * scale, y * scale, LOGO_INNER_RADIUS * scale),
+        (dot_x * scale, dot_y * scale, dot_r * scale),
+    )
+
+
 class MainView(NamedTuple):
     """Every string and value of the main screen; ``masked`` hides time and astronomy."""
 

@@ -147,7 +147,8 @@ celestia/
 │   └── app/             # display (modèle), console (prototype), gui_view (modèle de l'interface), gui (Dear PyGui), fonts/ (OFL)
 ├── firmware/            # RP2040, C, Pico SDK (sources prévues)
 ├── tests/
-├── tools/               # générateurs VSOP87 / ELP2000-82B, fabrication de l'exécutable (build_exe.py)
+├── tools/               # générateurs VSOP87 / ELP2000-82B, icône (gen_icon.py), fabrication de l'exécutable (build_exe.py)
+├── docs/brand/          # logo (maître SVG)
 ├── docs/references/     # sources de référence (IERS, IMCCE, ERFA, JPL Horizons, USNO)
 ├── THIRD_PARTY_NOTICES.md
 ├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md

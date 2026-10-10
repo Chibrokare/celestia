@@ -8,6 +8,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Logo CELESTIA (croissant et instant) : icône de l'exécutable et de la fenêtre, logo de l'en-tête, maître SVG ; générateur `tools/gen_icon.py`.
 - `tools/build_exe.py` : fabrication de `CELESTIA.exe` (PyInstaller, fichier unique) avec contrôle de la taille (C-02).
 - Interface Dear PyGui (`python -m celestia`) conforme à la maquette validée : heure, état et incertitude, date et progression de l'année, panneaux Soleil et Lune, formulaire « Réglages » (coordonnées décimales ou DMS, décalage), écran de démarrage, détail des serveurs NTP ; polices IBM Plex Sans et JetBrains Mono (OFL 1.1).
 - Documentation de cadrage : `README.md`, `CONTEXT.md`, `MEMORY.md`, `AGENTS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `JOURNAL.md`, `CHANGELOG.md`.
@@ -55,6 +56,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.seasons` utilise le solveur commun `astro.angle_events` (sécante au lieu de Newton).
 
 ### Fixed
+- Détail des serveurs NTP : retour à la ligne au lieu de lignes tronquées.
 - Titre de la fenêtre sous Windows : « CELESTIA - Horloge astronomique » au lieu de caractères mal encodés.
 - Prototype console sous Windows : l'écran est effacé au lieu d'afficher `←[2J←[H`.
 - Synchronisation NTP : chaque serveur commence par une adresse d'un réseau non encore utilisé (les noms du pool ne convergent plus tous vers Cloudflare).
