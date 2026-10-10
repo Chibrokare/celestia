@@ -50,10 +50,17 @@ class SunPosition(NamedTuple):
 
 
 class SolarEstimate(NamedTuple):
-    """Instant estimated from a measured shadow, with its uncertainty."""
+    """Instant estimated from a measured shadow, with its uncertainty.
+
+    Attributes:
+        tt_ns: Estimated instant (TT).
+        uncertainty_ns: Half-width propagated from the length uncertainty.
+        solar_noon_tt_ns: Highest Sun of that local day (TT), shortest shadow.
+    """
 
     tt_ns: int
     uncertainty_ns: int
+    solar_noon_tt_ns: int
 
 
 def mean_obliquity_rad(t: float) -> float:
@@ -233,5 +240,9 @@ def estimate_from_shadow(  # noqa: PLR0913, PLR0917 - one argument per measured 
         if bound is None:  # shorter than the noon shadow, or beyond the branch
             bound = noon if ratio <= shadow_ratio else (low if morning else high)
         spread = max(spread, abs(bound - central))
-    days, tod = divmod(local_days * NS_PER_DAY + start_ns + central, NS_PER_DAY)
-    return SolarEstimate(utc_to_tt_ns(UtcTime(days, tod)), spread)
+
+    def tt(offset_ns: int) -> int:
+        days, tod = divmod(local_days * NS_PER_DAY + start_ns + offset_ns, NS_PER_DAY)
+        return utc_to_tt_ns(UtcTime(days, tod))
+
+    return SolarEstimate(tt(central), spread, tt(noon))

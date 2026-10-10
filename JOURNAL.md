@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-10 — GPS USB, panneau Ombre et estimation solaire (D-057, D-058)
+- Choix utilisateur : maquettes A et B validées en l'état ; GPS = dongle USB NMEA.
+- Réalisé : `timesource.gps` (RMC, salves horodatées par le compteur monotone, intersection de 3 salves, rejet des dates antérieures au 2026-10-01, port lu seulement) ; repli NTP → GPS dans le travailleur de synchronisation ; source « GPS USB (COMx) » à l'écran et en console ; `--gps-test` (latence du récepteur mesurée contre NTP). Interface : panneau « Ombre du gnomon » (rose des vents, ombre à l'échelle ×0,5 / ×1 / ×1,5, Soleil, direction en degrés + point cardinal, longueur relative), bouton « Estimer l'heure au soleil (sans réseau) » et boîte d'estimation (saisie date / hauteur / ombre / précision / côté). Rendu vérifié sous Xvfb.
+- Précision : estimation solaire validée sur l'exemple de la maquette (09:00 locale, ±3 min avec ±1 cm sur chaque longueur). GPS : borne ±260 ms fondée sur une latence supposée ≤ 500 ms, non mesurée (R-23).
+- Décisions : D-057, D-058. Question ouverte : Q-016 (rang GPS / RTC). Risque : R-23.
+- Prochaine étape : essai réel du dongle (`--gps-test` avec réseau, puis lancement sans réseau) ; build et export.
+
 ## 2026-10-10 — Soleil local, ombre et estimation solaire (D-056)
 - Constats : l'exécutable v25 porte bien l'icône CELESTIA (7 tailles) ; l'image affichée par le gestionnaire de fichiers (Directory Opus) vient de son propre cache.
 - Idée de l'utilisateur : retrouver l'heure au soleil lors d'une coupure prolongée. Retenu : panneau « Ombre du gnomon » (A), estimation solaire (B), récepteur GPS (C, matériel à arrêter).

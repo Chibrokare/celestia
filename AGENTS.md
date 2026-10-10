@@ -27,7 +27,8 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 ### Temps
 - Ne jamais utiliser `time.time()`, `datetime.now()`, `datetime.utcnow()` ni aucune lecture de l'horloge système, ni comme source, ni comme repli.
 - Ne jamais utiliser le fuseau horaire Windows.
-- Respecter la hiérarchie NTP > RTC externe > monotone (`CONTEXT.md §4.1`).
+- Respecter la hiérarchie NTP > GPS USB (repli, D-057) > RTC externe > monotone (`CONTEXT.md §4.1` ; rang GPS / RTC : Q-016).
+- Le port du récepteur GPS est lu uniquement ; aucune écriture vers le récepteur.
 - Requêtes NTP uniquement par `timesource.sntp` (horodatage par le compteur monotone, D-039) ; jamais `ntplib`.
 - L'horloge monotone ne sert qu'à interpoler entre deux fronts de seconde de la RTC, ou, sans RTC, depuis une synchro NTP obtenue dans le processus (D-021).
 - Sans RTC ni synchro dans le processus : heure masquée, message « Synchronisation requise ». Aucun repli.

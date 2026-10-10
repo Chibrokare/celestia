@@ -162,3 +162,8 @@ def test_snapshot_restored_source() -> None:
     reading = READING._replace(status=ClockStatus.UNVERIFIED, restored=True)
     snapshot = build_snapshot(reading, None, SAINTE_MARIE)
     assert snapshot.source.startswith("Source : dernière synchro conservée (lancement précédent)")
+
+
+def test_gps_source(astro_south: AstroState) -> None:
+    snapshot = build_snapshot(READING, astro_south, SAINTE_MARIE, 1, None, "COM4")
+    assert snapshot.source.startswith("Source : GPS USB (COM4) + compteur monotone")

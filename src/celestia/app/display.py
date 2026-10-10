@@ -190,12 +190,13 @@ def format_uncertainty(uncertainty_ns: int) -> str:
     return f"±{_decimal(uncertainty_ns / NS_PER_S)} s"
 
 
-def build_snapshot(
+def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent source
     reading: ClockReading,
     astro: AstroState | None,
     settings: Settings,
     servers: int = 0,
     settings_problem: str | None = None,
+    gps_port: str | None = None,
 ) -> Snapshot:
     """Format the display strings (light, see module docstring)."""
     offset = settings.utc_offset_minutes
@@ -208,7 +209,10 @@ def build_snapshot(
         notes.append("Table des secondes intercalaires expirée : mise à jour du logiciel requise.")
     status = STATUSES[reading.status]
     if reading.utc is None or reading.tai_ns is None or reading.uncertainty_ns is None:
-        source = "Source : aucune — connexion Internet requise pour la première synchronisation"
+        source = (
+            "Source : aucune — connexion Internet ou récepteur GPS USB requis "
+            "pour la première synchronisation"
+        )
         return Snapshot(status, None, format_offset(offset), None, None, None, None, None, None,
                         None, None, None, None, source, tuple(notes))  # fmt: skip
     local = local_time(reading.utc, offset)
@@ -222,6 +226,8 @@ def build_snapshot(
     origin = (
         "dernière synchro conservée (lancement précédent)"
         if reading.restored
+        else f"GPS USB ({gps_port})"
+        if gps_port is not None
         else f"NTP ({servers} serveur{'s' if servers > 1 else ''})"
     )
     source = (

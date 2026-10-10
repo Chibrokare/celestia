@@ -60,6 +60,7 @@ def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     path = tmp_path / STATE_FILE_NAME
     monkeypatch.setattr(console, "state_path", lambda: path)
     monkeypatch.setattr(console, "synchronise", _good)
+    monkeypatch.setattr(console, "synchronise_gps", _bad)
     monkeypatch.setattr(console, "ReferenceClock", lambda: ReferenceClock(lambda: MONO + NS_PER_S))
     return path
 
@@ -298,3 +299,92 @@ def test_start_clock_resumes_previous_run(tmp_path: Path) -> None:
     assert worker.servers == 0
     fresh, _ = console.start_clock(tmp_path / "other" / STATE_FILE_NAME)
     assert fresh.read().tai_ns is None
+
+
+# --- GPS (D-057) --------------------------------------------------------------------------------
+
+
+def _gps_ok() -> Synchronisation:
+    report = ServerReport("GPS COM4", True, 0, 260_000_000, 0, None)
+    return Synchronisation(MONO, TAI_NOW, 260_000_000, ("GPS COM4",), (), (report,))
+
+
+def test_sources_fall_back_to_gps(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(console, "synchronise", _bad)
+    monkeypatch.setattr(console, "synchronise_gps", _gps_ok)
+    result = console.synchronise_sources()
+    assert result.accepted == ("GPS COM4",)
+    assert result.reports[0].server == "a"
+    clock = ReferenceClock(lambda: MONO)
+    worker = console.SyncWorker(clock, console.synchronise_sources)
+    worker.run_once()
+    assert worker.gps_port == "COM4"
+    text, _ = console.frame(clock, worker, Settings(), None, None)
+    assert "Source : GPS USB (COM4) + compteur monotone" in text
+    assert "✓ GPS COM4 — borne ±260 ms (latence de sortie supposée ≤ 500 ms)" in text
+    assert "✗ a — pas de réponse" in text
+
+
+@pytest.mark.parametrize(
+    ("reason", "start"),
+    [
+        ("no GPS receiver", "aucun récepteur GPS USB"),
+        ("cannot open port: busy", "port série inaccessible"),
+        ("no NMEA data", "aucune trame NMEA"),
+        ("no valid GPS fix", "pas de position valide"),
+        ("GPS date before 2026-10-01 (week rollover?)", "date GPS invalide"),
+        ("inconsistent GPS times", "trames GPS incohérentes"),
+    ],
+)
+def test_explain_gps(reason: str, start: str) -> None:
+    assert console.explain(reason).startswith(start)
+
+
+def _gps_port_factory(clock: list[int]):  # type: ignore[no-untyped-def]
+    from tests.fake_gps import FakePort, bursts  # noqa: PLC0415
+
+    first = utc_from_calendar(2026, 10, 9, 12, 0, 0)
+
+    def opener(device: str) -> FakePort:
+        if device == "COM1":
+            raise OSError("busy")
+        clock[0] = MONO - NS_PER_S // 2
+        return FakePort(bursts(first, 6 if device == "COM4" else 0, 120_000_000), clock)
+
+    return opener
+
+
+def test_gps_test_measures_latency() -> None:
+    clock = [MONO]
+    output = io.StringIO()
+    sync = lambda: Synchronisation(MONO, TAI_NOW, 8_000_000, ("a",), ())  # noqa: E731
+    code = console.gps_test(
+        output, sync, lambda: ["COM1", "COM2", "COM4"], _gps_port_factory(clock),
+        lambda: clock[0], 4,
+    )  # fmt: skip
+    assert code == 0
+    text = output.getvalue()
+    assert "NTP : ± 8 ms" in text
+    assert "✗ COM1 — port série inaccessible" in text
+    assert "✗ COM2 — aucune position valide reçue" in text
+    assert "✓ COM4 — 4 positions, dernière 12:00:04 UTC" in text
+    assert (
+        "min 120 ms, médiane 120 ms, max 120 ms (± 8 ms NTP) ; hypothèse actuelle ≤ 500 ms" in text
+    )
+
+
+def test_gps_test_without_ntp_or_ports() -> None:
+    clock = [MONO]
+    output = io.StringIO()
+    console.gps_test(output, _bad, lambda: ["COM4"], _gps_port_factory(clock), lambda: clock[0], 3)
+    assert "NTP indisponible" in output.getvalue()
+    assert "Latence non mesurée" in output.getvalue()
+    output = io.StringIO()
+    console.gps_test(output, _bad, list)
+    assert "Aucun port série détecté." in output.getvalue()
+
+
+def test_gps_test_option(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(console, "gps_test", lambda output: 7)
+    assert console.main(["--gps-test"], io.StringIO()) == 7
+    assert "--gps-test" in entry.CONSOLE_OPTIONS

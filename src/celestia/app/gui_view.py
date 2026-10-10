@@ -24,9 +24,11 @@ from celestia.app.display import (
     phase_name,
 )
 from celestia.astro.constants import NS_PER_DAY, NS_PER_S
+from celestia.astro.horizon import SolarEstimate, SunPosition, estimate_from_shadow
 from celestia.astro.lunar_phases import LunarPhase
 from celestia.astro.seasons import Hemisphere, season_starting_at
 from celestia.astro.timescales import tai_ns_to_tt_ns, tt_ns_to_utc
+from celestia.calendar.gregorian import days_from_civil
 from celestia.calendar.year import (
     MAX_OFFSET_MINUTES,
     MIN_OFFSET_MINUTES,
@@ -182,6 +184,7 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
     servers: int = 0,
     problem: str | None = None,
     sync_age_ns: int | None = None,
+    gps_port: str | None = None,
 ) -> MainView:
     """Build the main screen from one clock reading and the cached astronomical state."""
     offset = settings.utc_offset_minutes
@@ -210,6 +213,8 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
         source=(
             f"Dernière synchro conservée (lancement précédent){sync_age(sync_age_ns)}"
             if reading.restored
+            else f"GPS USB ({gps_port}) + compteur monotone{sync_age(sync_age_ns)}"
+            if gps_port is not None
             else f"NTP ({servers} source{plural}) + compteur monotone{sync_age(sync_age_ns)}"
         ),
         date=f"{WEEKDAYS[local.weekday]} {local.day} {MONTHS[local.month - 1]} {local.year}",
@@ -331,3 +336,206 @@ def details_viewport_height(
     if not opened:
         return base
     return min(limit, max(base, math.ceil(content_bottom + frame)))
+
+
+# Gnomon shadow (panel A, D-056) -----------------------------------------------------------------
+
+COMPASS_POINTS: Final = ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                         "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")  # fmt: skip
+"""16-point compass rose, French (O = ouest)."""
+ROSE_SIZE: Final = 240
+ROSE_UNIT: Final = 64.0
+"""Pixels for a shadow as long as the stick (ring ×1)."""
+ROSE_RINGS: Final = (0.5, 1.0, 1.5)
+ROSE_SUN_RADIUS: Final = 104.0
+"""Distance of the Sun marker from the stick (outside the rings)."""
+
+
+class ShadowView(NamedTuple):
+    """Strings and geometry of the « Ombre du gnomon » panel.
+
+    ``shadow_end`` is None when there is no shadow (no place, Sun down);
+    ``sun_point`` is None without a place.
+    """
+
+    message: str
+    direction: str
+    compass: str
+    length: str
+    example: str
+    sun: str
+    shadow_end: tuple[float, float] | None
+    sun_point: tuple[float, float] | None
+
+
+def compass_point(azimuth_deg: float) -> str:
+    """Return the 16-point name of an azimuth counted from north, clockwise."""
+    return COMPASS_POINTS[round((azimuth_deg % 360.0) / 22.5) % 16]
+
+
+def rose_point(azimuth_deg: float, distance: float, centre: float) -> tuple[float, float]:
+    """Return the drawing point at ``distance`` px from the centre towards ``azimuth_deg``.
+
+    North is up, east to the right (map seen from above).
+    """
+    angle = math.radians(azimuth_deg)
+    return centre + distance * math.sin(angle), centre - distance * math.cos(angle)
+
+
+def _length(ratio: float) -> str:
+    centimetres = ratio * 100
+    if centimetres < 1000:
+        return f"{centimetres:.0f} cm"
+    return f"{_decimal(centimetres / 100)} m"
+
+
+def shadow_view(position: SunPosition | None) -> ShadowView:
+    """Build the panel from the Sun seen from the place (None: coordinates missing)."""
+    centre = ROSE_SIZE / 2
+    if position is None:
+        return ShadowView(
+            "Renseigner les coordonnées (Réglages) pour calculer l'ombre.",
+            "", "", "", "", "", None, None,
+        )  # fmt: skip
+    sun = (
+        f"azimut {_decimal(position.azimuth_deg)}° · "
+        f"hauteur {_decimal(position.altitude_deg).replace('-', '−')}°"
+    )
+    sun_point = rose_point(position.azimuth_deg, ROSE_SUN_RADIUS, centre)
+    ratio = position.shadow_ratio
+    if ratio is None:
+        return ShadowView(
+            "Soleil sous l'horizon : pas d'ombre.", "", "", "", "", sun, None, sun_point
+        )
+    limit = ROSE_RINGS[-1]
+    drawn = min(ratio, limit) * ROSE_UNIT
+    beyond = " (hors échelle)" if ratio > limit else ""
+    return ShadowView(
+        "",
+        f"{_decimal(position.shadow_azimuth_deg)}°",
+        compass_point(position.shadow_azimuth_deg),
+        f"{_decimal(ratio, 2)} × hauteur{beyond}",
+        f"{_length(ratio)} pour un poteau de 1 m",
+        sun,
+        rose_point(position.shadow_azimuth_deg, drawn, centre),
+        sun_point,
+    )
+
+
+# Solar estimate (dialog B, D-056) ---------------------------------------------------------------
+
+_LENGTH = re.compile(r"^([0-9]+(?:[.,][0-9]*)?)\s*(mm|cm|m)?$", re.IGNORECASE)
+_UNIT_CM: Final = {"mm": 0.1, "cm": 1.0, "m": 100.0}
+_DATE_DMY = re.compile(r"^([0-9]{1,2})[/.-]([0-9]{1,2})[/.-]([0-9]{4})$")
+_DATE_ISO = re.compile(r"^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})$")
+ESTIMATE_YEARS: Final = (1972, 2100)
+WIDE_ESTIMATE_NS: Final = 10 * 60 * NS_PER_S
+"""Above this uncertainty, advise measuring farther from solar noon."""
+
+
+class EstimateView(NamedTuple):
+    """Result lines of the solar estimate dialog."""
+
+    time: str
+    margin: str
+    detail: str
+
+
+def parse_length(text: str, label: str, allow_zero: bool = False) -> float:
+    """Parse ``76``, ``76 cm``, ``0,76 m`` or ``760 mm``; return centimetres.
+
+    Raises:
+        ValueError: With a French message if the entry is invalid.
+    """
+    match = _LENGTH.match(text.strip())
+    if match is None:
+        raise ValueError(f"{label} : format non reconnu (ex. 76 cm ou 0,76 m).")
+    value = float(match.group(1).replace(",", ".")) * _UNIT_CM[(match.group(2) or "cm").lower()]
+    if value < 0 or (value == 0 and not allow_zero):
+        raise ValueError(f"{label} : doit être supérieure à 0.")
+    return value
+
+
+def parse_local_date(text: str) -> int:
+    """Parse ``10/10/2026`` (or ``2026-10-10``); return the day number.
+
+    Raises:
+        ValueError: With a French message if the date is invalid or out of range.
+    """
+    cleaned = text.strip()
+    dmy, iso = _DATE_DMY.match(cleaned), _DATE_ISO.match(cleaned)
+    if dmy is not None:
+        day, month, year = (int(part) for part in dmy.groups())
+    elif iso is not None:
+        year, month, day = (int(part) for part in iso.groups())
+    else:
+        raise ValueError("Date : format non reconnu (JJ/MM/AAAA).")
+    if not ESTIMATE_YEARS[0] <= year <= ESTIMATE_YEARS[1]:
+        raise ValueError(f"Date : année hors bornes ({ESTIMATE_YEARS[0]} à {ESTIMATE_YEARS[1]}).")
+    if not 1 <= month <= 12:
+        raise ValueError("Date : mois invalide.")
+    try:
+        return days_from_civil(year, month, day)
+    except ValueError:
+        raise ValueError("Date : jour invalide.") from None
+
+
+def _hour_minute(tt_ns: int, offset_minutes: int) -> str:
+    local = local_time(tt_ns_to_utc(tt_ns + 30 * NS_PER_S), offset_minutes)
+    return f"{local.hour:02d}:{local.minute:02d}"
+
+
+def estimate_view(estimate: SolarEstimate, ratio: float, offset_minutes: int) -> EstimateView:
+    """Format an estimate: time to the minute, margin rounded up, solar noon."""
+    minutes = max(1, math.ceil(estimate.uncertainty_ns / (60 * NS_PER_S)))
+    altitude = math.degrees(math.atan(1.0 / ratio))
+    detail = (
+        f"Hauteur du Soleil {_decimal(altitude)}° · midi solaire "
+        f"{_hour_minute(estimate.solar_noon_tt_ns, offset_minutes)}"
+    )
+    if estimate.uncertainty_ns > WIDE_ESTIMATE_NS:
+        detail += " · près de midi l'ombre change peu : mesurer plus loin de midi."
+    return EstimateView(
+        f"≈ {_hour_minute(estimate.tt_ns, offset_minutes)}",
+        f"± {minutes} min · {format_offset(offset_minutes)}",
+        detail + "\nMarge due à la mesure seule (poteau vertical et sol horizontal supposés).",
+    )
+
+
+def solar_estimate(  # noqa: PLR0913, PLR0917 - one argument per form field
+    date_text: str,
+    height_text: str,
+    shadow_text: str,
+    precision_text: str,
+    morning: bool,
+    settings: Settings,
+) -> EstimateView:
+    """Run the estimate from the dialog entries; never touches the clock (D-006).
+
+    Raises:
+        ValueError: With a French message if an entry is invalid or no such shadow exists.
+    """
+    if settings.latitude_deg is None or settings.longitude_deg is None:
+        raise ValueError("Renseigner d'abord les coordonnées du lieu (Réglages).")
+    days = parse_local_date(date_text)
+    height = parse_length(height_text, "Hauteur du poteau")
+    shadow = parse_length(shadow_text, "Longueur de l'ombre")
+    precision = parse_length(precision_text, "Précision", allow_zero=True)
+    ratio = shadow / height
+    ratio_uncertainty = precision / height * (1.0 + ratio)
+    estimate = estimate_from_shadow(
+        days,
+        settings.utc_offset_minutes,
+        settings.latitude_deg,
+        settings.longitude_deg,
+        ratio,
+        ratio_uncertainty,
+        morning,
+    )
+    if estimate is None:
+        side = "le matin" if morning else "l'après-midi"
+        raise ValueError(
+            f"Aucune ombre de cette longueur {side} à cette date : vérifier le côté, "
+            "la date et les mesures."
+        )
+    return estimate_view(estimate, ratio, settings.utc_offset_minutes)

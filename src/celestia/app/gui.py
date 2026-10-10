@@ -9,7 +9,8 @@ Three parts:
 * :func:`main` — viewport and render loop.
 
 Every displayed string comes from :mod:`celestia.app.gui_view`. The only
-settings offered are the coordinates and the display offset (D-006).
+settings offered are the coordinates and the display offset (D-006). The
+solar estimate dialog (D-056) only shows a result: it never sets the clock.
 """
 
 import sys
@@ -32,20 +33,28 @@ from celestia.app.gui_view import (
     MOON_DARK,
     MUTED,
     PANEL,
+    ROSE_RINGS,
+    ROSE_SIZE,
+    ROSE_UNIT,
     TEXT,
     TIME,
     WARNING,
     MainView,
+    ShadowView,
     build_main_view,
     details_viewport_height,
     logo_circles,
     moon_segments,
     offset_choices,
     parse_angle,
+    shadow_view,
+    solar_estimate,
 )
+from celestia.astro.constants import NS_PER_S
+from celestia.astro.horizon import sun_position
 from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_tt_ns
-from celestia.timesource.clock import ReferenceClock
+from celestia.timesource.clock import ClockReading, ReferenceClock
 from celestia.timesource.ntp import MAX_SYNC_DURATION_S
 from celestia.timesource.state import Settings, StateError, load, save, state_path
 
@@ -57,10 +66,12 @@ DETAILS_MARGIN: Final = 24
 """Space kept under the server details when the window grows, px."""
 FRAME_PERIOD_S: Final = 1 / 30
 """Refresh period of the displayed values (D-044)."""
-VIEWPORT_SIZE: Final = (1120, 760)
+VIEWPORT_SIZE: Final = (1120, 1010)
+"""Initial size; the height is limited to the screen work area."""
 WINDOW_TITLE: Final = "CELESTIA - Horloge astronomique"
 """ASCII only: Windows showed the em dash as « â€" » in the title bar (Dear PyGui 2.3.1)."""
 MOON_RADIUS: Final = 24.0
+_SIDES: Final = ("l'ouest (matin)", "l'est (après-midi)")
 _ICON: Final = 56
 
 
@@ -138,6 +149,8 @@ class CelestiaGui:
         self.fit_viewport = False
         """True once a viewport exists (``main``): the window then grows with the details."""
         self._base_height: int | None = None
+        self._shadow_key: tuple[int, int, float | None, float | None] | None = None
+        self.shadow: ShadowView = shadow_view(None)
 
     # Construction ---------------------------------------------------------
 
@@ -179,6 +192,7 @@ class CelestiaGui:
                 dpg.mvThemeCol_Header: PANEL,
                 dpg.mvThemeCol_HeaderHovered: (31, 38, 48),
                 dpg.mvThemeCol_PlotHistogram: ACCENT,
+                dpg.mvThemeCol_CheckMark: ACCENT,
                 dpg.mvThemeCol_TitleBg: PANEL,
                 dpg.mvThemeCol_TitleBgActive: PANEL,
                 dpg.mvThemeCol_ScrollbarBg: GROUND,
@@ -229,6 +243,7 @@ class CelestiaGui:
             self._build_sync()
             self._build_date()
             self._build_panels()
+            self._build_shadow()
             dpg.add_text("", tag="notes", color=WARNING, wrap=1040, show=False)
             dpg.add_separator()
             dpg.add_text("", tag="place", color=MUTED)
@@ -237,6 +252,7 @@ class CelestiaGui:
                 dpg.bind_item_font("servers", self.fonts["mono"])
         dpg.bind_item_font("brand", self.fonts["brand"])
         self._build_settings()
+        self._build_estimate()
         dpg.set_primary_window("main", True)
 
     def _draw_logo(self, size: int) -> None:
@@ -277,6 +293,12 @@ class CelestiaGui:
         with dpg.group(tag="sync_group"):
             dpg.add_text("", tag="sync_text")
             dpg.add_progress_bar(tag="sync_bar", width=-1, height=8, default_value=0.0)
+            dpg.add_button(
+                label="Estimer l'heure au soleil (sans réseau)",
+                tag="estimate_open",
+                height=44,
+                callback=self.open_estimate,
+            )
 
     def _build_date(self) -> None:
         with dpg.group(tag="date_group"):
@@ -356,6 +378,124 @@ class CelestiaGui:
         dpg.bind_item_theme("moon_panel", "panel")
         dpg.configure_item("next_event", wrap=330)
         dpg.bind_item_font("next_event", self.fonts["body"])
+
+    def _build_shadow(self) -> None:
+        with dpg.child_window(
+            height=ROSE_SIZE + 52, border=True, no_scrollbar=True, tag="shadow_panel"
+        ):
+            dpg.add_text(
+                "OMBRE DU GNOMON (POTEAU VERTICAL, VU DE DESSUS)", tag="shadow_title", color=MUTED
+            )
+            with dpg.group(horizontal=True):
+                dpg.add_drawlist(width=ROSE_SIZE, height=ROSE_SIZE, tag="rose")
+                dpg.add_spacer(width=16)
+                with dpg.group(width=330):
+                    dpg.add_text("", tag="shadow_message", color=MUTED, wrap=320)
+                    with dpg.group(tag="shadow_values"):
+                        dpg.add_text("Direction de l'ombre", color=MUTED)
+                        with dpg.group(horizontal=True):
+                            dpg.add_text("", tag="shadow_direction")
+                            with dpg.group():
+                                dpg.add_spacer(height=6)
+                                dpg.add_text("", tag="shadow_compass", color=MUTED)
+                        dpg.add_spacer(height=6)
+                        dpg.add_text("Longueur de l'ombre", color=MUTED)
+                        dpg.add_text("", tag="shadow_length")
+                        dpg.add_text("", tag="shadow_example", color=MUTED)
+                with dpg.group():
+                    with dpg.group(tag="sun_values"):
+                        dpg.add_text("Soleil", color=MUTED)
+                        dpg.add_text("", tag="sun_position")
+                    dpg.add_spacer(height=10)
+                    dpg.add_text(
+                        "Angles comptés depuis le nord vrai, dans le sens des aiguilles d'une "
+                        "montre. Une boussole indique le nord magnétique : corriger de la "
+                        "déclinaison locale.",
+                        color=MUTED,
+                        wrap=330,
+                        tag="shadow_note",
+                    )
+        for tag, font in (
+            ("shadow_title", "label"),
+            ("shadow_direction", "value"),
+            ("shadow_compass", "body"),
+            ("shadow_length", "mono"),
+            ("sun_position", "mono"),
+            ("shadow_note", "small"),
+        ):
+            dpg.bind_item_font(tag, self.fonts[font])
+        dpg.bind_item_theme("shadow_panel", "panel")
+
+    def _build_estimate(self) -> None:
+        with dpg.window(
+            label="Estimer l'heure au soleil",
+            tag="estimate",
+            modal=True,
+            show=False,
+            width=560,
+            height=690,
+            pos=(280, 30),
+            no_resize=True,
+            no_collapse=True,
+            no_move=True,
+        ):
+            dpg.add_text(
+                "Poteau bien vertical (fil à plomb), sol horizontal, ombre nette. Le résultat "
+                "est une estimation : il n'est ni enregistré, ni utilisé pour régler l'horloge.",
+                color=MUTED,
+                wrap=500,
+            )
+            fields = (
+                ("Date (locale)", "estimate_date", "", "JJ/MM/AAAA"),
+                ("Précision de mesure", "estimate_precision", "1 cm", "± sur chaque longueur"),
+                ("Hauteur du poteau", "estimate_height", "100 cm", "ex. 100 cm ou 1,5 m"),
+                ("Longueur de l'ombre", "estimate_shadow", "", "du pied du poteau au bout"),
+            )
+            with dpg.table(header_row=False, policy=dpg.mvTable_SizingStretchSame):
+                dpg.add_table_column()
+                dpg.add_table_column()
+                for row in (fields[:2], fields[2:]):
+                    with dpg.table_row():
+                        for label, tag, value, hint in row:
+                            with dpg.group():
+                                dpg.add_text(label)
+                                dpg.add_input_text(
+                                    tag=tag, default_value=value, hint=hint, width=-1
+                                )
+                            dpg.bind_item_font(tag, self.fonts["mono"])
+            dpg.add_text("L'ombre tombe vers", color=MUTED)
+            dpg.add_radio_button(
+                list(_SIDES), tag="estimate_side", default_value=_SIDES[0], horizontal=True
+            )
+            dpg.add_button(
+                label="Estimer",
+                tag="estimate_run",
+                width=-1,
+                height=44,
+                callback=self.run_estimate,
+            )
+            dpg.add_text("", tag="estimate_error", color=ERROR, wrap=500)
+            with dpg.child_window(
+                tag="estimate_result", height=170, border=True, no_scrollbar=True, show=False
+            ):
+                dpg.add_text(
+                    "ESTIMATION SOLAIRE — NON VÉRIFIÉE", tag="estimate_label", color=ACCENT
+                )
+                with dpg.group(horizontal=True):
+                    dpg.add_text("", tag="estimate_time")
+                    with dpg.group():
+                        dpg.add_spacer(height=14)
+                        dpg.add_text("", tag="estimate_margin", color=MUTED)
+                dpg.add_text("", tag="estimate_detail", color=MUTED, wrap=480)
+            with dpg.group(horizontal=True):
+                dpg.add_spacer(width=400)
+                dpg.add_button(label="Fermer", width=110, height=44, callback=self.close_estimate)
+        dpg.bind_item_font("estimate_label", self.fonts["label"])
+        dpg.bind_item_font("estimate_time", self.fonts["title"])
+        dpg.bind_item_font("estimate_margin", self.fonts["mono"])
+        dpg.bind_item_font("estimate_detail", self.fonts["small"])
+        dpg.bind_item_theme("estimate_run", "primary_button")
+        dpg.bind_item_theme("estimate_result", "panel")
 
     def _build_settings(self) -> None:
         with dpg.window(
@@ -476,15 +616,48 @@ class CelestiaGui:
         self.problem = None
         self.close_settings()
 
+    # Solar estimate (D-056) ----------------------------------------------------
+
+    def open_estimate(self) -> None:
+        """Show the solar estimate dialog (offered while the time is hidden)."""
+        dpg.set_value("estimate_error", "")
+        dpg.configure_item("estimate_result", show=False)
+        dpg.configure_item("estimate", show=True)
+
+    def close_estimate(self) -> None:
+        """Hide the solar estimate dialog; nothing is kept."""
+        dpg.configure_item("estimate", show=False)
+
+    def run_estimate(self) -> None:
+        """Compute and show the estimate, or the error of the entries."""
+        try:
+            result = solar_estimate(
+                dpg.get_value("estimate_date"),
+                dpg.get_value("estimate_height"),
+                dpg.get_value("estimate_shadow"),
+                dpg.get_value("estimate_precision"),
+                dpg.get_value("estimate_side") == _SIDES[0],
+                self.settings,
+            )
+        except ValueError as error:
+            dpg.set_value("estimate_error", str(error))
+            dpg.configure_item("estimate_result", show=False)
+            return
+        dpg.set_value("estimate_error", "")
+        dpg.set_value("estimate_time", result.time)
+        dpg.set_value("estimate_margin", result.margin)
+        dpg.set_value("estimate_detail", result.detail)
+        dpg.configure_item("estimate_result", show=True)
+
     # Refresh --------------------------------------------------------------
 
     def hemisphere(self) -> Hemisphere:
         """Return the hemisphere of the current settings (read by :class:`AstroWorker`)."""
         return hemisphere_of(self.settings)
 
-    def view(self) -> MainView:
-        """Return the view of the current instant."""
-        reading = self.clock.read()
+    def view(self, reading: ClockReading | None = None) -> MainView:
+        """Return the view of the current instant (or of ``reading``)."""
+        reading = self.clock.read() if reading is None else reading
         hemisphere = self.hemisphere()
         astro = self.astro.astro
         if astro is not None and astro.hemisphere is not hemisphere:
@@ -492,12 +665,35 @@ class CelestiaGui:
         last = self.clock.last_synchronisation_mono_ns()
         age = None if last is None else self._monotonic_ns() - last
         return build_main_view(
-            reading, astro, self.settings, hemisphere, self.sync.servers, self.problem, age
+            reading,
+            astro,
+            self.settings,
+            hemisphere,
+            self.sync.servers,
+            self.problem,
+            age,
+            self.sync.gps_port,
         )
+
+    def refresh_shadow(self, reading: ClockReading) -> bool:
+        """Recompute the gnomon shadow once per second; return True if it changed."""
+        latitude, longitude = self.settings.latitude_deg, self.settings.longitude_deg
+        if reading.utc is None:
+            return False
+        key = (reading.utc.days, reading.utc.tod_ns // NS_PER_S, latitude, longitude)
+        if key == self._shadow_key:
+            return False
+        self._shadow_key = key
+        if latitude is None or longitude is None:
+            self.shadow = shadow_view(None)
+        else:
+            self.shadow = shadow_view(sun_position(reading.utc, latitude, longitude))
+        return True
 
     def update(self) -> MainView:
         """Refresh every widget from one clock reading; return the view shown."""
-        view = self.view()
+        reading = self.clock.read()
+        view = self.view(reading)
         values = {
             "time": view.time_main,
             "millis": view.time_ms,
@@ -534,6 +730,9 @@ class CelestiaGui:
         dpg.configure_item("notes", show=bool(view.notes))
         dpg.configure_item("date_group", show=not view.masked)
         dpg.configure_item("astro_panels", show=not view.masked and bool(view.season))
+        dpg.configure_item("shadow_panel", show=not view.masked)
+        if self.refresh_shadow(reading):
+            self._show_shadow()
         self._update_sync(view)
         self._draw_moon(view)
         if self.fit_viewport:
@@ -575,9 +774,64 @@ class CelestiaGui:
         elapsed = (self._monotonic_ns() - self._started_ns) / 1e9
         dpg.set_value(
             "sync_text",
-            f"Synchronisation NTP en cours…  ({elapsed:.0f} s / {MAX_SYNC_DURATION_S:.0f} s max.)",
+            f"Synchronisation NTP en cours (puis GPS USB si besoin)…  "
+            f"({elapsed:.0f} s / {MAX_SYNC_DURATION_S:.0f} s max.)",
         )
         dpg.set_value("sync_bar", min(1.0, elapsed / MAX_SYNC_DURATION_S))
+
+    def _show_shadow(self) -> None:
+        shadow = self.shadow
+        for tag, value in (
+            ("shadow_message", shadow.message),
+            ("shadow_direction", shadow.direction),
+            ("shadow_compass", shadow.compass),
+            ("shadow_length", shadow.length),
+            ("shadow_example", shadow.example),
+            ("sun_position", shadow.sun),
+        ):
+            dpg.set_value(tag, value)
+        dpg.configure_item("shadow_message", show=bool(shadow.message))
+        dpg.configure_item("shadow_values", show=shadow.shadow_end is not None)
+        dpg.configure_item("sun_values", show=bool(shadow.sun))
+        self._draw_rose(shadow)
+
+    def _draw_rose(self, shadow: ShadowView) -> None:
+        dpg.delete_item("rose", children_only=True)
+        centre = ROSE_SIZE / 2
+        for ring in ROSE_RINGS:
+            dpg.draw_circle(
+                (centre, centre), ring * ROSE_UNIT, parent="rose", color=_rgba(BORDER), thickness=1
+            )
+            diagonal = ring * ROSE_UNIT * 0.7071
+            dpg.draw_text(
+                (centre + diagonal + 2, centre + diagonal - 2),
+                f"×{ring:g}".replace(".", ","),
+                parent="rose",
+                color=_rgba(MUTED, 160),
+                size=11,
+            )
+        reach = ROSE_RINGS[-1] * ROSE_UNIT
+        dpg.draw_line((centre, centre - reach), (centre, centre + reach), parent="rose",
+                      color=_rgba(BORDER))  # fmt: skip
+        dpg.draw_line((centre - reach, centre), (centre + reach, centre), parent="rose",
+                      color=_rgba(BORDER))  # fmt: skip
+        for letter, x, y in (
+            ("N", centre - 4, 0),
+            ("S", centre - 4, ROSE_SIZE - 15),
+            ("E", ROSE_SIZE - 10, centre - 8),
+            ("O", 0, centre - 8),
+        ):
+            dpg.draw_text((x, y), letter, parent="rose", color=_rgba(MUTED), size=14)
+        if shadow.sun_point is not None:
+            dpg.draw_line((centre, centre), shadow.sun_point, parent="rose",
+                          color=_rgba(ACCENT, 90), thickness=1)  # fmt: skip
+            dpg.draw_circle(shadow.sun_point, 7, parent="rose", color=_rgba(ACCENT),
+                            fill=_rgba(ACCENT))  # fmt: skip
+        if shadow.shadow_end is not None:
+            dpg.draw_line((centre, centre), shadow.shadow_end, parent="rose", color=_rgba(TEXT),
+                          thickness=5)  # fmt: skip
+        dpg.draw_circle((centre, centre), 6, parent="rose", color=_rgba(ACCENT),
+                        fill=_rgba(ACCENT))  # fmt: skip
 
     def _draw_moon(self, view: MainView) -> None:
         key = (view.moon_fraction_text, view.moon_waxing, view.south)
@@ -641,7 +895,7 @@ def main() -> int:  # pragma: no cover - needs a display; logic tested through C
         dpg.create_viewport(
             title=WINDOW_TITLE,
             width=VIEWPORT_SIZE[0],
-            height=VIEWPORT_SIZE[1],
+            height=min(VIEWPORT_SIZE[1], _work_area_height()),
             min_width=760,
             min_height=560,
             small_icon=str(ICON_PATH),

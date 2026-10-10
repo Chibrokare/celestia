@@ -22,10 +22,23 @@ from celestia.app.display import (
     hemisphere_of,
     render_text,
 )
-from celestia.astro.timescales import tai_ns_to_tt_ns
+from celestia.astro.timescales import tai_ns_to_tt_ns, utc_to_tai_ns
 from celestia.timesource.anchor import ANCHOR_FILE_NAME, AnchorKeeper
 from celestia.timesource.clock import ReferenceClock
 from celestia.timesource.constants import RESYNC_INTERVAL_NS, RETRY_INTERVAL_NS
+from celestia.timesource.gps import (
+    GPS_LATENCY_MAX_NS,
+    GPS_SOURCE_PREFIX,
+    LISTEN_NS,
+    GpsFix,
+    SerialPort,
+    candidate_ports,
+    gps_port,
+    open_port,
+    read_fixes,
+    synchronise_gps,
+    with_gps_fallback,
+)
 from celestia.timesource.ntp import (
     DEFAULT_SERVERS,
     MAX_SYNC_DURATION_S,
@@ -61,8 +74,14 @@ def enable_ansi(platform: str = sys.platform) -> bool:
 
 
 _NS_PER_S: Final = 1_000_000_000
-FIRST_SYNC_WAIT_S: Final = MAX_SYNC_DURATION_S + 5.0
-"""--once waits at most this long for the first synchronisation."""
+FIRST_SYNC_WAIT_S: Final = MAX_SYNC_DURATION_S + LISTEN_NS / _NS_PER_S + 5.0
+"""--once waits at most this long for the first synchronisation (NTP, then one GPS port)."""
+GPS_TEST_FIXES: Final = 10
+
+
+def synchronise_sources() -> Synchronisation:
+    """Synchronise with NTP, or with the USB GPS receiver if NTP fails (D-057)."""
+    return with_gps_fallback(synchronise, synchronise_gps)
 
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
@@ -76,6 +95,11 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
         help="tester chaque adresse des serveurs NTP indiqués (par défaut : la liste fixe), "
         "puis quitter",
     )
+    parser.add_argument(
+        "--gps-test",
+        action="store_true",
+        help="écouter les récepteurs GPS USB et mesurer leur latence contre NTP, puis quitter",
+    )
     parser.add_argument("--latitude", type=float, help="latitude WGS 84 en degrés décimaux")
     parser.add_argument("--longitude", type=float, help="longitude WGS 84 en degrés décimaux")
     parser.add_argument("--offset", type=int, help="décalage fixe en minutes (ex. 180 = UTC+03:00)")
@@ -88,7 +112,7 @@ class SyncWorker:
     def __init__(
         self,
         clock: ReferenceClock,
-        sync: Callable[[], Synchronisation] = synchronise,
+        sync: Callable[[], Synchronisation] = synchronise_sources,
         on_sync: Callable[[Synchronisation], object] | None = None,
     ) -> None:
         """Prepare the worker; :meth:`start` launches it.
@@ -100,6 +124,7 @@ class SyncWorker:
         self._on_sync = on_sync
         self.succeeded = False
         self.servers = 0
+        self.gps_port: str | None = None
         self.reports: tuple[ServerReport, ...] = ()
         self.last_error: str | None = None
         self.first_done = threading.Event()
@@ -118,6 +143,7 @@ class SyncWorker:
                 self._on_sync(result)
             self.succeeded = True
             self.servers = len(result.accepted)
+            self.gps_port = gps_port(result)
             self.reports = result.reports
             self.last_error = None
         self.first_done.set()
@@ -148,7 +174,7 @@ def start_clock(
     restored = keeper.restored()
     if restored is not None:
         clock.restore(restored)
-    return clock, SyncWorker(clock, synchronise if sync is None else sync, keeper.record)
+    return clock, SyncWorker(clock, synchronise_sources if sync is None else sync, keeper.record)
 
 
 _REASONS: Final = (
@@ -161,6 +187,12 @@ _REASONS: Final = (
     ("kiss-o'-death", "refus du serveur (kiss-o'-death)"),
     ("not synchronised", "serveur non synchronisé"),
     ("does not match", "réponse ne correspondant pas à la requête"),
+    ("no GPS receiver", "aucun récepteur GPS USB détecté"),
+    ("cannot open port", "port série inaccessible (utilisé par un autre logiciel ?)"),
+    ("no NMEA data", "aucune trame NMEA (pas un récepteur GPS)"),
+    ("no valid GPS fix", "pas de position valide (antenne sans vue dégagée du ciel ?)"),
+    ("week rollover", "date GPS invalide (récepteur ancien : semaine GPS)"),
+    ("inconsistent GPS times", "trames GPS incohérentes entre elles"),
 )
 
 
@@ -183,6 +215,12 @@ def server_lines(reports: Sequence[ServerReport]) -> list[str]:
     """Return one diagnostic line per NTP server."""
     lines = ["  Serveurs NTP :"]
     for report in reports:
+        if report.server.startswith(GPS_SOURCE_PREFIX) and report.error_ns is not None:
+            lines.append(
+                f"    ✓ {report.server} — borne ±{_ms(report.error_ns)} "
+                f"(latence de sortie supposée ≤ {_ms(GPS_LATENCY_MAX_NS)})"
+            )
+            continue
         if report.delay_ns is None or report.error_ns is None or report.deviation_ns is None:
             lines.append(f"    ✗ {report.server} — {explain(report.reason)}")
             continue
@@ -244,6 +282,75 @@ def ntp_test(
     return 0
 
 
+def gps_latency_lines(
+    device: str, fixes: Sequence[GpsFix], clock: ReferenceClock | None
+) -> list[str]:
+    """Return the ``--gps-test`` lines of one port: fixes and, with NTP, measured latency."""
+    if not fixes:
+        return [f"    ✗ {device} — aucune position valide reçue"]
+    last = fixes[-1].utc.calendar()
+    lines = [
+        f"    ✓ {device} — {len(fixes)} positions, dernière "
+        f"{last.hour:02d}:{last.minute:02d}:{last.second:02d} UTC"
+    ]
+    if clock is None:
+        lines.append("      Latence non mesurée : synchronisation NTP indisponible.")
+        return lines
+    latencies = []
+    bound = 0
+    for fix in fixes:
+        reading = clock.read(fix.mono_ns)
+        if reading.tai_ns is None or reading.uncertainty_ns is None:  # pragma: no cover
+            continue
+        latencies.append(reading.tai_ns - utc_to_tai_ns(fix.utc))
+        bound = max(bound, reading.uncertainty_ns)
+    latencies.sort()
+    lines.append(
+        f"      Latence mesurée (début de trame - seconde UTC) : min {_ms(latencies[0])}, "
+        f"médiane {_ms(latencies[len(latencies) // 2])}, max {_ms(latencies[-1])} "
+        f"(± {_ms(bound)} NTP) ; hypothèse actuelle ≤ {_ms(GPS_LATENCY_MAX_NS)}"
+    )
+    return lines
+
+
+def gps_test(  # noqa: PLR0913, PLR0917 - injected collaborators
+    output: TextIO,
+    sync: Callable[[], Synchronisation] = synchronise,
+    lister: Callable[[], list[str]] = candidate_ports,
+    opener: Callable[[str], SerialPort] = open_port,
+    monotonic_ns: Callable[[], int] = time.perf_counter_ns,
+    fixes_wanted: int = GPS_TEST_FIXES,
+) -> int:
+    """Listen to each serial port and measure the receiver latency against NTP; return 0."""
+    output.write("Test GPS : synchronisation NTP de référence…\n")
+    output.flush()
+    clock: ReferenceClock | None = None
+    try:
+        result = sync()
+    except SynchronisationError as error:
+        output.write(f"  NTP indisponible ({error}) : latence non mesurable.\n")
+    else:
+        clock = ReferenceClock(monotonic_ns)
+        clock.apply(result)
+        output.write(f"  NTP : ± {_ms(result.error_ns)}\n")
+    devices = lister()
+    if not devices:
+        output.write("  Aucun port série détecté.\n")
+        return 0
+    for device in devices:
+        try:
+            port = opener(device)
+        except OSError as error:
+            output.write(f"    ✗ {device} — {explain(f'cannot open port: {error}')}\n")
+            continue
+        try:
+            fixes, _ = read_fixes(port, monotonic_ns, fixes_wanted, (fixes_wanted + 3) * _NS_PER_S)
+        finally:
+            port.close()
+        output.write("\n".join(gps_latency_lines(device, fixes, clock)) + "\n")
+    return 0
+
+
 def frame(
     clock: ReferenceClock,
     worker: SyncWorker,
@@ -258,7 +365,9 @@ def frame(
         hemisphere = hemisphere_of(settings)
         if astro_is_stale(astro, tt_ns, hemisphere):
             astro = compute_astro(tt_ns, hemisphere)
-    text = render_text(build_snapshot(reading, astro, settings, worker.servers, problem))
+    text = render_text(
+        build_snapshot(reading, astro, settings, worker.servers, problem, worker.gps_port)
+    )
     if worker.last_error is not None:
         text += "\n  ! Dernière synchronisation échouée (détail ci-dessous)."
     if worker.reports:
@@ -269,6 +378,8 @@ def frame(
 def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
     """Run the console prototype; return the exit status."""
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
+    if arguments.gps_test:
+        return gps_test(output)
     if arguments.ntp_test is not None:
         if arguments.ntp_test:
             return ntp_test(output, arguments.ntp_test)
@@ -297,7 +408,10 @@ def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
     astro: AstroState | None = None
     try:
         if arguments.once:
-            output.write(f"Synchronisation NTP en cours (au plus {FIRST_SYNC_WAIT_S:.0f} s)…\n")
+            output.write(
+                f"Synchronisation NTP en cours, puis GPS USB si NTP échoue "
+                f"(au plus {FIRST_SYNC_WAIT_S:.0f} s)…\n"
+            )
             output.flush()
             finished = worker.first_done.wait(FIRST_SYNC_WAIT_S)
             text, _ = frame(clock, worker, settings, astro, problem)

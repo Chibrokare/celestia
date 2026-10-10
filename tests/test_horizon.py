@@ -112,6 +112,7 @@ def test_estimate_round_trip(hour: int, morning: bool) -> None:
     assert estimate is not None
     assert abs(estimate.tt_ns - utc_to_tt_ns(utc)) < 2 * NS_PER_S
     assert 30 * NS_PER_S < estimate.uncertainty_ns < 15 * 60 * NS_PER_S
+    assert (estimate.tt_ns < estimate.solar_noon_tt_ns) is morning
 
 
 def test_estimate_edge_cases() -> None:

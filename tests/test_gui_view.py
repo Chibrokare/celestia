@@ -214,3 +214,140 @@ def test_restored_source(astro: AstroState) -> None:
         view.source
         == "Dernière synchro conservée (lancement précédent) · dernière synchro il y a 3 h"
     )
+
+
+# --- GPS source (D-057) -------------------------------------------------------------------------
+
+
+def test_gps_source(astro: AstroState) -> None:
+    view = build_main_view(READING, astro, SAINTE_MARIE, Hemisphere.SOUTH, 1, None, 0, "COM4")
+    assert view.source == "GPS USB (COM4) + compteur monotone · dernière synchro il y a 0 s"
+
+
+# --- Gnomon shadow (D-056) ----------------------------------------------------------------------
+
+
+def test_compass_points() -> None:
+    from celestia.app.gui_view import compass_point  # noqa: PLC0415
+
+    assert [compass_point(a) for a in (0, 11.2, 11.3, 90, 258.7, 348.8, 359.9, -90)] == [
+        "N", "N", "NNE", "E", "OSO", "N", "N", "O",
+    ]  # fmt: skip
+
+
+def test_rose_point_north_up_east_right() -> None:
+    from celestia.app.gui_view import rose_point  # noqa: PLC0415
+
+    assert rose_point(0, 10, 100) == pytest.approx((100, 90))
+    assert rose_point(90, 10, 100) == pytest.approx((110, 100))
+    assert rose_point(270, 10, 100) == pytest.approx((90, 100))
+
+
+def test_shadow_view_matches_mockup() -> None:
+    from celestia.app.gui_view import ROSE_SIZE, ROSE_UNIT, shadow_view  # noqa: PLC0415
+    from celestia.astro.horizon import sun_position  # noqa: PLC0415
+
+    # Mockup A: Sainte-Marie, 10 Oct 2026 09:00 UTC+3 → shadow 258.7° OSO, 0.76 times the height.
+    position = sun_position(utc_from_calendar(2026, 10, 10, 6, 0, 0), -16.83333, 49.91666)
+    view = shadow_view(position)
+    assert (view.direction, view.compass) == ("258,7°", "OSO")
+    assert view.length == "0,76 × hauteur"
+    assert view.example == "76 cm pour un poteau de 1 m"
+    assert view.sun == "azimut 78,7° · hauteur 52,6°"
+    assert view.message == ""
+    assert view.shadow_end is not None
+    centre = ROSE_SIZE / 2
+    x, y = view.shadow_end
+    assert math.hypot(x - centre, y - centre) == pytest.approx(0.7644 * ROSE_UNIT, rel=1e-3)
+    assert x < centre  # towards the west
+
+
+def test_shadow_view_long_night_and_missing() -> None:
+    from celestia.app.gui_view import ROSE_RINGS, ROSE_SIZE, ROSE_UNIT, shadow_view  # noqa: PLC0415
+    from celestia.astro.horizon import SunPosition  # noqa: PLC0415
+
+    long_shadow = shadow_view(SunPosition(90.0, 3.0, 270.0, 19.08))
+    assert long_shadow.length == "19,08 × hauteur (hors échelle)"
+    assert long_shadow.example == "19,1 m pour un poteau de 1 m"
+    assert long_shadow.shadow_end == pytest.approx(
+        (ROSE_SIZE / 2 - ROSE_RINGS[-1] * ROSE_UNIT, ROSE_SIZE / 2)
+    )
+    night = shadow_view(SunPosition(250.0, -12.34, 70.0, None))
+    assert night.message == "Soleil sous l'horizon : pas d'ombre."
+    assert night.sun == "azimut 250,0° · hauteur −12,3°"
+    assert night.shadow_end is None
+    assert night.sun_point is not None
+    missing = shadow_view(None)
+    assert missing.message.startswith("Renseigner les coordonnées")
+    assert missing.sun_point is None
+
+
+# --- Solar estimate (D-056) ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("76", 76.0), ("76 cm", 76.0), ("0,76 m", 76.0), ("760 mm", 76.0), ("1.5M", 150.0)],
+)
+def test_parse_length(text: str, expected: float) -> None:
+    from celestia.app.gui_view import parse_length  # noqa: PLC0415
+
+    assert parse_length(text, "Longueur") == pytest.approx(expected)
+
+
+def test_parse_length_errors() -> None:
+    from celestia.app.gui_view import parse_length  # noqa: PLC0415
+
+    with pytest.raises(ValueError, match="format non reconnu"):
+        parse_length("76 pouces", "Longueur")
+    with pytest.raises(ValueError, match="supérieure à 0"):
+        parse_length("0", "Longueur")
+    assert parse_length("0", "Précision", allow_zero=True) == 0.0
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("10 octobre", "format non reconnu"),
+        ("10/10/1960", "année hors bornes"),
+        ("10/13/2026", "mois invalide"),
+        ("31/04/2026", "jour invalide"),
+    ],
+)
+def test_parse_local_date_errors(text: str, message: str) -> None:
+    from celestia.app.gui_view import parse_local_date  # noqa: PLC0415
+
+    with pytest.raises(ValueError, match=message):
+        parse_local_date(text)
+
+
+def test_parse_local_date() -> None:
+    from celestia.app.gui_view import parse_local_date  # noqa: PLC0415
+    from celestia.calendar.gregorian import days_from_civil  # noqa: PLC0415
+
+    day = days_from_civil(2026, 10, 10)
+    assert parse_local_date("10/10/2026") == parse_local_date(" 2026-10-10 ") == day
+    assert parse_local_date("1.2.2027") == days_from_civil(2027, 2, 1)
+
+
+def test_solar_estimate_matches_mockup() -> None:
+    from celestia.app.gui_view import solar_estimate  # noqa: PLC0415
+
+    # Mockup B: 76 cm shadow of a 100 cm stick, ±1 cm on each length, morning → ≈ 09:00 ± 3 min.
+    view = solar_estimate("10/10/2026", "100 cm", "76,4 cm", "1 cm", True, SAINTE_MARIE)
+    assert (view.time, view.margin) == ("≈ 09:00", "± 3 min · UTC+03:00")
+    assert view.detail.startswith("Hauteur du Soleil 52,6° · midi solaire 11:27\n")
+    assert view.detail.endswith("(poteau vertical et sol horizontal supposés).")
+
+
+def test_solar_estimate_near_noon_and_errors() -> None:
+    from celestia.app.gui_view import solar_estimate  # noqa: PLC0415
+
+    near_noon = solar_estimate("10/10/2026", "100", "19", "1", False, SAINTE_MARIE)
+    assert "mesurer plus loin de midi" in near_noon.detail
+    with pytest.raises(ValueError, match="coordonnées"):
+        solar_estimate("10/10/2026", "100", "76", "1", True, Settings())
+    with pytest.raises(ValueError, match="Aucune ombre de cette longueur le matin"):
+        solar_estimate("10/10/2026", "100", "1", "0", True, SAINTE_MARIE)
+    with pytest.raises(ValueError, match="l'après-midi"):
+        solar_estimate("10/10/2026", "100", "1", "0", False, SAINTE_MARIE)

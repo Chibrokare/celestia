@@ -9,7 +9,17 @@ from collections.abc import Sequence
 from typing import Final
 
 CONSOLE_OPTIONS: Final = frozenset(
-    {"--console", "--once", "--ntp-test", "--latitude", "--longitude", "--offset", "-h", "--help"}
+    {
+        "--console",
+        "--once",
+        "--ntp-test",
+        "--gps-test",
+        "--latitude",
+        "--longitude",
+        "--offset",
+        "-h",
+        "--help",
+    }
 )
 
 

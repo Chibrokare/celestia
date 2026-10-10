@@ -24,7 +24,7 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 - Utilisation du fuseau horaire Windows.
 - Installation, services Windows, droits administrateur.
 - Toute dépendance réseau après la première synchronisation.
-- GPS (D-015).
+- GPS : non retenu en v1.0 (D-015), révisé : récepteur USB NMEA en repli de NTP (D-057).
 
 ## 3. Contraintes non fonctionnelles
 
@@ -49,6 +49,7 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 | Rang | Source | Rôle | Exactitude |
 |---|---|---|---|
 | 1 | NTP (client SNTP interne, D-039 ; 9 serveurs, D-040, D-048) | Étalon : met à l'heure et calibre la RTC | ~1 à quelques dizaines de ms (Internet) |
+| 1 bis | Récepteur GPS USB NMEA (D-057) | Repli quand NTP échoue ; fonctionne sans réseau, y compris après redémarrage | ±0,26 s (latence supposée ≤ 500 ms, à mesurer, R-23) ; rang face à la RTC : Q-016 |
 | 2 | RTC externe TCXO | Référence maîtresse hors ligne, survit aux redémarrages | ±2 ppm non calibrée (0–40 °C) ; résiduel calibré à mesurer |
 | 3 | Horloge monotone (`perf_counter_ns`) | Interpolation infra-seconde entre deux fronts de la RTC | Dérive PC sans effet notable sur 1 s (µs) |
 | — | Horloge système Windows | **Jamais utilisée** | — |
@@ -206,12 +207,13 @@ Exactitude mesurée contre JPL Horizons (DE441) : longitude ≤ 0,35" (1975-2026
 
 ## 7. Architecture cible (proposition, non actée)
 
-Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`, `calendar.year`, `timesource.sntp`, `timesource.ntp`, `timesource.clock`, `timesource.state`, `app.display`, `app.console`, `app.gui_view`, `app.gui`. Restent : `timesource.rtc`, `firmware/`, build `.exe`.
+Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`, `calendar.year`, `timesource.sntp`, `timesource.ntp`, `timesource.clock`, `timesource.state`, `timesource.anchor`, `timesource.gps`, `astro.horizon`, `app.display`, `app.console`, `app.gui_view`, `app.gui`. Restent : `timesource.rtc`, `firmware/`, build `.exe`.
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|
 | `timesource.sntp` | Client SNTP horodaté par le compteur monotone | stdlib (`socket`) |
 | `timesource.ntp` | Plusieurs serveurs, combinaison, rejet des faux-tickers | stdlib |
+| `timesource.gps` | Récepteur GPS USB : trames RMC, salves horodatées, intersection (D-057) | `pyserial` |
 | `timesource.rtc` | Protocole USB-CDC, lecture des fronts, écriture contrôlée, OSF, cavalier, EEPROM, température | `pyserial` |
 | `timesource.clock` | Fusion des sources, interpolation, incertitude, état | stdlib |
 | `timesource.state` | Réglages signés (coordonnées, décalage ; calibration RTC à venir) | stdlib |

@@ -202,3 +202,64 @@ def test_update_fits_viewport_when_enabled(tmp_path: Path, monkeypatch: pytest.M
     gui.fit_viewport = True
     gui.update()
     assert calls == [True]
+
+
+@pytest.mark.usefixtures("context")
+def test_shadow_panel_night_day_and_no_place(tmp_path: Path) -> None:
+    gui, mono = _make(tmp_path)
+    gui.update()  # 00:05 at Sainte-Marie: Sun below the horizon
+    assert dpg.get_item_configuration("shadow_panel")["show"]
+    assert dpg.get_value("shadow_message") == "Soleil sous l'horizon : pas d'ombre."
+    assert not dpg.get_item_configuration("shadow_values")["show"]
+    assert dpg.get_item_configuration("sun_values")["show"]
+    night = dpg.get_item_children("rose", 2)
+    gui.update()
+    assert dpg.get_item_children("rose", 2) == night  # same second: not redrawn
+    mono.now = MONO + (8 * 3600 + 54 * 60 + 43) * NS_PER_S  # 09:00:00 local
+    gui.update()
+    assert dpg.get_value("shadow_direction") == "258,7°"
+    assert dpg.get_value("shadow_compass") == "OSO"
+    assert dpg.get_value("shadow_length") == "0,76 × hauteur"
+    assert dpg.get_item_configuration("shadow_values")["show"]
+    assert len(dpg.get_item_children("rose", 2)) > len(night)
+    gui.settings = Settings(None, None, 180)
+    mono.now += NS_PER_S
+    gui.update()
+    assert dpg.get_value("shadow_message").startswith("Renseigner les coordonnées")
+    assert not dpg.get_item_configuration("sun_values")["show"]
+
+
+@pytest.mark.usefixtures("context")
+def test_estimate_dialog(tmp_path: Path) -> None:
+    gui, _ = _make(tmp_path, synced=False)
+    view = gui.update()
+    assert view.masked
+    assert not dpg.get_item_configuration("shadow_panel")["show"]
+    assert dpg.get_item_configuration("estimate_open")["show"]
+    gui.open_estimate()
+    assert dpg.get_item_configuration("estimate")["show"]
+    gui.run_estimate()
+    assert dpg.get_value("estimate_error").startswith("Date : format non reconnu")
+    assert not dpg.get_item_configuration("estimate_result")["show"]
+    dpg.set_value("estimate_date", "10/10/2026")
+    dpg.set_value("estimate_shadow", "76,4 cm")
+    gui.run_estimate()
+    assert dpg.get_value("estimate_error") == ""
+    assert dpg.get_value("estimate_time") == "≈ 09:00"
+    assert dpg.get_value("estimate_margin") == "± 3 min · UTC+03:00"
+    assert dpg.get_item_configuration("estimate_result")["show"]
+    assert gui.clock.read().utc is None  # the estimate never sets the clock (D-006)
+    dpg.set_value("estimate_side", "l'est (après-midi)")
+    dpg.set_value("estimate_shadow", "1 cm")
+    gui.run_estimate()
+    assert dpg.get_value("estimate_error").startswith("Aucune ombre")
+    gui.close_estimate()
+    assert not dpg.get_item_configuration("estimate")["show"]
+
+
+@pytest.mark.usefixtures("context")
+def test_gps_source_shown(tmp_path: Path) -> None:
+    gui, _ = _make(tmp_path)
+    gui.sync.gps_port = "COM4"
+    gui.update()
+    assert dpg.get_value("source").startswith("GPS USB (COM4) + compteur monotone")

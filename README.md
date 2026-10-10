@@ -87,6 +87,7 @@ python -m celestia              # interface graphique (coordonnées et décalage
 python -m celestia --console    # prototype console, rafraîchi chaque seconde (Ctrl+C pour quitter)
 python -m celestia --once       # un seul affichage console
 python -m celestia --ntp-test   # test de chaque adresse des serveurs NTP
+python -m celestia --gps-test   # écoute des récepteurs GPS USB, latence mesurée contre NTP
 ```
 
 ## Fabrication de l'exécutable

@@ -8,6 +8,9 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Récepteur GPS USB (NMEA, `timesource.gps`) : synchronisation de repli quand NTP échoue, sans réseau et après redémarrage ; source affichée « GPS USB (COMx) » ; test `--gps-test` (latence mesurée contre NTP).
+- Panneau « Ombre du gnomon » : rose des vents (poteau vu de dessus, ombre, Soleil), direction de l'ombre en degrés et point cardinal, longueur relative, azimut et hauteur du Soleil.
+- « Estimer l'heure au soleil (sans réseau) » quand l'heure est masquée : date, hauteur du poteau, longueur d'ombre, précision, côté → estimation ± marge, midi solaire ; jamais utilisée par l'horloge.
 - `astro.horizon` : position locale du Soleil (azimut, hauteur réfractée), ombre d'un poteau vertical, estimation de l'heure à partir d'une ombre mesurée ; références JPL Horizons (écart ≤ 11″).
 - Lancement hors ligne : reprise sur la dernière synchronisation conservée dans la même session de démarrage (`timesource.anchor`, statut NON VÉRIFIÉ) ; nouvelles tentatives NTP toutes les 2 min tant qu'aucune n'a réussi.
 - `tools/build_exe.py` affiche les tailles d'icône intégrées à l'exécutable.
