@@ -229,6 +229,7 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `as
 | `calendar.year` | Heure affichée (UTC + décalage), progression de l'année | stdlib |
 | `app.display` | Modèle d'affichage (valeurs et libellés de la maquette) | stdlib |
 | `app.console` | Prototype console `python -m celestia` | stdlib |
+| `astro.horizon` | Soleil local (azimut, hauteur), ombre du gnomon, estimation solaire (D-056) | stdlib (`math`) |
 | `app.gui_view` | Modèle de l'interface : libellés, couleurs d'état, disque lunaire, saisie des coordonnées (décimal ou DMS) | stdlib |
 | `app.gui` | Interface graphique, formulaire « Réglages », 30 Hz (D-044) ; calculs astronomiques en tâche de fond (D-045) | Dear PyGui (D-020) |
 | `firmware/` | RP2040 : horodatage du front 1 Hz, protocole, contrôle du cavalier, accès EEPROM | C, Pico SDK (D-022) |

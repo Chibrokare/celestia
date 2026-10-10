@@ -8,6 +8,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- `astro.horizon` : position locale du Soleil (azimut, hauteur réfractée), ombre d'un poteau vertical, estimation de l'heure à partir d'une ombre mesurée ; références JPL Horizons (écart ≤ 11″).
 - Lancement hors ligne : reprise sur la dernière synchronisation conservée dans la même session de démarrage (`timesource.anchor`, statut NON VÉRIFIÉ) ; nouvelles tentatives NTP toutes les 2 min tant qu'aucune n'a réussi.
 - `tools/build_exe.py` affiche les tailles d'icône intégrées à l'exécutable.
 - Logo CELESTIA (croissant et instant) : icône de l'exécutable et de la fenêtre, logo de l'en-tête, maître SVG ; générateur `tools/gen_icon.py`.

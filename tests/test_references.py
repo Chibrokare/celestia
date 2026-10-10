@@ -32,6 +32,12 @@ SHA256 = {
     "usno_moon_phases_2000_2030.json": (
         "c57c40d39adcfc237dcdeaf3f2266d4806e45755535df8a951042db8a1a453f4"
     ),
+    "horizons_sun_azel_stemarie.txt": (
+        "57b6b1ca7452481f56e89433db3923c605012973b2443504ab0142726b5a8ffa"
+    ),
+    "horizons_sun_azel_paris.txt": (
+        "76907c2d4addd2618c9db9d253823ffafd005325f460bdd05fe8a92d1f3396d7"
+    ),
     "usno_seasons_2000_2030.json": (
         "da86a40beca631496116e3483bbfc6697c38de035c817b6efae2327191d40f76"
     ),

@@ -1,0 +1,289 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+ Revised: July 31, 2013                  Sun                                 10
+
+ PHYSICAL PROPERTIES (updated 2024-Oct-30):
+  GM, km^3/s^2          = 132712440041.93938  Mass, 10^24 kg        = ~1988410
+  Vol. mean radius, km  = 695700              Volume, 10^12 km^3    = 1412000
+  Solar radius (IAU2015)= 695700 km           Mean density, g/cm^3  = 1.408
+  Radius (photosphere)  = 696500 km           Angular diam at 1 AU  = 1919.3"
+  Photosphere temp., K  = 6600 (bottom)       Photosphere temp., K  = 4400(top)
+  Photospheric depth    = ~500 km             Chromospheric depth   = ~2500 km
+  Flatness, f           = 0.00005             Adopted sid. rot. per.= 25.38 d
+  Surface gravity       =  274.0 m/s^2        Escape speed, km/s    =  617.7
+  Pole (RA,DEC), deg.   = (286.13, 63.87)     Obliquity to ecliptic = 7.25 deg.
+  Solar constant (1 AU) = 1367.6 W/m^2        Luminosity, 10^24 J/s = 382.8
+  Mass-energy conv rate = 4.260 x 10^9 kg/s   Effective temp, K     = 5772
+  Sunspot cycle         = 11.4 yr             Cycle 24 sunspot min. = 2008 A.D.
+
+  Motion relative to nearby stars = apex : R.A.= 271 deg.; DEC.= +30 deg.
+                                    speed: 19.4 km/s (0.0112 au/day)
+  Motion relative to 2.73K BB/CBR = apex : l= 264.7 +- 0.8; b= 48.2 +- 0.5 deg.
+                                    speed: 369 +-11 km/s
+*******************************************************************************
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Oct  9 22:55:31 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Sun (10)                        {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: (user defined site below)
+*******************************************************************************
+Start time      : A.D. 2026-Jan-01 00:00:00.0000 UT      
+Stop  time      : A.D. 2027-Jan-01 00:00:00.0000 UT      
+Step-size       : 3660 minutes
+*******************************************************************************
+Target pole/equ : IAU_SUN                         {East-longitude positive}
+Target radii    : 695700.0, 695700.0, 695700.0 km {Equator_a, b, pole_c}       
+Center geodetic : 2.3375, 48.8363, 1.5787E-12     {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 2.3375, 4206.15718, 4778.59573  {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Sun
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: YES (Earth refraction model)
+RA format       : DEG
+Time format     : CAL 
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261009.p270105                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-OCT-09. PREDICTS-> 2027-JAN-04
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+*******************************************************************************
+ Date__(UT)__HR:MN     Azi____(r-app)___Elev
+********************************************
+$$SOE
+ 2026-Jan-01 00:00  m    3.179592 -63.507912
+ 2026-Jan-03 13:00 *   195.606654  16.977540
+ 2026-Jan-06 02:00  m   54.025847 -53.433756
+ 2026-Jan-08 15:00 *   221.986520   8.257371
+ 2026-Jan-11 04:00  m   82.885496 -34.917809
+ 2026-Jan-13 17:00 N   244.999202  -6.104753
+ 2026-Jan-16 06:00 A   104.074813 -15.002507
+ 2026-Jan-18 19:00     266.815429 -24.150507
+ 2026-Jan-21 08:00 *   124.985632   3.051966
+ 2026-Jan-23 21:00  m  292.492612 -42.434044
+ 2026-Jan-26 10:00 *   149.501429  17.201626
+ 2026-Jan-28 23:00  m  331.747522 -55.930685
+ 2026-Jan-31 12:00 *   178.941669  23.893855
+ 2026-Feb-03 01:00  m   24.193870 -55.154755
+ 2026-Feb-05 14:00 *   209.703514  20.507084
+ 2026-Feb-08 03:00  m   62.092257 -40.187142
+ 2026-Feb-10 16:00 *   236.945436   8.493172
+ 2026-Feb-13 05:00      86.796502 -20.002335
+ 2026-Feb-15 18:00 N   260.836592  -7.961150
+ 2026-Feb-18 07:00 *   108.005757   0.634156
+ 2026-Feb-20 20:00  m  285.325132 -26.263060
+ 2026-Feb-23 09:00 *m  131.499916  18.886797
+ 2026-Feb-25 22:00  m  316.641462 -41.703387
+ 2026-Feb-28 11:00 *   161.551126  31.648478
+ 2026-Mar-03 00:00  m  359.021096 -47.418097
+ 2026-Mar-05 13:00 *   197.413267  33.815816
+ 2026-Mar-08 02:00  m   39.604912 -38.761865
+ 2026-Mar-10 15:00 *   230.553078  24.506384
+ 2026-Mar-13 04:00  m   68.382953 -20.932747
+ 2026-Mar-15 17:00 *   257.433291   8.342616
+ 2026-Mar-18 06:00 *m   90.852707   0.061804
+ 2026-Mar-20 19:00 Nm  281.838657  -9.433570
+ 2026-Mar-23 08:00 *m  113.386658  20.528691
+ 2026-Mar-25 21:00  m  309.027165 -25.776921
+ 2026-Mar-28 10:00 *   142.200924  38.013045
+ 2026-Mar-30 23:00  m  343.027507 -35.123926
+ 2026-Apr-02 12:00 *   182.091311  46.199036
+ 2026-Apr-05 01:00  m   19.909901 -32.610942
+ 2026-Apr-07 14:00 *   223.314108  40.296289
+ 2026-Apr-10 03:00  m   50.398358 -19.292487
+ 2026-Apr-12 16:00 *   254.268198  24.839190
+ 2026-Apr-15 05:00 Cm   74.064244  -0.223981
+ 2026-Apr-17 18:00 *m  278.896102   6.532709
+ 2026-Apr-20 07:00 *m   95.584503  20.270542
+ 2026-Apr-22 20:00 Nm  303.266344 -10.064055
+ 2026-Apr-25 09:00 *   120.993423  40.369990
+ 2026-Apr-27 22:00  m  331.433171 -22.044417
+ 2026-Apr-30 11:00 *   159.751630  54.633466
+ 2026-May-03 00:00  m    3.319247 -24.846140
+ 2026-May-05 13:00 *   210.844251  54.304230
+ 2026-May-08 02:00 Am   33.367675 -17.153284
+ 2026-May-10 15:00 *   248.695874  40.319080
+ 2026-May-13 04:00 Cm   58.027915  -1.864945
+ 2026-May-15 17:00 *m  274.274771  21.856192
+ 2026-May-18 06:00 *m   79.147225  16.734362
+ 2026-May-20 19:00 *m  296.615917   3.960248
+ 2026-May-23 08:00 *   101.099653  37.024588
+ 2026-May-25 21:00 Nm  320.624737 -10.102946
+ 2026-May-28 10:00 *   132.222233  55.258444
+ 2026-May-30 23:00  m  348.200078 -17.822535
+ 2026-Jun-02 12:00 *   185.854679  63.299999
+ 2026-Jun-05 01:00 Am   17.099226 -16.254295
+ 2026-Jun-07 14:00 *   236.439101  53.401799
+ 2026-Jun-10 03:00 Nm   43.087228  -5.968646
+ 2026-Jun-12 16:00 *m  265.649033  35.261466
+ 2026-Jun-15 05:00 *m   65.229514   9.545082
+ 2026-Jun-17 18:00 *m  287.348334  16.129373
+ 2026-Jun-20 07:00 *    86.063281  28.418060
+ 2026-Jun-22 20:00 Cm  308.751956  -0.444202
+ 2026-Jun-25 09:00 *   110.977168  47.598573
+ 2026-Jun-27 22:00 Am  333.245428 -12.880958
+ 2026-Jun-30 11:00 *   152.451598  62.169940
+ 2026-Jul-03 00:00  m    1.253992 -17.536765
+ 2026-Jul-05 13:00 *   211.940487  60.945674
+ 2026-Jul-08 02:00 Am   29.369560 -12.828362
+ 2026-Jul-10 15:00 *m  250.487952  45.064407
+ 2026-Jul-13 04:00 Cm   54.217456  -0.345565
+ 2026-Jul-15 17:00 *m  274.374102  25.194228
+ 2026-Jul-18 06:00 *    76.359536  16.207947
+ 2026-Jul-20 19:00 *m  295.095160   5.717146
+ 2026-Jul-23 08:00 *    99.528420  35.033303
+ 2026-Jul-25 21:00 Nm  317.857966 -10.466737
+ 2026-Jul-28 10:00 *   131.362182  51.934593
+ 2026-Jul-30 23:00  m  345.414548 -21.005432
+ 2026-Aug-02 12:00 *   181.409574  58.846525
+ 2026-Aug-05 01:00  m   16.411100 -22.021368
+ 2026-Aug-07 14:00 *m  228.549167  48.908796
+ 2026-Aug-10 03:00 Am   45.497894 -13.148616
+ 2026-Aug-12 16:00 *m  257.761265  30.048055
+ 2026-Aug-15 05:00 *    70.481448   2.034918
+ 2026-Aug-17 18:00 *m  279.776969   9.160061
+ 2026-Aug-20 07:00 *    94.094516  20.167354
+ 2026-Aug-22 20:00 Nm  301.874876 -10.152727
+ 2026-Aug-25 09:00 *   121.806394  37.694326
+ 2026-Aug-27 22:00  m  328.890330 -25.738841
+ 2026-Aug-30 11:00 *   160.617838  48.653033
+ 2026-Sep-02 00:00  m    2.810095 -32.496186
+ 2026-Sep-04 13:00 *m  205.398943  45.669553
+ 2026-Sep-07 02:00  m   37.604426 -27.393677
+ 2026-Sep-09 15:00 *m  239.134631  30.431701
+ 2026-Sep-12 04:00 A    66.557970 -13.280837
+ 2026-Sep-14 17:00 *m  263.384438  10.086407
+ 2026-Sep-17 06:00 *    91.307608   4.291887
+ 2026-Sep-19 19:00 Nm  285.277341 -10.713253
+ 2026-Sep-22 08:00 *   116.879708  21.929980
+ 2026-Sep-24 21:00  m  310.840447 -29.954598
+ 2026-Sep-27 10:00 *   148.475791  34.889545
+ 2026-Sep-29 23:00  m  345.988931 -42.403629
+ 2026-Oct-02 12:00 *m  186.281100  37.312823
+ 2026-Oct-05 01:00  m   27.879985 -41.963735
+ 2026-Oct-07 14:00 *m  220.467558  27.412925
+ 2026-Oct-10 03:00      62.508791 -29.490585
+ 2026-Oct-12 16:00 *m  246.467736   9.821564
+ 2026-Oct-15 05:00 A    88.793142 -11.756123
+ 2026-Oct-17 18:00 Nm  268.228809 -10.402424
+ 2026-Oct-20 07:00 *   112.785352   5.761705
+ 2026-Oct-22 20:00  m  291.254612 -31.271805
+ 2026-Oct-25 09:00 *   139.406889  20.148661
+ 2026-Oct-27 22:00  m  323.300391 -48.569575
+ 2026-Oct-30 11:00 *m  170.660972  26.873576
+ 2026-Nov-02 00:00  m   11.036009 -54.789532
+ 2026-Nov-04 13:00 *m  202.495655  22.966404
+ 2026-Nov-07 02:00      55.110799 -45.328239
+ 2026-Nov-09 15:00 *m  229.351232  10.058177
+ 2026-Nov-12 04:00      84.223451 -28.079560
+ 2026-Nov-14 17:00 Nm  251.365975  -7.502173
+ 2026-Nov-17 06:00 N   107.139064  -9.652478
+ 2026-Nov-19 19:00  m  272.159380 -27.676003
+ 2026-Nov-22 08:00 *   130.072170   6.007205
+ 2026-Nov-24 21:00  m  297.750422 -47.254557
+ 2026-Nov-27 10:00 *m  156.137869  16.705738
+ 2026-Nov-29 23:00  m  340.572998 -61.024902
+ 2026-Dec-02 12:00 *m  184.894450  19.075779
+ 2026-Dec-05 01:00      37.628374 -58.583758
+ 2026-Dec-07 14:00 *m  212.299597  12.250752
+ 2026-Dec-10 03:00      74.211830 -42.925972
+ 2026-Dec-12 16:00 Cm  235.718944  -1.020479
+ 2026-Dec-15 05:00      97.788306 -23.998113
+ 2026-Dec-17 18:00  m  256.411050 -18.821350
+ 2026-Dec-20 07:00 N   118.547091  -5.843214
+ 2026-Dec-22 20:00  m  278.173621 -38.057001
+ 2026-Dec-25 09:00 *m  141.050808   8.465055
+ 2026-Dec-27 22:00  m  309.124139 -55.623113
+ 2026-Dec-30 11:00 *m  167.237481  17.093867
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Times PRIOR to 1962 are UT1, a mean-solar time closely related to the
+prior but now-deprecated GMT. Times AFTER 1962 are in UTC, the current
+civil or "wall-clock" time-scale. UTC is kept within 0.9 seconds of UT1
+using integer leap-seconds for 1972 and later years.
+
+  Conversion from the internal Barycentric Dynamical Time (TDB) of solar
+system dynamics to the non-uniform civil UT time-scale requested for output
+has not been determined for UTC times after the next July or January 1st.
+Therefore, the last known leap-second is used as a constant over future
+intervals.
+
+  Time tags refer to the UT time-scale conversion from TDB on Earth
+regardless of observer location within the solar system, although clock
+rates may differ due to the local gravity field and no analog to "UT"
+may be defined for that location.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+SOLAR PRESENCE (OBSERVING SITE)
+  Time tag is followed by a blank, then a solar-presence symbol:
+
+       '*'  Daylight (refracted solar upper-limb on or above apparent horizon)
+       'C'  Civil twilight/dawn
+       'N'  Nautical twilight/dawn
+       'A'  Astronomical twilight/dawn
+       ' '  Night OR geocentric ephemeris
+
+LUNAR PRESENCE (OBSERVING SITE)
+  The solar-presence symbol is immediately followed by a lunar-presence symbol:
+
+       'm'  Refracted upper-limb of Moon on or above apparent horizon
+       ' '  Refracted upper-limb of Moon below apparent horizon OR geocentric
+            ephemeris
+ 
+ 'Azi____(r-app)___Elev' =
+  Refracted apparent azimuth and elevation of target center. Compensated
+for light-time, the gravitational deflection of light, stellar aberration,
+approximate atmospheric yellow-light refraction, precession and nutation.
+Azimuth is measured clockwise from north:
+
+  North(0) -> East(90) -> South(180) -> West(270) -> North (360)
+
+Elevation angle is with respect to a plane perpendicular to the reference
+surface local zenith direction. TOPOCENTRIC ONLY.  Units: DEGREES
+
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************

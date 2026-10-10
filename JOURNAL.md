@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Soleil local, ombre et estimation solaire (D-056)
+- Constats : l'exécutable v25 porte bien l'icône CELESTIA (7 tailles) ; l'image affichée par le gestionnaire de fichiers (Directory Opus) vient de son propre cache.
+- Idée de l'utilisateur : retrouver l'heure au soleil lors d'une coupure prolongée. Retenu : panneau « Ombre du gnomon » (A), estimation solaire (B), récepteur GPS (C, matériel à arrêter).
+- Réalisé : `astro.horizon` — ascension droite et déclinaison apparentes du Soleil (obliquité vraie, Meeus 22.2 + nutation), temps sidéral apparent (Meeus 12.4), coordonnées horizontales (Meeus 13.5, 13.6), réfraction (Saemundsson, Meeus 16.4), ombre d'un poteau vertical, estimation de l'instant à partir d'une longueur d'ombre (midi solaire, bissection par branche matin/après-midi, incertitude propagée). Références : exemples Meeus 12.a, 12.b, 13.b ; JPL Horizons, azimut et hauteur réfractés, 2026 tous les 61 h, Sainte-Marie et Paris (`docs/references/horizons_sun_azel_*.txt`) : écart maximal 10,0″ en hauteur, 11,3″ en azimut.
+- Sensibilité (Sainte-Marie, 10 octobre) : ± 1 cm sur un poteau de 1 m ≈ ± 1,5 à 3 min hors midi solaire ; près de midi (11:27 locale) l'estimation se dégrade.
+- Maquettes ajoutées au canevas « CELESTIA — Maquette interface » : panneau Ombre (A), boîte d'estimation solaire (B) ; à valider avant intégration à l'interface.
+
 ## 2026-10-10 — Lancement hors ligne : reprise sur la dernière synchronisation (D-054)
 - Demande utilisateur : sans réseau au lancement, CELESTIA doit se baser sur la dernière synchronisation effectuée ; icône du `.exe` toujours absente.
 - Réalisé : `timesource.anchor` — ancre signée (`celestia-sync.json`) écrite après chaque synchronisation : identifiant de session de démarrage (Windows : `BootId` du registre ; Linux : boot_id), compteur depuis le démarrage veille comprise (Windows : `QueryInterruptTime` ; Linux : `CLOCK_BOOTTIME`), TAI et borne d'erreur. Au lancement, même session : `ReferenceClock.restore`, statut NON VÉRIFIÉ, source « Dernière synchro conservée (lancement précédent) », incertitude croissante ; NTP retenté toutes les 2 min tant qu'aucune synchronisation n'a réussi (puis 15 min). Âge de la synchro affiché en min, h ou j.
