@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Icône de l'exécutable, fenêtre ajustée au détail des serveurs
+- Retour utilisateur (build v23) : pas d'icône sur `CELESTIA.exe` ; le détail des serveurs NTP obligeait à faire défiler.
+- Diagnostic : l'icône est bien dans les ressources de l'exécutable (7 images, groupe d'icônes présent), mais toutes au format PNG ; l'Explorateur ne l'affichait pas.
+- Corrections : entrées classiques (bitmap 32 bits, masque vide) de 16 à 128 px, PNG seulement à 256 px (`tools/gen_icon.py`, test de structure) ; la fenêtre s'agrandit à l'ouverture du détail des serveurs (dans la limite de la zone de travail de l'écran) et reprend sa hauteur à la fermeture (`details_viewport_height`, contrôlé sous affichage virtuel).
+- Question posée à l'utilisateur : saisie de serveurs NTP par l'utilisateur.
+- Vérification : tests passants, couverture 100 %, ruff et `mypy --strict` propres.
+
 ## 2026-10-10 — Mesures v22 et logo (D-052)
 - Mesures par l'utilisateur (build v22, `CELESTIA.exe`) : démarrage « presque instantané » (C-09 conforme) ; mémoire 61,4 Mo (application) + 6,8 Mo (chargeur PyInstaller) = 68,2 Mo (C-08 < 80 Mo conforme, marge réduite) ; titre de fenêtre corrigé confirmé ; 3 sources NTP, ±180 ms.
 - Défaut constaté : lignes du détail des serveurs tronquées à droite → retour à la ligne.

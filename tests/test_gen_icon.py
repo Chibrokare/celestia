@@ -31,8 +31,12 @@ def test_icon_directory() -> None:
     assert (reserved, kind, count) == (0, 1, len(generator.SIZES))
     sides = [data[6 + 16 * i] or 256 for i in range(count)]
     assert sides == list(generator.SIZES)
-    first_offset = struct.unpack_from("<I", data, 6 + 12)[0]
-    assert data[first_offset : first_offset + 8] == b"\x89PNG\r\n\x1a\n"
+    offsets = [struct.unpack_from("<I", data, 6 + 16 * i + 12)[0] for i in range(count)]
+    # Classic bitmaps below 256 px (40-byte header, height doubled, 32 bits), PNG at 256.
+    for side, offset in zip(sides[:-1], offsets[:-1], strict=True):
+        size, width, height, _, bits = struct.unpack_from("<IiiHH", data, offset)
+        assert (size, width, height, bits) == (40, side, 2 * side, 32)
+    assert data[offsets[-1] : offsets[-1] + 8] == b"\x89PNG\r\n\x1a\n"
 
 
 def test_variants_and_colours() -> None:

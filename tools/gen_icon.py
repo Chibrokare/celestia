@@ -4,7 +4,7 @@ Usage (from the repository root): ``python tools/gen_icon.py``.
 
 Outputs, standard library only (no imaging dependency):
 
-* ``src/celestia/app/assets/celestia.ico`` — Windows icon, PNG entries of
+* ``src/celestia/app/assets/celestia.ico`` — Windows icon, entries of
   16, 24, 32, 48, 64, 128 and 256 px (executable and window icon);
 * ``docs/brand/celestia-logo.svg`` — vector master of the mark.
 
@@ -125,8 +125,21 @@ def png(pixels: list[list[Rgba]]) -> bytes:
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))  # fmt: skip
 
 
+def dib(pixels: list[list[Rgba]]) -> bytes:
+    """Encode RGBA rows as an icon bitmap: 32-bit BGRA, bottom-up, empty AND mask.
+
+    Classic icon entries are read by every part of Windows; the 2026-10-10
+    build with PNG entries at every size showed no icon in Explorer.
+    """
+    height, width = len(pixels), len(pixels[0])
+    header = struct.pack("<IiiHHIIiiII", 40, width, 2 * height, 1, 32, 0, 0, 0, 0, 0, 0)
+    colours = b"".join(bytes((b, g, r, a)) for row in reversed(pixels) for r, g, b, a in row)
+    mask_row = ((width + 31) // 32) * 4
+    return header + colours + bytes(mask_row * height)
+
+
 def ico(images: dict[int, bytes]) -> bytes:
-    """Pack PNG images into a Windows .ico file (PNG entries, Windows Vista and later)."""
+    """Pack images (bitmap, or PNG for 256 px) into a Windows .ico file."""
     count = len(images)
     directory = b""
     data = b""
@@ -157,7 +170,8 @@ def svg(mark: Mark = MAIN) -> str:
 
 def build() -> tuple[bytes, str]:
     """Return the .ico bytes and the SVG text."""
-    return ico({size: png(render(size)) for size in SIZES}), svg()
+    images = {size: png(render(size)) if size >= 256 else dib(render(size)) for size in SIZES}
+    return ico(images), svg()
 
 
 def main() -> None:

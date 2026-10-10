@@ -190,3 +190,12 @@ def test_logo_circles_match_icon_generator() -> None:
     ix, iy, ir = inner
     assert math.hypot(x - ix, (y - r) - iy) == pytest.approx(ir)
     assert gui_view.logo_circles(32)[0] == (16.5, 16.0, 10.5)
+
+
+def test_details_viewport_height() -> None:
+    from celestia.app.gui_view import details_viewport_height  # noqa: PLC0415
+
+    assert details_viewport_height(760, False, 1200.0, 60.0, 1040) == 760
+    assert details_viewport_height(760, True, 900.2, 60.0, 1040) == 961
+    assert details_viewport_height(760, True, 600.0, 60.0, 1040) == 760  # already fits
+    assert details_viewport_height(760, True, 1200.0, 60.0, 1040) == 1040  # screen limit

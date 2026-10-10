@@ -56,6 +56,8 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.seasons` utilise le solveur commun `astro.angle_events` (sécante au lieu de Newton).
 
 ### Fixed
+- Icône de `CELESTIA.exe` visible dans l'Explorateur (entrées bitmap classiques jusqu'à 128 px).
+- La fenêtre s'agrandit pour afficher le détail des serveurs NTP sans défilement.
 - Détail des serveurs NTP : retour à la ligne au lieu de lignes tronquées.
 - Titre de la fenêtre sous Windows : « CELESTIA - Horloge astronomique » au lieu de caractères mal encodés.
 - Prototype console sous Windows : l'écran est effacé au lieu d'afficher `←[2J←[H`.

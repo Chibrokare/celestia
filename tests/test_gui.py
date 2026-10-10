@@ -191,3 +191,14 @@ def test_sync_worker_failure_keeps_reports() -> None:
 
 def test_window_title_is_ascii() -> None:
     assert gui_module.WINDOW_TITLE.isascii()
+
+
+@pytest.mark.usefixtures("context")
+def test_update_fits_viewport_when_enabled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    gui, _ = _make(tmp_path)
+    calls: list[bool] = []
+    monkeypatch.setattr(gui, "_fit_details", lambda: calls.append(True))
+    gui.update()
+    gui.fit_viewport = True
+    gui.update()
+    assert calls == [True]

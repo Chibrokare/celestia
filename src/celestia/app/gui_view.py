@@ -306,3 +306,20 @@ def _parse_dms(text: str, label: str, letters: str, negative: str) -> float:
         raise ValueError(f"{label} : lettre {letter} invalide (attendu : {'/'.join(letters)}).")
     sign = -1.0 if letter and letter in negative else 1.0
     return sign * (degrees + minutes / 60 + seconds / 3600)
+
+
+def details_viewport_height(
+    base: int, opened: bool, content_bottom: float, frame: float, limit: int
+) -> int:
+    """Return the window height that shows the server details without scrolling.
+
+    Args:
+        base: Height chosen by the user before the details were opened.
+        opened: True while « Détail des serveurs NTP » is open.
+        content_bottom: Bottom of the details text, in client coordinates.
+        frame: Title bar and borders plus the bottom margin, px.
+        limit: Height of the screen work area, px.
+    """
+    if not opened:
+        return base
+    return min(limit, max(base, math.ceil(content_bottom + frame)))
