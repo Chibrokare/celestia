@@ -93,6 +93,9 @@ def test_short_datetime_and_sync_age() -> None:
     assert sync_age(-5) == " · dernière synchro il y a 0 s"
     assert sync_age(59 * NS_PER_S) == " · dernière synchro il y a 59 s"
     assert sync_age(60 * NS_PER_S) == " · dernière synchro il y a 1 min"
+    assert sync_age(7199 * NS_PER_S) == " · dernière synchro il y a 119 min"
+    assert sync_age(47 * 3600 * NS_PER_S) == " · dernière synchro il y a 47 h"
+    assert sync_age(5 * 86_400 * NS_PER_S) == " · dernière synchro il y a 5 j"
 
 
 def test_place_line_positive_coordinates() -> None:
@@ -199,3 +202,15 @@ def test_details_viewport_height() -> None:
     assert details_viewport_height(760, True, 900.2, 60.0, 1040) == 961
     assert details_viewport_height(760, True, 600.0, 60.0, 1040) == 760  # already fits
     assert details_viewport_height(760, True, 1200.0, 60.0, 1040) == 1040  # screen limit
+
+
+def test_restored_source(astro: AstroState) -> None:
+    reading = READING._replace(status=ClockStatus.UNVERIFIED, restored=True)
+    view = build_main_view(
+        reading, astro, SAINTE_MARIE, Hemisphere.SOUTH, 0, None, 3 * 3600 * NS_PER_S
+    )
+    assert view.status == "NON VÉRIFIÉ"
+    assert (
+        view.source
+        == "Dernière synchro conservée (lancement précédent) · dernière synchro il y a 3 h"
+    )

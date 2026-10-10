@@ -11,6 +11,7 @@ files that must accompany any binary distribution (THIRD_PARTY_NOTICES.md).
 """
 
 import os
+import struct
 import sys
 from pathlib import Path
 from typing import Final
@@ -69,6 +70,53 @@ def executable(root: Path = ROOT) -> Path:
     return root / "dist" / f"{NAME}{suffix}"
 
 
+def icon_sizes(path: Path) -> list[int]:
+    """Return the sizes (px) of the icon group embedded in a Windows executable.
+
+    Reads the PE resource directory (RT_GROUP_ICON); returns [] if the file is
+    not a Windows executable or carries no icon. Used to tell an icon missing
+    from the file apart from Explorer's icon cache showing an old image.
+    """
+    data = path.read_bytes()
+    if data[:2] != b"MZ":
+        return []
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe : pe + 4] != b"PE\0\0":
+        return []
+    sections = struct.unpack_from("<H", data, pe + 6)[0]
+    optional = struct.unpack_from("<H", data, pe + 20)[0]
+    magic = struct.unpack_from("<H", data, pe + 24)[0]
+    directories = pe + 24 + (112 if magic == 0x20B else 96)
+    resource_rva = struct.unpack_from("<I", data, directories + 2 * 8)[0]
+    table = pe + 24 + optional
+
+    def offset(rva: int) -> int:
+        for index in range(sections):
+            size, address = struct.unpack_from("<II", data, table + 40 * index + 8)
+            raw = struct.unpack_from("<I", data, table + 40 * index + 20)[0]
+            if address <= rva < address + max(size, 1):
+                return rva - address + raw
+        raise ValueError("address outside the sections")
+
+    def entries(position: int) -> list[tuple[int, int]]:
+        count = sum(struct.unpack_from("<HH", data, position + 12))
+        return [struct.unpack_from("<II", data, position + 16 + 8 * i) for i in range(count)]
+
+    if resource_rva == 0:
+        return []
+    base = offset(resource_rva)
+    for kind, pointer in entries(base):
+        if kind != 14:
+            continue
+        names = entries(base + (pointer & 0x7FFFFFFF))
+        languages = entries(base + (names[0][1] & 0x7FFFFFFF))
+        rva = struct.unpack_from("<I", data, base + languages[0][1])[0]
+        group = offset(rva)
+        count = struct.unpack_from("<H", data, group + 4)[0]
+        return [data[group + 6 + 14 * i] or 256 for i in range(count)]
+    return []
+
+
 def main() -> int:
     """Build, then report the size against C-02; return 0 if within the limit."""
     missing = [str(source) for source, _ in data_files() if not source.exists()]
@@ -82,6 +130,13 @@ def main() -> int:
     size = path.stat().st_size
     verdict = "conforme" if size < MAX_SIZE_BYTES else "NON CONFORME"
     print(f"\n{path} : {size / 1024 / 1024:.2f} Mo ({size} octets) — C-02 < 20 Mo : {verdict}")
+    if sys.platform == "win32":
+        sizes = icon_sizes(path)
+        found = ", ".join(f"{s}" for s in sizes) if sizes else "AUCUNE"
+        print(
+            f"Icône intégrée : {found} px "
+            "(si l'Explorateur montre une autre image : cache d'icônes)"
+        )
     return 0 if size < MAX_SIZE_BYTES else 1
 
 

@@ -156,3 +156,9 @@ def test_phase_names_near_events(astro_south: AstroState) -> None:
 )
 def test_format_uncertainty(value: int, text: str) -> None:
     assert format_uncertainty(value) == text
+
+
+def test_snapshot_restored_source() -> None:
+    reading = READING._replace(status=ClockStatus.UNVERIFIED, restored=True)
+    snapshot = build_snapshot(reading, None, SAINTE_MARIE)
+    assert snapshot.source.startswith("Source : dernière synchro conservée (lancement précédent)")

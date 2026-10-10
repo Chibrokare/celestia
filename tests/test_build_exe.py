@@ -35,3 +35,13 @@ def test_pyinstaller_arguments() -> None:
     assert "serial" not in build.EXCLUDED  # needed by timesource.rtc
     assert build.MAX_SIZE_BYTES == 20 * 1024 * 1024
     assert build.executable(ROOT).parent == ROOT / "dist"
+
+
+def test_icon_sizes_of_non_executable(tmp_path: Path) -> None:
+    build = _module()
+    text = tmp_path / "a.txt"
+    text.write_bytes(b"hello")
+    assert build.icon_sizes(text) == []
+    fake = tmp_path / "b.exe"
+    fake.write_bytes(b"MZ" + bytes(0x3A) + (0x40).to_bytes(4, "little") + b"XX\0\0" + bytes(64))
+    assert build.icon_sizes(fake) == []

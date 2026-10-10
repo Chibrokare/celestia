@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Lancement hors ligne : reprise sur la dernière synchronisation (D-054)
+- Demande utilisateur : sans réseau au lancement, CELESTIA doit se baser sur la dernière synchronisation effectuée ; icône du `.exe` toujours absente.
+- Réalisé : `timesource.anchor` — ancre signée (`celestia-sync.json`) écrite après chaque synchronisation : identifiant de session de démarrage (Windows : `BootId` du registre ; Linux : boot_id), compteur depuis le démarrage veille comprise (Windows : `QueryInterruptTime` ; Linux : `CLOCK_BOOTTIME`), TAI et borne d'erreur. Au lancement, même session : `ReferenceClock.restore`, statut NON VÉRIFIÉ, source « Dernière synchro conservée (lancement précédent) », incertitude croissante ; NTP retenté toutes les 2 min tant qu'aucune synchronisation n'a réussi (puis 15 min). Âge de la synchro affiché en min, h ou j.
+- Limite physique signalée : après un redémarrage du PC, aucune référence de temps continue n'existe sans l'horloge Windows (exclue) ou le module RTC ; l'heure reste masquée. Question posée à l'utilisateur.
+- Icône : l'exécutable v24 contient bien l'icône (6 images bitmap 16–128 px + PNG 256 px, groupe d'icônes présent) ; l'image affichée par l'Explorateur provient de son cache. `tools/build_exe.py` affiche désormais les tailles d'icône intégrées après chaque build (lecture des ressources de l'exécutable, validée sur des exécutables Windows réels).
+- Vérification : 1 979 tests passants, couverture 100 %, ruff et `mypy --strict` propres.
+
 ## 2026-10-10 — Icône de l'exécutable, fenêtre ajustée au détail des serveurs
 - Retour utilisateur (build v23) : pas d'icône sur `CELESTIA.exe` ; le détail des serveurs NTP obligeait à faire défiler.
 - Diagnostic : l'icône est bien dans les ressources de l'exécutable (7 images, groupe d'icônes présent), mais toutes au format PNG ; l'Explorateur ne l'affichait pas.

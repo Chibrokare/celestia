@@ -141,7 +141,11 @@ def sync_age(age_ns: int | None) -> str:
     seconds = max(0, age_ns // NS_PER_S)
     if seconds < 60:
         return f" · dernière synchro il y a {seconds} s"
-    return f" · dernière synchro il y a {seconds // 60} min"
+    if seconds < 7200:
+        return f" · dernière synchro il y a {seconds // 60} min"
+    if seconds < 172_800:
+        return f" · dernière synchro il y a {seconds // 3600} h"
+    return f" · dernière synchro il y a {seconds // 86_400} j"
 
 
 def _degrees(value: float) -> str:
@@ -203,7 +207,11 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
         time_main=f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}",
         time_ms=f".{local.nanosecond // 1_000_000:03d}",
         uncertainty=f"Incertitude {format_uncertainty(reading.uncertainty_ns)} ({drift})",
-        source=f"NTP ({servers} source{plural}) + compteur monotone{sync_age(sync_age_ns)}",
+        source=(
+            f"Dernière synchro conservée (lancement précédent){sync_age(sync_age_ns)}"
+            if reading.restored
+            else f"NTP ({servers} source{plural}) + compteur monotone{sync_age(sync_age_ns)}"
+        ),
         date=f"{WEEKDAYS[local.weekday]} {local.day} {MONTHS[local.month - 1]} {local.year}",
         day_line=f"Jour {local.day_of_year} / {local.days_in_year} · {leap}",
         progress=progress,

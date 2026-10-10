@@ -5,7 +5,10 @@ D-021 (CONTEXT.md §4.4):
 
 * no synchronisation since start: time hidden, status SYNC_REQUIRED;
 * last synchronisation younger than FRESH_SYNC_NS: status SYNCHRONISED;
-* otherwise: status UNVERIFIED, time still shown with a growing uncertainty.
+* otherwise: status UNVERIFIED, time still shown with a growing uncertainty;
+* no synchronisation yet in this run but one restored from the previous run
+  of the same boot session (D-054, ``timesource.anchor``): status UNVERIFIED
+  until the first synchronisation of the run.
 
 Time is carried in TAI (continuous) and converted to UTC only for display.
 Uncertainty: error bound of the last synchronisation + drift bound x elapsed
@@ -56,6 +59,7 @@ class ClockReading(NamedTuple):
     uncertainty_ns: int | None
     drift_measured: bool
     leap_table_valid: bool
+    restored: bool = False
 
 
 class DriftEstimate(NamedTuple):
@@ -78,6 +82,7 @@ class ReferenceClock:
         self._monotonic_ns = monotonic_ns
         self._first: Synchronisation | None = None
         self._last: Synchronisation | None = None
+        self._restored: Synchronisation | None = None
         self._lock = threading.Lock()
 
     def apply(self, synchronisation: Synchronisation) -> None:
@@ -87,10 +92,16 @@ class ReferenceClock:
                 self._first = synchronisation
             self._last = synchronisation
 
+    def restore(self, synchronisation: Synchronisation) -> None:
+        """Resume from a synchronisation of a previous run (D-054), until a real one."""
+        with self._lock:
+            self._restored = synchronisation
+
     def last_synchronisation_mono_ns(self) -> int | None:
         """Return the monotonic counter of the last synchronisation, or None."""
         with self._lock:
-            return None if self._last is None else self._last.mono_ns
+            last = self._last or self._restored
+        return None if last is None else last.mono_ns
 
     def drift(self) -> DriftEstimate | None:
         """Return the measured drift, or None while it cannot be measured reliably."""
@@ -110,7 +121,8 @@ class ReferenceClock:
         """Return the clock reading at ``mono_ns`` (default: now)."""
         mono_now = self._monotonic_ns() if mono_ns is None else mono_ns
         with self._lock:
-            last = self._last
+            restored = self._last is None and self._restored is not None
+            last = self._last or self._restored
         if last is None:
             return ClockReading(ClockStatus.SYNC_REQUIRED, None, None, None, False, True)
         elapsed = mono_now - last.mono_ns
@@ -122,8 +134,15 @@ class ReferenceClock:
             tai_ns = last.tai_ns + elapsed + round(elapsed * estimate.drift)
             bound_ppm = estimate.bound_ppm
         uncertainty = last.error_ns + round(abs(elapsed) * bound_ppm / _PPM)
-        status = ClockStatus.SYNCHRONISED if elapsed <= FRESH_SYNC_NS else ClockStatus.UNVERIFIED
+        fresh = elapsed <= FRESH_SYNC_NS and not restored
+        status = ClockStatus.SYNCHRONISED if fresh else ClockStatus.UNVERIFIED
         utc = tai_ns_to_utc(tai_ns)
         return ClockReading(
-            status, utc, tai_ns, uncertainty, estimate is not None, is_leap_table_valid(utc.days)
+            status,
+            utc,
+            tai_ns,
+            uncertainty,
+            estimate is not None,
+            is_leap_table_valid(utc.days),
+            restored,
         )

@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Final, TextIO
 
 from celestia.app.display import (
@@ -22,8 +23,9 @@ from celestia.app.display import (
     render_text,
 )
 from celestia.astro.timescales import tai_ns_to_tt_ns
+from celestia.timesource.anchor import ANCHOR_FILE_NAME, AnchorKeeper
 from celestia.timesource.clock import ReferenceClock
-from celestia.timesource.constants import RESYNC_INTERVAL_NS
+from celestia.timesource.constants import RESYNC_INTERVAL_NS, RETRY_INTERVAL_NS
 from celestia.timesource.ntp import (
     DEFAULT_SERVERS,
     MAX_SYNC_DURATION_S,
@@ -87,10 +89,16 @@ class SyncWorker:
         self,
         clock: ReferenceClock,
         sync: Callable[[], Synchronisation] = synchronise,
+        on_sync: Callable[[Synchronisation], object] | None = None,
     ) -> None:
-        """Prepare the worker; :meth:`start` launches it."""
+        """Prepare the worker; :meth:`start` launches it.
+
+        ``on_sync`` receives each successful synchronisation (anchor saving, D-054).
+        """
         self.clock = clock
         self._sync = sync
+        self._on_sync = on_sync
+        self.succeeded = False
         self.servers = 0
         self.reports: tuple[ServerReport, ...] = ()
         self.last_error: str | None = None
@@ -106,6 +114,9 @@ class SyncWorker:
             self.reports = error.reports
         else:
             self.clock.apply(result)
+            if self._on_sync is not None:
+                self._on_sync(result)
+            self.succeeded = True
             self.servers = len(result.accepted)
             self.reports = result.reports
             self.last_error = None
@@ -114,7 +125,8 @@ class SyncWorker:
     def _loop(self) -> None:
         while not self._stop.is_set():
             self.run_once()
-            self._stop.wait(RESYNC_INTERVAL_NS / _NS_PER_S)
+            interval = RESYNC_INTERVAL_NS if self.succeeded else RETRY_INTERVAL_NS
+            self._stop.wait(interval / _NS_PER_S)
 
     def start(self) -> None:
         """Start the background thread."""
@@ -123,6 +135,20 @@ class SyncWorker:
     def stop(self) -> None:
         """Ask the background thread to stop."""
         self._stop.set()
+
+
+def start_clock(
+    state_file: Path,
+    sync: Callable[[], Synchronisation] | None = None,
+    keeper: AnchorKeeper | None = None,
+) -> tuple[ReferenceClock, SyncWorker]:
+    """Return the clock, resumed from the previous run if possible (D-054), and its worker."""
+    clock = ReferenceClock()
+    keeper = AnchorKeeper(state_file.parent / ANCHOR_FILE_NAME) if keeper is None else keeper
+    restored = keeper.restored()
+    if restored is not None:
+        clock.restore(restored)
+    return clock, SyncWorker(clock, synchronise if sync is None else sync, keeper.record)
 
 
 _REASONS: Final = (
@@ -266,8 +292,7 @@ def main(argv: Sequence[str] | None = None, output: TextIO = sys.stdout) -> int:
             output.write(f"Réglages refusés : {error}\n")
             return 2
         problem = None
-    clock = ReferenceClock()
-    worker = SyncWorker(clock, synchronise)
+    clock, worker = start_clock(path)
     worker.start()
     astro: AstroState | None = None
     try:

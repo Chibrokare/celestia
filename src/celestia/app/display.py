@@ -219,8 +219,13 @@ def build_snapshot(
     day_line = f"Jour {local.day_of_year} / {local.days_in_year} • {_decimal(progress)} %"
     leap = "Année bissextile" if local.is_leap_year else "Année non bissextile"
     drift = "dérive mesurée" if reading.drift_measured else "dérive estimée"
+    origin = (
+        "dernière synchro conservée (lancement précédent)"
+        if reading.restored
+        else f"NTP ({servers} serveur{'s' if servers > 1 else ''})"
+    )
     source = (
-        f"Source : NTP ({servers} serveur{'s' if servers > 1 else ''}) + compteur monotone • "
+        f"Source : {origin} + compteur monotone • "
         f"Incertitude : {format_uncertainty(reading.uncertainty_ns)} ({drift})"
     )
     if astro is None:

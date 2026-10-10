@@ -21,7 +21,7 @@ from typing import Final
 
 import dearpygui.dearpygui as dpg
 
-from celestia.app.console import SyncWorker, server_lines
+from celestia.app.console import SyncWorker, server_lines, start_clock
 from celestia.app.display import AstroState, astro_is_stale, compute_astro, hemisphere_of
 from celestia.app.gui_view import (
     ACCENT,
@@ -46,7 +46,7 @@ from celestia.app.gui_view import (
 from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_tt_ns
 from celestia.timesource.clock import ReferenceClock
-from celestia.timesource.ntp import MAX_SYNC_DURATION_S, synchronise
+from celestia.timesource.ntp import MAX_SYNC_DURATION_S
 from celestia.timesource.state import Settings, StateError, load, save, state_path
 
 FONTS_DIR: Final = Path(__file__).parent / "fonts"
@@ -624,8 +624,7 @@ def _report_failure(message: str) -> None:  # pragma: no cover - needs a display
 def main() -> int:  # pragma: no cover - needs a display; logic tested through CelestiaGui
     """Open the window and run the render loop; return the exit status."""
     loaded = load(state_path())
-    clock = ReferenceClock()
-    sync = SyncWorker(clock, synchronise)
+    clock, sync = start_clock(loaded.path)
     # Late binding: the worker asks the interface, created on the same line.
     gui = CelestiaGui(
         clock,

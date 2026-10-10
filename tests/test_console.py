@@ -264,3 +264,37 @@ def test_main_loop_without_ansi(isolated: Path, monkeypatch: pytest.MonkeyPatch)
     output = io.StringIO()
     assert console.main([], output) == 0
     assert output.getvalue().startswith("\n\nCELESTIA")
+
+
+def test_worker_records_successful_syncs_and_retries_sooner() -> None:
+    from celestia.timesource.constants import RESYNC_INTERVAL_NS, RETRY_INTERVAL_NS  # noqa: PLC0415
+
+    recorded: list[object] = []
+    clock = ReferenceClock(lambda: MONO)
+    failing = console.SyncWorker(clock, _bad, recorded.append)
+    failing.run_once()
+    assert recorded == []
+    assert not failing.succeeded
+    worker = console.SyncWorker(clock, _good, recorded.append)
+    worker.run_once()
+    assert len(recorded) == 1
+    assert worker.succeeded
+    assert RETRY_INTERVAL_NS < RESYNC_INTERVAL_NS
+
+
+def test_start_clock_resumes_previous_run(tmp_path: Path) -> None:
+    from celestia.timesource import anchor  # noqa: PLC0415
+    from celestia.timesource.ntp import Synchronisation  # noqa: PLC0415
+
+    path = tmp_path / anchor.ANCHOR_FILE_NAME
+    anchor.save(path, anchor.Anchor("boot-x", NS_PER_S, TAI_NOW, 1))
+    keeper = anchor.AnchorKeeper(path, lambda: "boot-x", lambda: 2 * NS_PER_S)
+    clock, worker = console.start_clock(
+        tmp_path / STATE_FILE_NAME, lambda: Synchronisation(0, 0, 1, (), ()), keeper
+    )
+    reading = clock.read()
+    assert reading.restored
+    assert reading.status.value == "unverified"
+    assert worker.servers == 0
+    fresh, _ = console.start_clock(tmp_path / "other" / STATE_FILE_NAME)
+    assert fresh.read().tai_ns is None

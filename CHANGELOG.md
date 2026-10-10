@@ -8,6 +8,8 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Lancement hors ligne : reprise sur la dernière synchronisation conservée dans la même session de démarrage (`timesource.anchor`, statut NON VÉRIFIÉ) ; nouvelles tentatives NTP toutes les 2 min tant qu'aucune n'a réussi.
+- `tools/build_exe.py` affiche les tailles d'icône intégrées à l'exécutable.
 - Logo CELESTIA (croissant et instant) : icône de l'exécutable et de la fenêtre, logo de l'en-tête, maître SVG ; générateur `tools/gen_icon.py`.
 - `tools/build_exe.py` : fabrication de `CELESTIA.exe` (PyInstaller, fichier unique) avec contrôle de la taille (C-02).
 - Interface Dear PyGui (`python -m celestia`) conforme à la maquette validée : heure, état et incertitude, date et progression de l'année, panneaux Soleil et Lune, formulaire « Réglages » (coordonnées décimales ou DMS, décalage), écran de démarrage, détail des serveurs NTP ; polices IBM Plex Sans et JetBrains Mono (OFL 1.1).

@@ -15,6 +15,9 @@ synchronisations as soon as one is available (CONTEXT.md §4.3).
 RESYNC_INTERVAL_NS: Final = 15 * 60 * NS_PER_S
 """Interval between two synchronisations while the network is available (D-041)."""
 
+RETRY_INTERVAL_NS: Final = 2 * 60 * NS_PER_S
+"""Interval between attempts while no synchronisation has succeeded in this run (offline start)."""
+
 FRESH_SYNC_NS: Final = 2 * RESYNC_INTERVAL_NS
 """A synchronisation older than this no longer gives the SYNCHRONISED status (D-041)."""
 

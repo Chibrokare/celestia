@@ -92,6 +92,8 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 
 Sans RTC (implémenté, `timesource.clock`, D-041) : SYNCHRONISÉ jusqu'à 30 min après la dernière synchronisation (resynchronisation toutes les 15 min si le réseau est disponible), puis NON VÉRIFIÉ. Incertitude = borne d'erreur NTP + dérive × temps écoulé ; dérive bornée à 100 ppm tant qu'elle n'est pas mesurée entre deux synchronisations distantes d'au moins 15 min.
 
+Lancement sans réseau (implémenté, `timesource.anchor`, D-054) : dans la même session de démarrage du PC, reprise depuis la dernière synchronisation conservée (statut NON VÉRIFIÉ, incertitude = borne de l'ancre + 16 ms + 100 ppm × temps écoulé) ; après un redémarrage, heure masquée jusqu'à une synchronisation ou au module RTC.
+
 ### 4.4 bis Synchronisation NTP (implémentée, D-039, D-040)
 - Client SNTP interne (RFC 5905, mode client) : requête avec un nonce aléatoire dans l'horodatage d'émission, horodatage t1 et t4 par `time.perf_counter_ns()` ; l'horloge système n'est jamais lue.
 - Par échange : délai δ = (t4 − t1) − (t3 − t2) ; UTC à t4 = t3 + δ/2 ; borne d'erreur = δ/2 + délai racine/2 + dispersion racine.
