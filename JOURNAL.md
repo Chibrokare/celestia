@@ -16,6 +16,13 @@ Modèle :
 
 ---
 
+## 2026-10-10 — Premier build Windows : mesures
+- Build par l'utilisateur (`python tools\build_exe.py`, v21) : `CELESTIA.exe` = 10,39 Mo (10 889 566 octets) — C-02 (< 20 Mo) conforme.
+- Mémoire relevée par l'utilisateur (System Explorer, processus CELESTIA.exe PID 23680) : 7,6 Mo (colonne « Mem Usage »), 14,0 Mo (vue Tâches), 43,8 Mo de mémoire virtuelle — C-08 (< 80 Mo) conforme. Réserve : un exécutable PyInstaller « fichier unique » lance deux processus (chargeur et application) ; un seul figure sur les captures, le second reste à relever.
+- Démarrage (C-09, < 2 s) : non relevé.
+- Défaut : titre de fenêtre affiché « CELESTIA â€" Horloge astronomique » (tiret long mal encodé par la barre de titre Windows). Correction : titre en ASCII « CELESTIA - Horloge astronomique », test associé.
+- Prochaine étape : nouveau build, relevé du démarrage et du second processus, rangement de l'exécutable dans `03-EXPORTS`.
+
 ## 2026-10-10 — Interface validée ; fabrication de l'exécutable (D-051)
 - Essai par l'utilisateur : interface Dear PyGui (v20) « ok ».
 - Réalisé : `tools/build_exe.py` (ligne de commande PyInstaller : fichier unique, sans console, polices et licences embarquées, exclusions) et `tools/celestia_exe.py` ; échec de l'interface signalé par boîte de message sous Windows (l'exécutable n'a pas de console).

@@ -94,7 +94,7 @@ Dernière mise à jour : 2026-10-09
 | R-01 | Compteur monotone remis à zéro au redémarrage | Critique → **Maîtrisé si RTC présente** | D-010 ; sans RTC : D-021 |
 | R-02 | Dérive de l'oscillateur de référence | Élevée | PC : n'intervient plus qu'à l'échelle d'une seconde (interpolation). RTC : ±2 ppm max non calibrée (0–40 °C), soit ≤ 0,173 s/jour ou ≈ 63 s/an ; réduite par calibration D-012 — résiduel à **mesurer**, non garanti |
 | R-03 | Comportement du compteur en veille / hibernation | Moyenne | Réalignement sur la RTC au réveil ; détection de saut. Sans RTC : resynchronisation au réveil à prévoir dans l'interface |
-| R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne | Mesure dès le premier build ; exclusions PyInstaller |
+| R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne → **Faible** | Mesure dès le premier build ; exclusions PyInstaller. 2026-10-10, build Windows v21 : 10,39 Mo (10 889 566 octets), conforme C-02 |
 | R-05 | Faux positifs antivirus (`--onefile`) | Moyenne | Build reproductible, signature à étudier |
 | R-06 | Erreurs de conversion UTC / TT | Moyenne → **Faible** | D-013, D-024 ; tests aller-retour exacts, traversée des 27 secondes intercalaires, J2000.0 (`tests/test_timescales.py`) |
 | R-07 | Seconde intercalaire publiée après la date de la table embarquée | Faible | Table datée (Bulletin C 72, expiration 2027-06-28), contrôlée contre `docs/references/Leap_Second.dat` ; `is_leap_table_valid` à exploiter par l'interface pour le signalement à l'écran |

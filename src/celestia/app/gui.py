@@ -51,6 +51,8 @@ FONTS_DIR: Final = Path(__file__).parent / "fonts"
 FRAME_PERIOD_S: Final = 1 / 30
 """Refresh period of the displayed values (D-044)."""
 VIEWPORT_SIZE: Final = (1120, 760)
+WINDOW_TITLE: Final = "CELESTIA - Horloge astronomique"
+"""ASCII only: Windows showed the em dash as « â€" » in the title bar (Dear PyGui 2.3.1)."""
 MOON_RADIUS: Final = 24.0
 _ICON: Final = 56
 
@@ -588,7 +590,7 @@ def main() -> int:  # pragma: no cover - needs a display; logic tested through C
         gui.load_fonts()
         gui.build()
         dpg.create_viewport(
-            title="CELESTIA — Horloge astronomique",
+            title=WINDOW_TITLE,
             width=VIEWPORT_SIZE[0],
             height=VIEWPORT_SIZE[1],
             min_width=760,

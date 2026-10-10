@@ -55,6 +55,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 - `astro.seasons` utilise le solveur commun `astro.angle_events` (sécante au lieu de Newton).
 
 ### Fixed
+- Titre de la fenêtre sous Windows : « CELESTIA - Horloge astronomique » au lieu de caractères mal encodés.
 - Prototype console sous Windows : l'écran est effacé au lieu d'afficher `←[2J←[H`.
 - Synchronisation NTP : chaque serveur commence par une adresse d'un réseau non encore utilisé (les noms du pool ne convergent plus tous vers Cloudflare).
 - Diagnostic et dédoublonnage NTP : l'adresse attribuée à un serveur est celle de la réponse retenue, plus la dernière adresse ayant répondu.

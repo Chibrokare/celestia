@@ -187,3 +187,7 @@ def test_sync_worker_failure_keeps_reports() -> None:
     worker.run_once()
     assert worker.reports == REPORTS
     assert pytest.approx(1 / 30) == gui_module.FRAME_PERIOD_S
+
+
+def test_window_title_is_ascii() -> None:
+    assert gui_module.WINDOW_TITLE.isascii()
