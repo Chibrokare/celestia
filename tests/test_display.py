@@ -164,6 +164,26 @@ def test_snapshot_restored_source() -> None:
     assert snapshot.source.startswith("Source : dernière synchro conservée (lancement précédent)")
 
 
+def test_snapshot_frozen(astro_south: AstroState) -> None:
+    reading = READING._replace(status=ClockStatus.FROZEN, frozen=True)
+    snapshot = build_snapshot(reading, astro_south, SAINTE_MARIE)
+    assert snapshot.frozen
+    assert snapshot.status == "FIGÉ · DERNIÈRE SYNCHRO"
+    assert snapshot.time == "15:00:00.482"
+    assert snapshot.source == (
+        "Source : dernière synchro conservée, figée • Instant figé ±12 ms • temps écoulé inconnu"
+    )
+    assert snapshot.next_event_in is not None
+    assert " jours à l'instant figé (" in snapshot.next_event_in
+    assert snapshot.moon_age is not None
+    assert snapshot.moon_age.endswith(" jours à l'instant figé")
+    assert snapshot.notes[0].startswith("Affichage figé à la dernière synchronisation")
+    assert "temps écoulé inconnu" in render_text(snapshot)
+    without_astro = build_snapshot(reading, None, SAINTE_MARIE)
+    assert without_astro.frozen
+    assert without_astro.season is None
+
+
 def test_gps_source(astro_south: AstroState) -> None:
     snapshot = build_snapshot(READING, astro_south, SAINTE_MARIE, 1, None, "COM4")
     assert snapshot.source.startswith("Source : GPS USB (COM4) + compteur monotone")

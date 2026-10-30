@@ -301,6 +301,26 @@ def test_start_clock_resumes_previous_run(tmp_path: Path) -> None:
     assert fresh.read().tai_ns is None
 
 
+def test_start_clock_freezes_after_reboot(tmp_path: Path) -> None:
+    from celestia.timesource import anchor  # noqa: PLC0415
+    from celestia.timesource.ntp import Synchronisation  # noqa: PLC0415
+
+    path = tmp_path / anchor.ANCHOR_FILE_NAME
+    anchor.save(path, anchor.Anchor("boot-x", NS_PER_S, TAI_NOW, 140_000_000))
+    keeper = anchor.AnchorKeeper(path, lambda: "boot-y", lambda: 2 * NS_PER_S)
+    clock, worker = console.start_clock(
+        tmp_path / STATE_FILE_NAME, lambda: Synchronisation(0, 0, 1, (), ()), keeper
+    )
+    reading = clock.read()
+    assert reading.frozen
+    assert reading.status.value == "frozen"
+    assert (reading.tai_ns, reading.uncertainty_ns) == (TAI_NOW, 140_000_000)
+    text, _ = console.frame(clock, worker, Settings(None, None, 180), None, None)
+    assert "[FIGÉ · DERNIÈRE SYNCHRO]" in text
+    assert "temps écoulé inconnu" in text
+    assert "redémarrage du PC" in text
+
+
 # --- GPS (D-057) --------------------------------------------------------------------------------
 
 

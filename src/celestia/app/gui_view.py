@@ -59,7 +59,15 @@ STATUS_COLOURS: Final = {
     ClockStatus.SYNCHRONISED: GOOD,
     ClockStatus.UNVERIFIED: WARNING,
     ClockStatus.SYNC_REQUIRED: WARNING,
+    ClockStatus.FROZEN: WARNING,
 }
+FROZEN_BANNER: Final = (
+    "AFFICHAGE FIGÉ À LA DERNIÈRE SYNCHRONISATION — aucune source de temps depuis le "
+    "redémarrage du PC : temps écoulé inconnu, l'heure réelle est postérieure. Toutes les "
+    "valeurs ci-dessous sont celles de cet instant ; les instants des prochains événements "
+    "restent exacts. Reconnecter Internet ou brancher le récepteur GPS USB."
+)
+"""Banner of the frozen display (D-059)."""
 MONTHS_SHORT: Final = ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août",
                        "sept.", "oct.", "nov.", "déc.")  # fmt: skip
 HEMISPHERES: Final = {Hemisphere.NORTH: "Nord", Hemisphere.SOUTH: "Sud"}
@@ -92,7 +100,11 @@ def logo_circles(size: float) -> tuple[Circle, Circle, Circle]:
 
 
 class MainView(NamedTuple):
-    """Every string and value of the main screen; ``masked`` hides time and astronomy."""
+    """Every string and value of the main screen; ``masked`` hides time and astronomy.
+
+    ``frozen`` (D-059): the values are those of the last synchronisation
+    instant, shown frozen; the gnomon shadow, which needs the present, is hidden.
+    """
 
     masked: bool
     status: str
@@ -121,6 +133,7 @@ class MainView(NamedTuple):
     south: bool
     place: str
     notes: tuple[str, ...]
+    frozen: bool = False
 
 
 def _decimal(value: float, digits: int = 1) -> str:
@@ -205,18 +218,30 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
     drift = "dérive mesurée" if reading.drift_measured else "dérive estimée"
     plural = "s" if servers > 1 else ""
     leap = "Année bissextile" if local.is_leap_year else "Année non bissextile"
-    view = blank._replace(
-        masked=False,
-        time_main=f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}",
-        time_ms=f".{local.nanosecond // 1_000_000:03d}",
-        uncertainty=f"Incertitude {format_uncertainty(reading.uncertainty_ns)} ({drift})",
-        source=(
+    if reading.frozen:
+        uncertainty = (
+            f"Instant figé {format_uncertainty(reading.uncertainty_ns)} · temps écoulé : inconnu"
+        )
+        source = (
+            f"Dernière synchro : {short_datetime(tai_ns_to_tt_ns(reading.tai_ns), offset)}"
+            " · aucune source de temps depuis le redémarrage du PC"
+        )
+    else:
+        uncertainty = f"Incertitude {format_uncertainty(reading.uncertainty_ns)} ({drift})"
+        source = (
             f"Dernière synchro conservée (lancement précédent){sync_age(sync_age_ns)}"
             if reading.restored
             else f"GPS USB ({gps_port}) + compteur monotone{sync_age(sync_age_ns)}"
             if gps_port is not None
             else f"NTP ({servers} source{plural}) + compteur monotone{sync_age(sync_age_ns)}"
-        ),
+        )
+    view = blank._replace(
+        masked=False,
+        frozen=reading.frozen,
+        time_main=f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}",
+        time_ms=f".{local.nanosecond // 1_000_000:03d}",
+        uncertainty=uncertainty,
+        source=source,
         date=f"{WEEKDAYS[local.weekday]} {local.day} {MONTHS[local.month - 1]} {local.year}",
         day_line=f"Jour {local.day_of_year} / {local.days_in_year} · {leap}",
         progress=progress,
@@ -226,17 +251,20 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
         return view
     tt_ns = tai_ns_to_tt_ns(reading.tai_ns)
     event_season = SEASONS[season_starting_at(astro.next_event, astro.hemisphere)].lower()
+    when = "à l'instant figé" if reading.frozen else "actuelle"
+    at_frozen = " à l'instant figé" if reading.frozen else ""
     return view._replace(
-        season_title=f"Saison actuelle (hémisphère {HEMISPHERES[astro.hemisphere]})",
+        season_title=f"Saison {when} (hémisphère {HEMISPHERES[astro.hemisphere]})",
         season=SEASONS[astro.current_season],
         next_event=f"{SOLAR_EVENTS[astro.next_event]} (début : {event_season})",
         event_instant=short_datetime(astro.next_event_tt_ns, offset),
-        event_in=f"{_decimal((astro.next_event_tt_ns - tt_ns) / NS_PER_DAY)} jours",
+        event_in=f"{_decimal((astro.next_event_tt_ns - tt_ns) / NS_PER_DAY)} jours{at_frozen}",
         moon_phase=PHASES[phase_name(astro, tt_ns)],
         moon_fraction_text=f"{_decimal(astro.illuminated_fraction * 100)} %",
         moon_fraction=astro.illuminated_fraction,
         moon_waxing=astro.previous_phase in _WAXING,
-        moon_age=f"{_decimal((tt_ns - astro.previous_new_moon_tt_ns) / NS_PER_DAY)} jours",
+        moon_age=f"{_decimal((tt_ns - astro.previous_new_moon_tt_ns) / NS_PER_DAY)} jours"
+        f"{at_frozen}",
         new_moon=short_datetime(astro.next_new_moon_tt_ns, offset),
         full_moon=short_datetime(astro.next_full_moon_tt_ns, offset),
     )

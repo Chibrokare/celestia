@@ -55,7 +55,7 @@ Horloge de référence **offline**, **indépendante de l'horloge système Window
 
 Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
 
-**Sans module** : l'heure n'est affichée qu'après une synchronisation NTP obtenue depuis le lancement, avec l'état « NON VÉRIFIÉ ». Sinon elle est masquée (« Synchronisation requise »).
+**Sans module** : l'heure n'est affichée qu'après une synchronisation NTP (ou GPS USB) obtenue depuis le démarrage du PC, avec l'état « NON VÉRIFIÉ » passé 30 min. Après un redémarrage sans réseau, l'interface complète est affichée **figée** à la dernière synchronisation (état « FIGÉ · DERNIÈRE SYNCHRO », temps écoulé inconnu) ; sans aucune synchronisation conservée, l'heure est masquée (« Synchronisation requise »).
 
 ## Contraintes
 
@@ -99,7 +99,7 @@ python tools/build_exe.py      # produit dist\CELESTIA.exe et vérifie la taille
 
 `CELESTIA.exe` est un fichier unique sans fenêtre console ; le fichier de réglages `celestia-state.json` est créé à côté de lui. Licences (MIT, ERFA, polices OFL) incluses dans l'exécutable.
 
-Sans accès Internet au premier lancement, l'heure reste masquée (« SYNCHRONISATION REQUISE »). Seuls les coordonnées et le décalage horaire sont réglables ; jamais l'heure ni la date.
+Sans accès Internet au premier lancement, l'heure reste masquée (« SYNCHRONISATION REQUISE ») ; après un redémarrage, elle est figée à la dernière synchronisation. Seuls les coordonnées et le décalage horaire sont réglables ; jamais l'heure ni la date.
 
 ## Utilisation (cible)
 

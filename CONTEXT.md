@@ -1,6 +1,6 @@
 # CONTEXT — CELESTIA
 
-Dernière mise à jour : 2026-10-09
+Dernière mise à jour : 2026-10-30
 
 ## 1. Finalité
 
@@ -89,11 +89,12 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 | RTC CALIBRÉE | Hors ligne, RTC calibrée |
 | RTC NON CALIBRÉE | Hors ligne, historique insuffisant |
 | NON VÉRIFIÉ | Drapeau OSF levé (pile RTC), ou RTC absente avec synchro NTP durant la session (D-021) |
-| SYNCHRONISATION REQUISE | RTC absente et aucune synchro NTP depuis le lancement : heure masquée (D-021) |
+| FIGÉ · DERNIÈRE SYNCHRO | RTC absente, aucune synchro depuis le démarrage du PC, mais une ancre conservée d'avant le redémarrage : instant de la dernière synchro affiché figé, temps écoulé inconnu (D-059) |
+| SYNCHRONISATION REQUISE | RTC absente, aucune synchro NTP depuis le lancement et aucune ancre : heure masquée (D-021) |
 
 Sans RTC (implémenté, `timesource.clock`, D-041) : SYNCHRONISÉ jusqu'à 30 min après la dernière synchronisation (resynchronisation toutes les 15 min si le réseau est disponible), puis NON VÉRIFIÉ. Incertitude = borne d'erreur NTP + dérive × temps écoulé ; dérive bornée à 100 ppm tant qu'elle n'est pas mesurée entre deux synchronisations distantes d'au moins 15 min.
 
-Lancement sans réseau (implémenté, `timesource.anchor`, D-054) : dans la même session de démarrage du PC, reprise depuis la dernière synchronisation conservée (statut NON VÉRIFIÉ, incertitude = borne de l'ancre + 16 ms + 100 ppm × temps écoulé) ; après un redémarrage, heure masquée jusqu'à une synchronisation ou au module RTC.
+Lancement sans réseau (implémenté, `timesource.anchor`, D-054) : dans la même session de démarrage du PC, reprise depuis la dernière synchronisation conservée (statut NON VÉRIFIÉ, incertitude = borne de l'ancre + 16 ms + 100 ppm × temps écoulé) ; après un redémarrage, l'ancre ne donne aucune heure courante : l'interface complète est affichée **figée** à l'instant de la dernière synchronisation (statut FIGÉ · DERNIÈRE SYNCHRO, bandeau, durées relatives étiquetées « à l'instant figé », panneau Ombre masqué, D-059), jusqu'à une synchronisation NTP ou GPS, ou au module RTC.
 
 ### 4.4 bis Synchronisation NTP (implémentée, D-039, D-040)
 - Client SNTP interne (RFC 5905, mode client) : requête avec un nonce aléatoire dans l'horodatage d'émission, horodatage t1 et t4 par `time.perf_counter_ns()` ; l'horloge système n'est jamais lue.
@@ -122,7 +123,7 @@ Lancement sans réseau (implémenté, `timesource.anchor`, D-054) : dans la mêm
 - La RTC stocke UTC. La seconde 60 n'est pas représentable : une seconde intercalaire est traitée lors de la synchro NTP suivante.
 
 ### 4.6 Limites physiques (à ne pas atténuer)
-- Sans RTC ni réseau après un redémarrage, aucune source indépendante n'existe : l'heure est masquée (D-021).
+- Sans RTC ni réseau après un redémarrage, aucune source indépendante n'existe : aucune heure courante n'est affichée ; seul l'instant de la dernière synchronisation, figé et signalé comme tel, l'est (D-021, D-059).
 - L'affichage à la milliseconde est une résolution. L'exactitude est celle indiquée par `u(t)`.
 - Le résiduel de dérive après calibration dépend de la stabilité thermique et du vieillissement. Il doit être mesuré sur matériel réel avant toute communication de chiffre.
 - Le cavalier protège contre une écriture logicielle, pas contre une personne ayant un accès physique au module.
@@ -215,7 +216,7 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `as
 | `timesource.ntp` | Plusieurs serveurs, combinaison, rejet des faux-tickers | stdlib |
 | `timesource.gps` | Récepteur GPS USB : trames RMC, salves horodatées, intersection (D-057) | `pyserial` |
 | `timesource.rtc` | Protocole USB-CDC, lecture des fronts, écriture contrôlée, OSF, cavalier, EEPROM, température | `pyserial` |
-| `timesource.clock` | Fusion des sources, interpolation, incertitude, état | stdlib |
+| `timesource.clock` | Fusion des sources, interpolation, incertitude, état ; instant figé d'avant redémarrage (D-059) | stdlib |
 | `timesource.state` | Réglages signés (coordonnées, décalage ; calibration RTC à venir) | stdlib |
 | `astro.timescales` | UTC ↔ TT, table TAI − UTC | stdlib |
 | `astro.julian` | JDE exact, siècles et millénaires juliens | stdlib |

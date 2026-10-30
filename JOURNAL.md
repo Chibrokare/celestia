@@ -16,6 +16,14 @@ Modèle :
 
 ---
 
+## 2026-10-30 — Affichage figé après redémarrage sans réseau (D-059)
+- Demande utilisateur : afficher l'interface complète d'après la dernière connexion quand CELESTIA est ouvert hors ligne. Étude : le cas « même session de démarrage » était couvert (D-054) ; après un redémarrage, aucun compteur contrôlé par CELESTIA n'a tourné, le temps écoulé est inconnu. Trois options proposées (interface figée ; figée + estimation solaire vive ; conserver D-055) ; choix : interface figée.
+- Réalisé : `ClockStatus.FROZEN`, `ReferenceClock.freeze(FrozenInstant)`, `AnchorKeeper.last()`, `start_clock` fige l'horloge quand l'ancre n'est pas restaurable ; `display` et `gui_view` : statut « FIGÉ · DERNIÈRE SYNCHRO », « Instant figé ±N ms · temps écoulé : inconnu », source « Dernière synchro : … · aucune source de temps depuis le redémarrage du PC », durées relatives suffixées « à l'instant figé », instants absolus conservés ; `gui` : bandeau d'avertissement, heure en couleur atténuée, millisecondes masquées, panneau Ombre masqué, bouton d'estimation solaire et message de nouvelle tentative visibles ; retour à l'heure vive à la première synchronisation.
+- Effet sur D-009 : nul — aucune heure courante n'est déduite de l'ancre après redémarrage ; l'incertitude affichée est celle de l'instant figé, le temps écoulé est déclaré inconnu.
+- Vérification : 2 052 tests passants, couverture 100 % des modules modifiés, ruff et `mypy --strict` propres ; rendu contrôlé par capture sous affichage virtuel. `test_gen_icon` échoue dans cet environnement seulement (zlib-ng compresse les PNG différemment ; pixels vérifiés identiques) : sans objet sous Windows.
+- Décisions : D-059. Risque : R-24. Questions : Q-016 inchangée.
+- Prochaine étape : essai réel par l'utilisateur (lancer avec réseau, fermer, redémarrer le PC sans réseau, relancer), puis build v28.
+
 ## 2026-10-10 — GPS USB, panneau Ombre et estimation solaire (D-057, D-058)
 - Choix utilisateur : maquettes A et B validées en l'état ; GPS = dongle USB NMEA.
 - Réalisé : `timesource.gps` (RMC, salves horodatées par le compteur monotone, intersection de 3 salves, rejet des dates antérieures au 2026-10-01, port lu seulement) ; repli NTP → GPS dans le travailleur de synchronisation ; source « GPS USB (COMx) » à l'écran et en console ; `--gps-test` (latence du récepteur mesurée contre NTP). Interface : panneau « Ombre du gnomon » (rose des vents, ombre à l'échelle ×0,5 / ×1 / ×1,5, Soleil, direction en degrés + point cardinal, longueur relative), bouton « Estimer l'heure au soleil (sans réseau) » et boîte d'estimation (saisie date / hauteur / ombre / précision / côté). Rendu vérifié sous Xvfb.

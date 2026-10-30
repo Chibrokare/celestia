@@ -64,7 +64,14 @@ STATUSES: Final = {
     ClockStatus.SYNCHRONISED: "SYNCHRONISÉ",
     ClockStatus.UNVERIFIED: "NON VÉRIFIÉ",
     ClockStatus.SYNC_REQUIRED: "SYNCHRONISATION REQUISE",
+    ClockStatus.FROZEN: "FIGÉ · DERNIÈRE SYNCHRO",
 }
+FROZEN_NOTICE: Final = (
+    "Affichage figé à la dernière synchronisation : aucune source de temps depuis le "
+    "redémarrage du PC, temps écoulé inconnu. L'heure réelle est postérieure. "
+    "Reconnecter Internet ou brancher le récepteur GPS USB."
+)
+"""Shown with the frozen display (D-059)."""
 _PRINCIPAL: Final = {
     LunarPhase.NEW_MOON: PhaseName.NEW_MOON,
     LunarPhase.FIRST_QUARTER: PhaseName.FIRST_QUARTER,
@@ -100,7 +107,11 @@ class AstroState(NamedTuple):
 
 
 class Snapshot(NamedTuple):
-    """Strings to display; ``time`` is None when the time must be hidden (D-021)."""
+    """Strings to display; ``time`` is None when the time must be hidden (D-021).
+
+    ``frozen`` marks the display of the last synchronisation instant (D-059):
+    every value is at that instant, not now.
+    """
 
     status: str
     time: str | None
@@ -117,6 +128,7 @@ class Snapshot(NamedTuple):
     next_new_moon: str | None
     source: str
     notes: tuple[str, ...]
+    frozen: bool = False
 
 
 def hemisphere_of(settings: Settings) -> Hemisphere:
@@ -230,18 +242,27 @@ def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent sou
         if gps_port is not None
         else f"NTP ({servers} serveur{'s' if servers > 1 else ''})"
     )
-    source = (
-        f"Source : {origin} + compteur monotone • "
-        f"Incertitude : {format_uncertainty(reading.uncertainty_ns)} ({drift})"
-    )
+    if reading.frozen:
+        notes.insert(0, FROZEN_NOTICE)
+        source = (
+            f"Source : dernière synchro conservée, figée • Instant figé "
+            f"{format_uncertainty(reading.uncertainty_ns)} • temps écoulé inconnu"
+        )
+    else:
+        source = (
+            f"Source : {origin} + compteur monotone • "
+            f"Incertitude : {format_uncertainty(reading.uncertainty_ns)} ({drift})"
+        )
     if astro is None:
         return Snapshot(status, time, format_offset(offset), date, day_line, leap, None, None,
-                        None, None, None, None, None, source, tuple(notes))  # fmt: skip
+                        None, None, None, None, None, source, tuple(notes),
+                        reading.frozen)  # fmt: skip
     tt_ns = tai_ns_to_tt_ns(reading.tai_ns)
     event_season = SEASONS[season_starting_at(astro.next_event, astro.hemisphere)]
     remaining_days = (astro.next_event_tt_ns - tt_ns) / NS_PER_DAY
     age_days = (tt_ns - astro.previous_new_moon_tt_ns) / NS_PER_DAY
     phase = PHASES[phase_name(astro, tt_ns)]
+    at_frozen = " à l'instant figé" if reading.frozen else ""
     return Snapshot(
         status,
         time,
@@ -251,13 +272,15 @@ def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent sou
         leap,
         SEASONS[astro.current_season],
         f"{SOLAR_EVENTS[astro.next_event]} (début : {event_season.lower()})",
-        f"{_decimal(remaining_days)} jours ({_local_datetime(astro.next_event_tt_ns, offset)})",
+        f"{_decimal(remaining_days)} jours{at_frozen} "
+        f"({_local_datetime(astro.next_event_tt_ns, offset)})",
         f"{phase} • {_decimal(astro.illuminated_fraction * 100)} %",
-        f"{_decimal(age_days)} jours",
+        f"{_decimal(age_days)} jours{at_frozen}",
         _local_datetime(astro.next_full_moon_tt_ns, offset),
         _local_datetime(astro.next_new_moon_tt_ns, offset),
         source,
         tuple(notes),
+        reading.frozen,
     )
 
 

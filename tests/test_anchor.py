@@ -128,3 +128,16 @@ def test_keeper_without_counters(tmp_path: Path) -> None:
     blocked.write_text("x")
     keeper = AnchorKeeper(blocked / "a.json", lambda: "b", lambda: 1, lambda: 1)
     assert not keeper.record(SYNC)  # parent is a file: cannot write
+
+
+def test_keeper_last_anchor_after_reboot(tmp_path: Path) -> None:
+    keeper = AnchorKeeper(
+        tmp_path / "celestia-sync.json", lambda: "boot-1", lambda: 3600 * NS_PER_S, lambda: 0
+    )
+    assert keeper.last() is None
+    assert keeper.record(SYNC)
+    rebooted = AnchorKeeper(keeper.path, lambda: "boot-2", lambda: 60 * NS_PER_S, lambda: 0)
+    assert rebooted.restored() is None
+    last = rebooted.last()
+    assert last is not None
+    assert (last.tai_ns, last.error_ns) == (TAI, 120_000_000 + BOOT_COUNTER_RESOLUTION_NS)

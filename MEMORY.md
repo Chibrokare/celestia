@@ -2,7 +2,7 @@
 
 Registre persistant des décisions, questions ouvertes et risques. Toute décision nouvelle ou modifiée est consignée ici avec sa date. Une décision n'est jamais supprimée : elle est marquée « Remplacée par D-xxx ».
 
-Dernière mise à jour : 2026-10-09
+Dernière mise à jour : 2026-10-30
 
 ## 1. Décisions actées
 
@@ -67,6 +67,7 @@ Dernière mise à jour : 2026-10-09
 
 | D-057 | 2026-10-10 | Récepteur GPS USB NMEA (type u-blox 7/8, sans PPS) retenu comme source de temps de repli quand NTP échoue ; révise D-015 (GPS non retenu en v1.0). `timesource.gps` : port série en lecture seule, trame RMC seule (UTC direct, statut A, somme de contrôle), horodatage du premier octet de chaque salve par le compteur monotone, intersection des intervalles de 3 salves consécutives, dates antérieures au 2026-10-01 rejetées (retournement de semaine GPS). Borne = latence de sortie supposée ≤ 500 ms + 20 ms de lecture (≈ ±260 ms), à remplacer par une mesure (`--gps-test`, R-23). Effet sur D-009 : heure absolue retrouvée sans réseau, y compris après un redémarrage du PC (cas D-055), sans dérive cumulée | Choix utilisateur |
 | D-058 | 2026-10-10 | Maquettes A (panneau « Ombre du gnomon ») et B (estimation solaire) validées en l'état et intégrées à l'interface. Marge de l'estimation propagée sur les deux longueurs mesurées (hauteur et ombre) : ±3 min pour l'exemple de la maquette (±2 min affichés sur la maquette, calculés sur la seule ombre). Fenêtre portée à 1010 px de haut, limitée à la zone de travail de l'écran | Choix utilisateur |
+| D-059 | 2026-10-30 | Après un redémarrage du PC sans réseau ni GPS : interface complète **figée à l'instant de la dernière synchronisation** (ancre `celestia-sync.json`, quelle que soit sa session de démarrage), statut « FIGÉ · DERNIÈRE SYNCHRO », bandeau explicite, heure en couleur atténuée et immobile, « temps écoulé : inconnu », incertitude = borne de l'ancre à cet instant ; durées relatives (« dans N jours », âge de la Lune) étiquetées « à l'instant figé », instants absolus (équinoxe/solstice, Nouvelle et Pleine Lune) conservés ; panneau Ombre masqué (il exige l'heure courante) ; estimation solaire et nouvelles tentatives NTP/GPS maintenues ; retour à l'heure vive dès qu'une source est obtenue. Aucune heure courante n'est déduite ni inventée (D-006, D-009 intacts) ; précise D-055 (heure courante masquée, instant figé affiché) et D-021 | Choix utilisateur (3 options proposées) |
 
 ## 2. Questions ouvertes
 
@@ -122,6 +123,7 @@ Dernière mise à jour : 2026-10-09
 | R-21 | Borne de dérive supposée (100 ppm) avant mesure | Faible | Remplacée par la dérive mesurée après 15 min ; à confronter à une mesure réelle sur le PC cible |
 | R-22 | Compteur de démarrage Windows (interrupt time) pendant la veille prolongée : dérive non mesurée ; identifiant de session `BootId` (registre) à confirmer sur la machine cible | Moyenne | Hypothèse 100 ppm ; essai réel : fermer CELESTIA, couper le réseau, relancer ; comparer après une veille |
 | R-23 | Latence de sortie NMEA du récepteur GPS non mesurée (hypothèse ≤ 500 ms) | Moyenne | Mesure contre NTP : `python -m celestia --gps-test` avec réseau et récepteur branché ; ajuster `GPS_LATENCY_MAX_NS` sur la valeur mesurée (avec marge) |
+| R-24 | Lecture de l'affichage figé comme une heure courante | Faible | Statut distinct, bandeau, heure atténuée et immobile, millisecondes masquées, mention « à l'instant figé » sur chaque durée relative (D-059) |
 
 ## 4. Faits techniques établis
 

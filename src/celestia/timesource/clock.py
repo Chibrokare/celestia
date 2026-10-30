@@ -8,7 +8,11 @@ D-021 (CONTEXT.md §4.4):
 * otherwise: status UNVERIFIED, time still shown with a growing uncertainty;
 * no synchronisation yet in this run but one restored from the previous run
   of the same boot session (D-054, ``timesource.anchor``): status UNVERIFIED
-  until the first synchronisation of the run.
+  until the first synchronisation of the run;
+* no synchronisation in this run nor in this boot session, but a last
+  synchronisation kept from before the reboot (D-059): status FROZEN. The
+  reading is that instant, frozen: no counter ran while the PC was off, so
+  the elapsed time is unknown and no current time is derived from it.
 
 Time is carried in TAI (continuous) and converted to UTC only for display.
 Uncertainty: error bound of the last synchronisation + drift bound x elapsed
@@ -44,13 +48,16 @@ class ClockStatus(Enum):
     SYNCHRONISED = "synchronised"
     UNVERIFIED = "unverified"
     SYNC_REQUIRED = "sync_required"
+    FROZEN = "frozen"
 
 
 class ClockReading(NamedTuple):
     """One reading of the reference clock.
 
     ``utc``, ``tai_ns`` and ``uncertainty_ns`` are None when the status is
-    SYNC_REQUIRED.
+    SYNC_REQUIRED. When ``frozen`` is True (status FROZEN) they describe the
+    last synchronisation instant, not the present: ``uncertainty_ns`` is the
+    error bound of that instant and the time elapsed since is unknown.
     """
 
     status: ClockStatus
@@ -60,6 +67,14 @@ class ClockReading(NamedTuple):
     drift_measured: bool
     leap_table_valid: bool
     restored: bool = False
+    frozen: bool = False
+
+
+class FrozenInstant(NamedTuple):
+    """Last synchronisation kept from before a reboot (D-059)."""
+
+    tai_ns: int
+    error_ns: int
 
 
 class DriftEstimate(NamedTuple):
@@ -83,6 +98,7 @@ class ReferenceClock:
         self._first: Synchronisation | None = None
         self._last: Synchronisation | None = None
         self._restored: Synchronisation | None = None
+        self._frozen: FrozenInstant | None = None
         self._lock = threading.Lock()
 
     def apply(self, synchronisation: Synchronisation) -> None:
@@ -96,6 +112,15 @@ class ReferenceClock:
         """Resume from a synchronisation of a previous run (D-054), until a real one."""
         with self._lock:
             self._restored = synchronisation
+
+    def freeze(self, instant: FrozenInstant) -> None:
+        """Show the last synchronisation kept from before a reboot, frozen (D-059).
+
+        Used only while nothing better exists: a restored or real
+        synchronisation takes precedence as soon as it is recorded.
+        """
+        with self._lock:
+            self._frozen = instant
 
     def last_synchronisation_mono_ns(self) -> int | None:
         """Return the monotonic counter of the last synchronisation, or None."""
@@ -123,8 +148,21 @@ class ReferenceClock:
         with self._lock:
             restored = self._last is None and self._restored is not None
             last = self._last or self._restored
+            frozen = self._frozen
         if last is None:
-            return ClockReading(ClockStatus.SYNC_REQUIRED, None, None, None, False, True)
+            if frozen is None:
+                return ClockReading(ClockStatus.SYNC_REQUIRED, None, None, None, False, True)
+            utc = tai_ns_to_utc(frozen.tai_ns)
+            return ClockReading(
+                ClockStatus.FROZEN,
+                utc,
+                frozen.tai_ns,
+                frozen.error_ns,
+                False,
+                is_leap_table_valid(utc.days),
+                False,
+                True,
+            )
         elapsed = mono_now - last.mono_ns
         estimate = self.drift()
         if estimate is None:

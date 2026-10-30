@@ -216,6 +216,25 @@ def test_restored_source(astro: AstroState) -> None:
     )
 
 
+def test_frozen_view(astro: AstroState) -> None:
+    reading = READING._replace(status=ClockStatus.FROZEN, frozen=True)
+    view = build_main_view(reading, astro, SAINTE_MARIE, Hemisphere.SOUTH, 0, None, None)
+    assert view.frozen
+    assert not view.masked
+    assert (view.status, view.status_colour) == ("FIGÉ · DERNIÈRE SYNCHRO", WARNING)
+    assert (view.time_main, view.time_ms) == ("00:05:17", ".293")
+    assert view.uncertainty == "Instant figé ±171 ms · temps écoulé : inconnu"
+    assert view.source == (
+        "Dernière synchro : 10 oct. 2026 · 00:05:17 · aucune source de temps depuis le "
+        "redémarrage du PC"
+    )
+    assert view.season_title == "Saison à l'instant figé (hémisphère Sud)"
+    assert view.event_in == "73,0 jours à l'instant figé"
+    assert view.event_instant == "21 déc. 2026 · 23:50:16"  # absolute instants are kept
+    assert view.moon_age.endswith(" jours à l'instant figé")
+    assert not build_main_view(reading, None, SAINTE_MARIE, Hemisphere.SOUTH).season
+
+
 # --- GPS source (D-057) -------------------------------------------------------------------------
 
 

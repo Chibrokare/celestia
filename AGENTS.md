@@ -31,7 +31,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 - Le port du récepteur GPS est lu uniquement ; aucune écriture vers le récepteur.
 - Requêtes NTP uniquement par `timesource.sntp` (horodatage par le compteur monotone, D-039) ; jamais `ntplib`.
 - L'horloge monotone ne sert qu'à interpoler entre deux fronts de seconde de la RTC, ou, sans RTC, depuis une synchro NTP obtenue dans le processus (D-021).
-- Sans RTC ni synchro dans le processus : heure masquée, message « Synchronisation requise ». Aucun repli.
+- Sans RTC ni synchro dans le processus : aucune heure courante. Sans ancre de la même session de démarrage, seul l'instant de la dernière synchronisation peut être affiché, figé et signalé comme tel (statut FIGÉ, D-059) ; sinon heure masquée, message « Synchronisation requise ». Aucun autre repli.
 - Ne jamais écrire de fonctionnalité permettant de saisir ou modifier l'heure ou la date.
 - Le décalage horaire (D-019) s'applique à l'affichage uniquement, jamais à la référence UTC.
 - Ne jamais modifier l'horloge système Windows.

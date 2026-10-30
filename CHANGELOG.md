@@ -8,6 +8,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Affichage figé après un redémarrage du PC sans réseau ni GPS : interface complète à l'instant de la dernière synchronisation conservée (statut « FIGÉ · DERNIÈRE SYNCHRO », bandeau, heure atténuée et immobile, durées « à l'instant figé », panneau Ombre masqué) jusqu'à une nouvelle synchronisation (D-059) ; console : mêmes libellés.
 - Récepteur GPS USB (NMEA, `timesource.gps`) : synchronisation de repli quand NTP échoue, sans réseau et après redémarrage ; source affichée « GPS USB (COMx) » ; test `--gps-test` (latence mesurée contre NTP).
 - Panneau « Ombre du gnomon » : rose des vents (poteau vu de dessus, ombre, Soleil), direction de l'ombre en degrés et point cardinal, longueur relative, azimut et hauteur du Soleil.
 - « Estimer l'heure au soleil (sans réseau) » quand l'heure est masquée : date, hauteur du poteau, longueur d'ombre, précision, côté → estimation ± marge, midi solaire ; jamais utilisée par l'horloge.

@@ -10,6 +10,7 @@ from celestia.app import gui as gui_module
 from celestia.app.console import SyncWorker
 from celestia.app.display import AstroState, compute_astro
 from celestia.app.gui import AstroWorker, CelestiaGui
+from celestia.app.gui_view import MUTED
 from celestia.astro.constants import NS_PER_S
 from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_tt_ns, utc_from_calendar, utc_to_tai_ns
@@ -255,6 +256,40 @@ def test_estimate_dialog(tmp_path: Path) -> None:
     assert dpg.get_value("estimate_error").startswith("Aucune ombre")
     gui.close_estimate()
     assert not dpg.get_item_configuration("estimate")["show"]
+
+
+@pytest.mark.usefixtures("context")
+def test_frozen_screen_after_reboot(tmp_path: Path, astro_south: AstroState) -> None:
+    from celestia.timesource.clock import FrozenInstant  # noqa: PLC0415
+
+    gui, mono = _make(tmp_path, synced=False)
+    gui.clock.freeze(FrozenInstant(TAI, 140_000_000))
+    gui.astro.run_once()
+    assert gui.astro.astro is not None
+    mono.now = MONO + 3600 * NS_PER_S
+    view = gui.update()
+    assert view.frozen
+    assert not view.masked
+    assert dpg.get_value("time") == "00:05:17"
+    assert dpg.get_value("status") == "FIGÉ · DERNIÈRE SYNCHRO"
+    colour = dpg.get_item_configuration("time")["color"][:3]
+    assert [round(c * 255) for c in colour] == list(MUTED)  # dimmed, not masked
+    assert dpg.get_item_configuration("frozen_banner")["show"]
+    assert dpg.get_item_configuration("date_group")["show"]
+    assert dpg.get_item_configuration("astro_panels")["show"]
+    assert not dpg.get_item_configuration("shadow_panel")["show"]
+    assert dpg.get_item_configuration("sync_group")["show"]
+    assert dpg.get_item_configuration("estimate_open")["show"]
+    assert dpg.get_value("event_in").endswith("à l'instant figé")
+    assert gui.shadow.shadow_end is None  # the shadow needs the present: not computed
+    gui.update()
+    assert dpg.get_value("time") == "00:05:17"  # frozen: does not advance
+    # A real synchronisation takes over.
+    gui.clock.apply(Synchronisation(mono.now, TAI + 3600 * NS_PER_S, 1, ("a",), (), REPORTS))
+    view = gui.update()
+    assert not view.frozen
+    assert not dpg.get_item_configuration("frozen_banner")["show"]
+    assert dpg.get_item_configuration("shadow_panel")["show"]
 
 
 @pytest.mark.usefixtures("context")

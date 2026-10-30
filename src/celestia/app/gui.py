@@ -11,6 +11,8 @@ Three parts:
 Every displayed string comes from :mod:`celestia.app.gui_view`. The only
 settings offered are the coordinates and the display offset (D-006). The
 solar estimate dialog (D-056) only shows a result: it never sets the clock.
+After a reboot without any time source, the screen shows the last
+synchronisation instant frozen, under an explicit banner (D-059).
 """
 
 import sys
@@ -28,6 +30,7 @@ from celestia.app.gui_view import (
     ACCENT,
     BORDER,
     ERROR,
+    FROZEN_BANNER,
     GROUND,
     MASKED,
     MOON_DARK,
@@ -240,6 +243,7 @@ class CelestiaGui:
                         dpg.add_text("HORLOGE ASTRONOMIQUE", color=MUTED)
                     dpg.add_button(label="Réglages", callback=self.open_settings, height=44)
             self._build_clock()
+            dpg.add_text(FROZEN_BANNER, tag="frozen_banner", color=WARNING, wrap=1040, show=False)
             self._build_sync()
             self._build_date()
             self._build_panels()
@@ -251,6 +255,7 @@ class CelestiaGui:
                 dpg.add_text("", tag="servers", wrap=1040)
                 dpg.bind_item_font("servers", self.fonts["mono"])
         dpg.bind_item_font("brand", self.fonts["brand"])
+        dpg.bind_item_font("frozen_banner", self.fonts["small"])
         self._build_settings()
         self._build_estimate()
         dpg.set_primary_window("main", True)
@@ -678,7 +683,7 @@ class CelestiaGui:
     def refresh_shadow(self, reading: ClockReading) -> bool:
         """Recompute the gnomon shadow once per second; return True if it changed."""
         latitude, longitude = self.settings.latitude_deg, self.settings.longitude_deg
-        if reading.utc is None:
+        if reading.utc is None or reading.frozen:
             return False
         key = (reading.utc.days, reading.utc.tod_ns // NS_PER_S, latitude, longitude)
         if key == self._shadow_key:
@@ -721,8 +726,9 @@ class CelestiaGui:
         }
         for tag, value in values.items():
             dpg.set_value(tag, value)
-        dpg.configure_item("time", color=MASKED if view.masked else TIME)
-        dpg.configure_item("millis", color=MASKED if view.masked else MUTED)
+        dpg.configure_item("time", color=MASKED if view.masked else MUTED if view.frozen else TIME)
+        dpg.configure_item("millis", color=MASKED if view.masked or view.frozen else MUTED)
+        dpg.configure_item("frozen_banner", show=view.frozen)
         dpg.configure_item("status", color=view.status_colour)
         dpg.configure_item(
             "badge_dot", fill=_rgba(view.status_colour), color=_rgba(view.status_colour)
@@ -730,7 +736,7 @@ class CelestiaGui:
         dpg.configure_item("notes", show=bool(view.notes))
         dpg.configure_item("date_group", show=not view.masked)
         dpg.configure_item("astro_panels", show=not view.masked and bool(view.season))
-        dpg.configure_item("shadow_panel", show=not view.masked)
+        dpg.configure_item("shadow_panel", show=not view.masked and not view.frozen)
         if self.refresh_shadow(reading):
             self._show_shadow()
         self._update_sync(view)
@@ -759,8 +765,8 @@ class CelestiaGui:
             dpg.set_viewport_height(target)
 
     def _update_sync(self, view: MainView) -> None:
-        dpg.configure_item("sync_group", show=view.masked)
-        if not view.masked:
+        dpg.configure_item("sync_group", show=view.masked or view.frozen)
+        if not (view.masked or view.frozen):
             return
         if self.sync.first_done.is_set():
             dpg.set_value(

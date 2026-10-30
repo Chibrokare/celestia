@@ -24,7 +24,7 @@ from celestia.app.display import (
 )
 from celestia.astro.timescales import tai_ns_to_tt_ns, utc_to_tai_ns
 from celestia.timesource.anchor import ANCHOR_FILE_NAME, AnchorKeeper
-from celestia.timesource.clock import ReferenceClock
+from celestia.timesource.clock import FrozenInstant, ReferenceClock
 from celestia.timesource.constants import RESYNC_INTERVAL_NS, RETRY_INTERVAL_NS
 from celestia.timesource.gps import (
     GPS_LATENCY_MAX_NS,
@@ -168,12 +168,20 @@ def start_clock(
     sync: Callable[[], Synchronisation] | None = None,
     keeper: AnchorKeeper | None = None,
 ) -> tuple[ReferenceClock, SyncWorker]:
-    """Return the clock, resumed from the previous run if possible (D-054), and its worker."""
+    """Return the clock and its worker.
+
+    The clock resumes from the previous run when the PC has not rebooted
+    (D-054); after a reboot it shows the last synchronisation frozen (D-059).
+    """
     clock = ReferenceClock()
     keeper = AnchorKeeper(state_file.parent / ANCHOR_FILE_NAME) if keeper is None else keeper
     restored = keeper.restored()
     if restored is not None:
         clock.restore(restored)
+    else:
+        last = keeper.last()
+        if last is not None:
+            clock.freeze(FrozenInstant(last.tai_ns, last.error_ns))
     return clock, SyncWorker(clock, synchronise_sources if sync is None else sync, keeper.record)
 
 

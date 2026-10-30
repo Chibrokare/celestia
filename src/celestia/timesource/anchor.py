@@ -12,8 +12,9 @@ After each synchronisation the anchor (boot session identifier, boot counter
 and TAI at the same instant, error bound) is written next to the state file,
 signed like it (HMAC-SHA256). At start-up, if the session is the same, the
 clock resumes from the anchor with status NON VÉRIFIÉ and an uncertainty
-growing at ASSUMED_MONO_DRIFT_PPM; after a reboot the anchor is useless and
-the time stays hidden until a synchronisation (or the RTC module).
+growing at ASSUMED_MONO_DRIFT_PPM; after a reboot no current time can be
+derived from it: the clock only shows that instant, frozen (D-059), until a
+synchronisation (or the RTC module).
 
 Limits: the HMAC key ships with the free software, so a determined user can
 forge an anchor (it is only accepted within the same boot session); the boot
@@ -209,9 +210,13 @@ class AnchorKeeper:
         self._boot_ns = boot_ns
         self._monotonic_ns = monotonic_ns
 
+    def last(self) -> Anchor | None:
+        """Return the stored anchor whatever its boot session, or None if absent or invalid."""
+        return load(self.path)
+
     def restored(self) -> Synchronisation | None:
         """Return the stored synchronisation if it belongs to this boot session."""
-        anchor = load(self.path)
+        anchor = self.last()
         if anchor is None:
             return None
         return restore(anchor, self._boot_id(), self._boot_ns(), self._monotonic_ns())

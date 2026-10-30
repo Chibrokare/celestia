@@ -91,3 +91,28 @@ def test_never_reads_system_clock() -> None:
 
 def test_drift_without_sync() -> None:
     assert ReferenceClock(lambda: MONO0).drift() is None
+
+
+# --- Frozen display after a reboot (D-059) ------------------------------------------------------
+
+
+def test_frozen_instant_does_not_advance() -> None:
+    from celestia.timesource.clock import FrozenInstant  # noqa: PLC0415
+
+    counter = {"mono": MONO0}
+    clock = ReferenceClock(lambda: counter["mono"])
+    clock.freeze(FrozenInstant(TAI_2026, ERROR))
+    reading = clock.read()
+    assert reading.status is ClockStatus.FROZEN
+    assert reading.frozen
+    assert not reading.restored
+    assert (reading.tai_ns, reading.uncertainty_ns) == (TAI_2026, ERROR)
+    assert clock.last_synchronisation_mono_ns() is None
+    counter["mono"] += 3600 * NS_PER_S
+    assert clock.read().tai_ns == TAI_2026  # frozen: the elapsed time is unknown
+    # A restored or real synchronisation takes precedence.
+    clock.restore(_sync(counter["mono"], TAI_2026 + 3600 * NS_PER_S))
+    assert clock.read().status is ClockStatus.UNVERIFIED
+    clock.apply(_sync(counter["mono"], TAI_2026 + 3600 * NS_PER_S))
+    assert clock.read().status is ClockStatus.SYNCHRONISED
+    assert not clock.read().frozen
