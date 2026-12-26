@@ -603,10 +603,17 @@ class RtcSource:
         answer = self._command(
             lambda token: set_time_request(token, second + 1, at_us), SET_REPLY_TIMEOUT_NS
         )
-        if answer is None or answer.status != STATUS_OK:
+        if answer is not None and answer.status != STATUS_OK:
             self._note(EVENT_REFUSED)
             return False, None
-        self._generation = int(answer.data)
+        if answer is None:
+            # No answer: the write may still have happened. The generation tells.
+            before = self._generation
+            if self._module_generation() == before:
+                self._note(EVENT_REFUSED)
+                return False, None
+        else:
+            self._generation = int(answer.data)
         self._edges_valid_from_us = at_us + SET_GUARD_US
         with self._lock:
             self._fixes.clear()
@@ -616,6 +623,18 @@ class RtcSource:
             lambda: True if len(self._fixes) >= SETTLE_EDGES else None, SETTLE_EDGES * 2 * NS_PER_S
         )
         return True, self._measure(synchronisation)
+
+    def _module_generation(self) -> int | None:
+        """Ask the module for its identity again; return its generation, or None if silent."""
+        with self._lock:
+            previous, self._hello = self._hello, None
+        self._send(hello_request())
+        hello = self._await(lambda: self._hello, REPLY_TIMEOUT_NS)
+        if hello is None:
+            with self._lock:
+                self._hello = previous
+            return None
+        return hello.generation
 
     def _correct_aging(self, calibration: Calibration, stamp_tai_ns: int) -> Calibration:
         aging = aging_correction(calibration)

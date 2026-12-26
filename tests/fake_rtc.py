@@ -60,6 +60,8 @@ class FakeModule:
         self.mute_hello = False
         self.silent = False
         self.silent_after_set = False
+        self.drop_set_answer = False
+        self.ignore_set = False
         self.unplugged = False
         self.closed = False
         self.written: list[bytes] = []
@@ -170,6 +172,8 @@ class FakeModule:
                 answer("OK", self.record.hex().upper())
         elif command in "TAW" and (not self.jumper or self.refuse_writes):
             answer("NOJUMPER")
+        elif command == "T" and self.ignore_set:
+            return
         elif command == "T":
             rtc_s, at_us = int(arguments[1]), int(arguments[2])
             ahead = at_us - self.mcu_us(at_ns)
@@ -182,7 +186,8 @@ class FakeModule:
             self.osf = False
             self.generation += 1
             self.silent = self.silent_after_set
-            answer("OK", self.generation, at=start_ns)
+            if not self.drop_set_answer:
+                answer("OK", self.generation, at=start_ns)
         elif command == "A":
             self._edges(at_ns)
             self._rebase(at_ns)

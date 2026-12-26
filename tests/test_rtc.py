@@ -444,6 +444,44 @@ def test_time_set_but_module_lost_before_it_is_seen_again(tmp_path: Path) -> Non
     assert bound <= 102 * MS
 
 
+def test_lost_answer_to_a_time_setting(tmp_path: Path) -> None:
+    # The module wrote the time but its answer was lost: the generation reveals the write.
+    bench = Bench(tmp_path, rtc_error_ns=5 * NS_PER_S, jumper=True)
+    bench.module.drop_set_answer = True
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0] - NS_PER_S), settle_ns=12 * NS_PER_S)
+    assert bench.module.generation == 1
+    status = bench.source.status()
+    assert (status.event, status.usable) == (EVENT_SET, True)
+    error, _ = bench.error_ns()
+    assert abs(error) <= PORT_ERROR_NS
+    assert deserialise(bench.path.read_text(encoding="utf-8")).generation == 1
+
+
+def test_unanswered_time_setting_that_did_not_happen(tmp_path: Path) -> None:
+    bench = Bench(tmp_path, rtc_error_ns=5 * NS_PER_S, jumper=True)
+    bench.module.ignore_set = True
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0] - NS_PER_S), settle_ns=12 * NS_PER_S)
+    assert bench.module.generation == 0
+    assert bench.source.status().event == EVENT_REFUSED
+    error, _ = bench.error_ns()  # same generation: the software calibration holds
+    assert abs(error) <= PORT_ERROR_NS
+
+
+def test_unanswered_time_setting_and_silent_module(tmp_path: Path) -> None:
+    # Neither the answer nor the identity comes back: the old state is not trusted.
+    bench = Bench(tmp_path, rtc_error_ns=5 * NS_PER_S, jumper=True)
+    bench.module.ignore_set = True
+    bench.run(5 * NS_PER_S)
+    bench.source.on_sync(ntp(bench.clock[0] - NS_PER_S))
+    bench.module.mute_hello = True
+    bench.run(12 * NS_PER_S)
+    assert bench.source.status().module_id == "E661A4D1234567AB"  # identity kept for display
+    assert bench.source.status().event == EVENT_SET
+    bench.module.mute_hello = False
+
+
 def test_restart_note_is_cleared_once_the_calibration_agrees(tmp_path: Path) -> None:
     bench = Bench(tmp_path)
     bench.run(5 * NS_PER_S)
