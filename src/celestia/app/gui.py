@@ -24,7 +24,7 @@ from typing import Final
 
 import dearpygui.dearpygui as dpg
 
-from celestia.app.console import SyncWorker, server_lines, start_clock
+from celestia.app.console import SyncWorker, rtc_lines, rtc_notes, server_lines, start_clock
 from celestia.app.display import AstroState, astro_is_stale, compute_astro, hemisphere_of
 from celestia.app.gui_view import (
     ACCENT,
@@ -41,6 +41,7 @@ from celestia.app.gui_view import (
     ROSE_UNIT,
     TEXT,
     TIME,
+    UNCERTAIN,
     WARNING,
     MainView,
     ShadowView,
@@ -52,6 +53,16 @@ from celestia.app.gui_view import (
     parse_angle,
     shadow_view,
     solar_estimate,
+    split_time,
+)
+from celestia.app.i18n import (
+    LANGUAGE_NAMES,
+    Language,
+    apply_language,
+    compass,
+    current_language,
+    decimal,
+    tr,
 )
 from celestia.astro.constants import NS_PER_S
 from celestia.astro.horizon import sun_position
@@ -59,6 +70,7 @@ from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_tt_ns
 from celestia.timesource.clock import ClockReading, ReferenceClock
 from celestia.timesource.ntp import MAX_SYNC_DURATION_S
+from celestia.timesource.rtc import RtcStatus
 from celestia.timesource.state import Settings, StateError, load, save, state_path
 
 FONTS_DIR: Final = Path(__file__).parent / "fonts"
@@ -154,6 +166,7 @@ class CelestiaGui:
         self._base_height: int | None = None
         self._shadow_key: tuple[int, int, float | None, float | None] | None = None
         self.shadow: ShadowView = shadow_view(None)
+        self._built_language: Language = current_language()
 
     # Construction ---------------------------------------------------------
 
@@ -180,7 +193,7 @@ class CelestiaGui:
         dpg.bind_font(self.fonts["body"])
 
     def _theme(self) -> None:
-        with dpg.theme() as theme, dpg.theme_component(dpg.mvAll):
+        with dpg.theme(tag="base_theme") as theme, dpg.theme_component(dpg.mvAll):
             colours = {
                 dpg.mvThemeCol_WindowBg: GROUND,
                 dpg.mvThemeCol_ChildBg: PANEL,
@@ -230,7 +243,8 @@ class CelestiaGui:
                     dpg.bind_item_font(tag, self.fonts["mono"])
 
     def build(self) -> None:
-        """Create every widget (once)."""
+        """Create every widget in the current interface language."""
+        self._built_language = current_language()
         self._theme()
         with dpg.window(tag="main", no_scrollbar=False):
             with dpg.table(header_row=False, policy=dpg.mvTable_SizingStretchProp):
@@ -240,10 +254,12 @@ class CelestiaGui:
                     with dpg.group(horizontal=True):
                         self._draw_logo(LOGO_SIZE)
                         dpg.add_text("C E L E S T I A", tag="brand")
-                        dpg.add_text("HORLOGE ASTRONOMIQUE", color=MUTED)
-                    dpg.add_button(label="Réglages", callback=self.open_settings, height=44)
+                        dpg.add_text(tr("HORLOGE ASTRONOMIQUE"), color=MUTED)
+                    dpg.add_button(label=tr("Réglages"), callback=self.open_settings, height=44)
             self._build_clock()
-            dpg.add_text(FROZEN_BANNER, tag="frozen_banner", color=WARNING, wrap=1040, show=False)
+            dpg.add_text(
+                tr(FROZEN_BANNER), tag="frozen_banner", color=WARNING, wrap=1040, show=False
+            )
             self._build_sync()
             self._build_date()
             self._build_panels()
@@ -251,7 +267,9 @@ class CelestiaGui:
             dpg.add_text("", tag="notes", color=WARNING, wrap=1040, show=False)
             dpg.add_separator()
             dpg.add_text("", tag="place", color=MUTED)
-            with dpg.collapsing_header(label="Détail des serveurs NTP", tag="servers_header"):
+            with dpg.collapsing_header(
+                label=tr("Détail des sources de temps"), tag="servers_header"
+            ):
                 dpg.add_text("", tag="servers", wrap=1040)
                 dpg.bind_item_font("servers", self.fonts["mono"])
         dpg.bind_item_font("brand", self.fonts["brand"])
@@ -259,6 +277,16 @@ class CelestiaGui:
         self._build_settings()
         self._build_estimate()
         dpg.set_primary_window("main", True)
+
+    def rebuild(self) -> None:
+        """Recreate every widget in the current interface language (D-061)."""
+        for tag in ("main", "settings", "estimate", "base_theme", "panel", "primary_button"):
+            dpg.delete_item(tag)
+        self._moon_key = None
+        self._shadow_key = None
+        self.build()
+        if self.fit_viewport:  # pragma: no cover - needs a viewport
+            dpg.set_viewport_title(tr(WINDOW_TITLE))
 
     def _draw_logo(self, size: int) -> None:
         outer, inner, dot = logo_circles(size)
@@ -268,14 +296,27 @@ class CelestiaGui:
 
     def _build_clock(self) -> None:
         with dpg.child_window(height=186, border=True, tag="clock_panel", no_scrollbar=True):
-            with dpg.group(horizontal=True):
+            with dpg.group(horizontal=True, horizontal_spacing=0):
                 dpg.add_text("--:--:--", tag="time", color=TIME)
-                with dpg.group():
+                dpg.add_text("", tag="time_dim", color=UNCERTAIN)
+                dpg.add_spacer(width=12)
+                with dpg.group(tag="millis_group"):
                     dpg.add_spacer(height=30)
-                    dpg.add_text(".---", tag="millis", color=MUTED)
+                    with dpg.group(horizontal=True, horizontal_spacing=0):
+                        dpg.add_text(".---", tag="millis", color=MUTED)
+                        dpg.add_text("", tag="millis_dim", color=UNCERTAIN)
+                dpg.add_spacer(width=12)
                 with dpg.group():
                     dpg.add_spacer(height=58)
                     dpg.add_text("", tag="offset", color=MUTED)
+            with dpg.tooltip("millis_group"):
+                dpg.add_text(
+                    tr(
+                        "Les chiffres atténués sont plus fins que l'incertitude affichée : "
+                        "ils ne sont pas garantis."
+                    ),
+                    wrap=360,
+                )
             with dpg.group(horizontal=True):
                 with dpg.drawlist(width=14, height=20):
                     dpg.draw_circle((7, 13), 5, tag="badge_dot", fill=_rgba(WARNING))
@@ -286,7 +327,9 @@ class CelestiaGui:
                 dpg.add_text("", tag="source", color=MUTED)
         for tag, font in (
             ("time", "clock"),
+            ("time_dim", "clock"),
             ("millis", "millis"),
+            ("millis_dim", "millis"),
             ("offset", "offset"),
             ("status", "label"),
             ("uncertainty", "mono"),
@@ -299,7 +342,7 @@ class CelestiaGui:
             dpg.add_text("", tag="sync_text")
             dpg.add_progress_bar(tag="sync_bar", width=-1, height=8, default_value=0.0)
             dpg.add_button(
-                label="Estimer l'heure au soleil (sans réseau)",
+                label=tr("Estimer l'heure au soleil (sans réseau)"),
                 tag="estimate_open",
                 height=44,
                 callback=self.open_estimate,
@@ -327,7 +370,7 @@ class CelestiaGui:
             dpg.add_table_column()
             with dpg.table_row():
                 with dpg.child_window(height=236, border=True, no_scrollbar=True, tag="sun_panel"):
-                    dpg.add_text("SOLEIL", tag="sun_title", color=MUTED)
+                    dpg.add_text(tr("SOLEIL"), tag="sun_title", color=MUTED)
                     with dpg.group(horizontal=True):
                         with dpg.drawlist(width=_ICON, height=_ICON):
                             dpg.draw_circle((28, 28), 12, color=_rgba(ACCENT), fill=_rgba(ACCENT))
@@ -349,25 +392,25 @@ class CelestiaGui:
                             dpg.add_text("", tag="season")
                     self._key_value(
                         [
-                            ("Prochain événement", "next_event"),
-                            ("Instant", "event_instant"),
-                            ("Dans", "event_in"),
+                            (tr("Prochain événement"), "next_event"),
+                            (tr("Instant"), "event_instant"),
+                            (tr("Dans"), "event_in"),
                         ]
                     )
                 with dpg.child_window(height=236, border=True, no_scrollbar=True, tag="moon_panel"):
-                    dpg.add_text("LUNE", tag="moon_title", color=MUTED)
+                    dpg.add_text(tr("LUNE"), tag="moon_title", color=MUTED)
                     with dpg.group(horizontal=True):
                         dpg.add_drawlist(width=_ICON, height=_ICON, tag="moon")
                         with dpg.group():
-                            dpg.add_text("Phase · fraction éclairée", color=MUTED)
+                            dpg.add_text(tr("Phase · fraction éclairée"), color=MUTED)
                             with dpg.group(horizontal=True):
                                 dpg.add_text("", tag="moon_phase")
                                 dpg.add_text("", tag="moon_fraction")
                     self._key_value(
                         [
-                            ("Âge", "moon_age"),
-                            ("Nouvelle Lune", "new_moon"),
-                            ("Pleine Lune", "full_moon"),
+                            (tr("Âge"), "moon_age"),
+                            (tr("Nouvelle Lune"), "new_moon"),
+                            (tr("Pleine Lune"), "full_moon"),
                         ]
                     )
         for tag, font in (
@@ -389,7 +432,9 @@ class CelestiaGui:
             height=ROSE_SIZE + 52, border=True, no_scrollbar=True, tag="shadow_panel"
         ):
             dpg.add_text(
-                "OMBRE DU GNOMON (POTEAU VERTICAL, VU DE DESSUS)", tag="shadow_title", color=MUTED
+                tr("OMBRE DU GNOMON (POTEAU VERTICAL, VU DE DESSUS)"),
+                tag="shadow_title",
+                color=MUTED,
             )
             with dpg.group(horizontal=True):
                 dpg.add_drawlist(width=ROSE_SIZE, height=ROSE_SIZE, tag="rose")
@@ -397,25 +442,27 @@ class CelestiaGui:
                 with dpg.group(width=330):
                     dpg.add_text("", tag="shadow_message", color=MUTED, wrap=320)
                     with dpg.group(tag="shadow_values"):
-                        dpg.add_text("Direction de l'ombre", color=MUTED)
+                        dpg.add_text(tr("Direction de l'ombre"), color=MUTED)
                         with dpg.group(horizontal=True):
                             dpg.add_text("", tag="shadow_direction")
                             with dpg.group():
                                 dpg.add_spacer(height=6)
                                 dpg.add_text("", tag="shadow_compass", color=MUTED)
                         dpg.add_spacer(height=6)
-                        dpg.add_text("Longueur de l'ombre", color=MUTED)
+                        dpg.add_text(tr("Longueur de l'ombre"), color=MUTED)
                         dpg.add_text("", tag="shadow_length")
                         dpg.add_text("", tag="shadow_example", color=MUTED)
                 with dpg.group():
                     with dpg.group(tag="sun_values"):
-                        dpg.add_text("Soleil", color=MUTED)
+                        dpg.add_text(tr("Soleil"), color=MUTED)
                         dpg.add_text("", tag="sun_position")
                     dpg.add_spacer(height=10)
                     dpg.add_text(
-                        "Angles comptés depuis le nord vrai, dans le sens des aiguilles d'une "
-                        "montre. Une boussole indique le nord magnétique : corriger de la "
-                        "déclinaison locale.",
+                        tr(
+                            "Angles comptés depuis le nord vrai, dans le sens des aiguilles "
+                            "d'une montre. Une boussole indique le nord magnétique : corriger "
+                            "de la déclinaison locale."
+                        ),
                         color=MUTED,
                         wrap=330,
                         tag="shadow_note",
@@ -433,7 +480,7 @@ class CelestiaGui:
 
     def _build_estimate(self) -> None:
         with dpg.window(
-            label="Estimer l'heure au soleil",
+            label=tr("Estimer l'heure au soleil"),
             tag="estimate",
             modal=True,
             show=False,
@@ -445,16 +492,33 @@ class CelestiaGui:
             no_move=True,
         ):
             dpg.add_text(
-                "Poteau bien vertical (fil à plomb), sol horizontal, ombre nette. Le résultat "
-                "est une estimation : il n'est ni enregistré, ni utilisé pour régler l'horloge.",
+                tr(
+                    "Poteau bien vertical (fil à plomb), sol horizontal, ombre nette. Le résultat "
+                    "est une estimation : il n'est ni enregistré, ni utilisé pour régler l'horloge."
+                ),
                 color=MUTED,
                 wrap=500,
             )
             fields = (
-                ("Date (locale)", "estimate_date", "", "JJ/MM/AAAA"),
-                ("Précision de mesure", "estimate_precision", "1 cm", "± sur chaque longueur"),
-                ("Hauteur du poteau", "estimate_height", "100 cm", "ex. 100 cm ou 1,5 m"),
-                ("Longueur de l'ombre", "estimate_shadow", "", "du pied du poteau au bout"),
+                (tr("Date (locale)"), "estimate_date", "", tr("JJ/MM/AAAA")),
+                (
+                    tr("Précision de mesure"),
+                    "estimate_precision",
+                    "1 cm",
+                    tr("± sur chaque longueur"),
+                ),
+                (
+                    tr("Hauteur du poteau"),
+                    "estimate_height",
+                    "100 cm",
+                    tr("ex. 100 cm ou 1,5 m"),
+                ),
+                (
+                    tr("Longueur de l'ombre"),
+                    "estimate_shadow",
+                    "",
+                    tr("du pied du poteau au bout"),
+                ),
             )
             with dpg.table(header_row=False, policy=dpg.mvTable_SizingStretchSame):
                 dpg.add_table_column()
@@ -468,12 +532,13 @@ class CelestiaGui:
                                     tag=tag, default_value=value, hint=hint, width=-1
                                 )
                             dpg.bind_item_font(tag, self.fonts["mono"])
-            dpg.add_text("L'ombre tombe vers", color=MUTED)
+            dpg.add_text(tr("L'ombre tombe vers"), color=MUTED)
+            sides = [tr(side) for side in _SIDES]
             dpg.add_radio_button(
-                list(_SIDES), tag="estimate_side", default_value=_SIDES[0], horizontal=True
+                sides, tag="estimate_side", default_value=sides[0], horizontal=True
             )
             dpg.add_button(
-                label="Estimer",
+                label=tr("Estimer"),
                 tag="estimate_run",
                 width=-1,
                 height=44,
@@ -484,7 +549,7 @@ class CelestiaGui:
                 tag="estimate_result", height=170, border=True, no_scrollbar=True, show=False
             ):
                 dpg.add_text(
-                    "ESTIMATION SOLAIRE — NON VÉRIFIÉE", tag="estimate_label", color=ACCENT
+                    tr("ESTIMATION SOLAIRE — NON VÉRIFIÉE"), tag="estimate_label", color=ACCENT
                 )
                 with dpg.group(horizontal=True):
                     dpg.add_text("", tag="estimate_time")
@@ -494,7 +559,9 @@ class CelestiaGui:
                 dpg.add_text("", tag="estimate_detail", color=MUTED, wrap=480)
             with dpg.group(horizontal=True):
                 dpg.add_spacer(width=400)
-                dpg.add_button(label="Fermer", width=110, height=44, callback=self.close_estimate)
+                dpg.add_button(
+                    label=tr("Fermer"), width=110, height=44, callback=self.close_estimate
+                )
         dpg.bind_item_font("estimate_label", self.fonts["label"])
         dpg.bind_item_font("estimate_time", self.fonts["title"])
         dpg.bind_item_font("estimate_margin", self.fonts["mono"])
@@ -504,46 +571,53 @@ class CelestiaGui:
 
     def _build_settings(self) -> None:
         with dpg.window(
-            label="Réglages",
+            label=tr("Réglages"),
             tag="settings",
             modal=True,
             show=False,
             width=560,
-            height=660,
-            pos=(280, 40),
+            height=760,
+            pos=(280, 20),
             no_resize=True,
             no_collapse=True,
             no_move=True,
         ):
             dpg.add_text(
-                "Lieu d'observation et décalage d'affichage. "
-                "L'heure et la date ne sont pas réglables.",
+                tr(
+                    "Lieu d'observation et décalage d'affichage. "
+                    "L'heure et la date ne sont pas réglables."
+                ),
                 color=MUTED,
                 wrap=480,
             )
-            dpg.add_text("COORDONNÉES (WGS 84)", tag="coords_title", color=MUTED)
-            dpg.add_text("Latitude")
+            dpg.add_text(tr("COORDONNÉES (WGS 84)"), tag="coords_title", color=MUTED)
+            dpg.add_text(tr("Latitude"))
             dpg.add_input_text(tag="latitude", width=-1, callback=self._preview_hemisphere)
-            dpg.add_text("−90 à 90 · degrés décimaux ou DMS (16°50′00″ S)", color=MUTED)
-            dpg.add_text("Longitude")
+            dpg.add_text(tr("−90 à 90 · degrés décimaux ou DMS (16°50′00″ S)"), color=MUTED)
+            dpg.add_text(tr("Longitude"))
             dpg.add_input_text(tag="longitude", width=-1)
-            dpg.add_text("−180 à 180 · E ou O/W", color=MUTED)
+            dpg.add_text(tr("−180 à 180 · E ou O/W"), color=MUTED)
             dpg.add_text("", tag="hemisphere_preview", color=MUTED)
             dpg.add_spacer(height=6)
-            dpg.add_text("DÉCALAGE D'AFFICHAGE", tag="offset_title", color=MUTED)
-            dpg.add_text("Décalage fixe par rapport à UTC")
+            dpg.add_text(tr("DÉCALAGE D'AFFICHAGE"), tag="offset_title", color=MUTED)
+            dpg.add_text(tr("Décalage fixe par rapport à UTC"))
             dpg.add_combo([label for _, label in self._offsets], tag="offset_choice", width=-1)
             dpg.add_text(
-                "−12:00 à +14:00 par pas de 15 min · sans heure d'été · la référence reste UTC",
+                tr("−12:00 à +14:00 par pas de 15 min · sans heure d'été · la référence reste UTC"),
                 color=MUTED,
                 wrap=480,
             )
+            dpg.add_spacer(height=6)
+            dpg.add_text("LANGUE · LANGUAGE", tag="language_title", color=MUTED)
+            dpg.add_combo(list(LANGUAGE_NAMES.values()), tag="language_choice", width=-1)
             dpg.add_text("", tag="settings_error", color=ERROR, wrap=480)
             with dpg.group(horizontal=True):
                 dpg.add_spacer(width=250)
-                dpg.add_button(label="Annuler", width=110, height=44, callback=self.close_settings)
                 dpg.add_button(
-                    label="Enregistrer",
+                    label=tr("Annuler"), width=110, height=44, callback=self.close_settings
+                )
+                dpg.add_button(
+                    label=tr("Enregistrer"),
                     tag="save_button",
                     width=130,
                     height=44,
@@ -551,6 +625,7 @@ class CelestiaGui:
                 )
         dpg.bind_item_font("coords_title", self.fonts["label"])
         dpg.bind_item_font("offset_title", self.fonts["label"])
+        dpg.bind_item_font("language_title", self.fonts["label"])
         for tag in ("latitude", "longitude", "offset_choice"):
             dpg.bind_item_font(tag, self.fonts["mono"])
         dpg.bind_item_theme("save_button", "primary_button")
@@ -560,10 +635,12 @@ class CelestiaGui:
     def open_settings(self) -> None:
         """Show the settings dialog filled with the current values."""
         latitude, longitude = self.settings.latitude_deg, self.settings.longitude_deg
-        dpg.set_value("latitude", "" if latitude is None else f"{latitude:g}")
-        dpg.set_value("longitude", "" if longitude is None else f"{longitude:g}")
+        # 10 significant digits: reopening and saving must not round the coordinates.
+        dpg.set_value("latitude", "" if latitude is None else f"{latitude:.10g}")
+        dpg.set_value("longitude", "" if longitude is None else f"{longitude:.10g}")
         labels = dict(self._offsets)
         dpg.set_value("offset_choice", labels[self.settings.utc_offset_minutes])
+        dpg.set_value("language_choice", LANGUAGE_NAMES[current_language()])
         dpg.set_value("settings_error", "")
         self._preview_hemisphere()
         dpg.configure_item("settings", show=True)
@@ -581,9 +658,9 @@ class CelestiaGui:
         south = latitude < 0
         dpg.set_value(
             "hemisphere_preview",
-            "Hémisphère déduit : Sud — libellés des saisons inversés"
+            tr("Hémisphère déduit : Sud — libellés des saisons inversés")
             if south
-            else "Hémisphère déduit : Nord",
+            else tr("Hémisphère déduit : Nord"),
         )
 
     def read_form(self) -> Settings:
@@ -597,14 +674,23 @@ class CelestiaGui:
         offset = {label: minutes for minutes, label in self._offsets}[
             dpg.get_value("offset_choice")
         ]
+        chosen = next(
+            language
+            for language, name in LANGUAGE_NAMES.items()
+            if name == dpg.get_value("language_choice")
+        )
+        # Unset (follow the system) stays unset until the user picks another language.
+        keep_unset = self.settings.language is None and chosen is current_language()
+        language = None if keep_unset else chosen.value
         if not latitude_text and not longitude_text:
-            return Settings(None, None, offset)
+            return Settings(None, None, offset, language)
         if not latitude_text or not longitude_text:
-            raise ValueError("Saisir la latitude et la longitude, ou laisser les deux vides.")
+            raise ValueError(tr("Saisir la latitude et la longitude, ou laisser les deux vides."))
         return Settings(
             parse_angle(latitude_text, "Latitude", 90.0, "NS", "S"),
             parse_angle(longitude_text, "Longitude", 180.0, "EWO", "WO"),
             offset,
+            language,
         )
 
     def save_settings(self) -> None:
@@ -614,12 +700,18 @@ class CelestiaGui:
             save(self.path, settings)
         except (ValueError, OSError) as error:
             failed = isinstance(error, StateError | OSError)
-            message = f"Enregistrement impossible : {error}" if failed else str(error)
+            message = (
+                tr("Enregistrement impossible : {error}").format(error=error)
+                if failed
+                else str(error)
+            )
             dpg.set_value("settings_error", message)
             return
         self.settings = settings
         self.problem = None
         self.close_settings()
+        if apply_language(settings.language) is not self._built_language:
+            self.rebuild()
 
     # Solar estimate (D-056) ----------------------------------------------------
 
@@ -641,7 +733,7 @@ class CelestiaGui:
                 dpg.get_value("estimate_height"),
                 dpg.get_value("estimate_shadow"),
                 dpg.get_value("estimate_precision"),
-                dpg.get_value("estimate_side") == _SIDES[0],
+                dpg.get_value("estimate_side") == tr(_SIDES[0]),
                 self.settings,
             )
         except ValueError as error:
@@ -678,7 +770,17 @@ class CelestiaGui:
             self.problem,
             age,
             self.sync.gps_port,
+            rtc_notes(self._rtc_status()),
         )
+
+    def _rtc_status(self) -> RtcStatus | None:
+        return None if self.sync.rtc is None else self.sync.rtc.status()
+
+    def details(self) -> str:
+        """Return the text of the time sources panel: NTP or GPS servers, then the RTC module."""
+        lines = [line.strip() for line in server_lines(self.sync.reports)[1:]]
+        lines += [line.strip() for line in rtc_lines(self._rtc_status())]
+        return "\n".join(lines)
 
     def refresh_shadow(self, reading: ClockReading) -> bool:
         """Recompute the gnomon shadow once per second; return True if it changed."""
@@ -699,9 +801,12 @@ class CelestiaGui:
         """Refresh every widget from one clock reading; return the view shown."""
         reading = self.clock.read()
         view = self.view(reading)
+        time_sure, time_dim, millis_sure, millis_dim = split_time(view)
         values = {
-            "time": view.time_main,
-            "millis": view.time_ms,
+            "time": time_sure,
+            "time_dim": time_dim,
+            "millis": millis_sure,
+            "millis_dim": millis_dim,
             "offset": view.offset,
             "status": view.status,
             "uncertainty": view.uncertainty,
@@ -722,12 +827,13 @@ class CelestiaGui:
             "full_moon": view.full_moon,
             "place": view.place,
             "notes": "\n".join(view.notes),
-            "servers": "\n".join(line.strip() for line in server_lines(self.sync.reports)[1:]),
+            "servers": self.details(),
         }
         for tag, value in values.items():
             dpg.set_value(tag, value)
         dpg.configure_item("time", color=MASKED if view.masked else MUTED if view.frozen else TIME)
         dpg.configure_item("millis", color=MASKED if view.masked or view.frozen else MUTED)
+        dpg.configure_item("millis_dim", color=MASKED if view.frozen else UNCERTAIN)
         dpg.configure_item("frozen_banner", show=view.frozen)
         dpg.configure_item("status", color=view.status_colour)
         dpg.configure_item(
@@ -771,8 +877,10 @@ class CelestiaGui:
         if self.sync.first_done.is_set():
             dpg.set_value(
                 "sync_text",
-                "Synchronisation impossible pour l'instant ; nouvelle "
-                "tentative automatique. Voir le détail des serveurs ci-dessous.",
+                tr(
+                    "Synchronisation impossible pour l'instant ; nouvelle "
+                    "tentative automatique. Voir le détail des sources ci-dessous."
+                ),
             )
             dpg.set_value("sync_bar", 0.0)
             dpg.set_value("servers_header", True)
@@ -780,8 +888,10 @@ class CelestiaGui:
         elapsed = (self._monotonic_ns() - self._started_ns) / 1e9
         dpg.set_value(
             "sync_text",
-            f"Synchronisation NTP en cours (puis GPS USB si besoin)…  "
-            f"({elapsed:.0f} s / {MAX_SYNC_DURATION_S:.0f} s max.)",
+            tr(
+                "Synchronisation NTP en cours (puis GPS USB si besoin)…  "
+                "({elapsed} s / {limit} s max.)"
+            ).format(elapsed=f"{elapsed:.0f}", limit=f"{MAX_SYNC_DURATION_S:.0f}"),
         )
         dpg.set_value("sync_bar", min(1.0, elapsed / MAX_SYNC_DURATION_S))
 
@@ -811,7 +921,7 @@ class CelestiaGui:
             diagonal = ring * ROSE_UNIT * 0.7071
             dpg.draw_text(
                 (centre + diagonal + 2, centre + diagonal - 2),
-                f"×{ring:g}".replace(".", ","),
+                f"×{decimal(ring, 1 if ring % 1 else 0)}",
                 parent="rose",
                 color=_rgba(MUTED, 160),
                 size=11,
@@ -825,7 +935,7 @@ class CelestiaGui:
             ("N", centre - 4, 0),
             ("S", centre - 4, ROSE_SIZE - 15),
             ("E", ROSE_SIZE - 10, centre - 8),
-            ("O", 0, centre - 8),
+            (compass(12), 0, centre - 8),
         ):
             dpg.draw_text((x, y), letter, parent="rose", color=_rgba(MUTED), size=14)
         if shadow.sun_point is not None:
@@ -878,12 +988,20 @@ def _report_failure(message: str) -> None:  # pragma: no cover - needs a display
 
         ctypes.windll.user32.MessageBoxW(None, message, "CELESTIA", 0x10)
         return
-    print(f"CELESTIA : {message}. Utiliser « python -m celestia --console ».")
+    print(
+        tr("CELESTIA : {message}. Utiliser « python -m celestia --console ».").format(
+            message=message
+        )
+    )
 
 
-def main() -> int:  # pragma: no cover - needs a display; logic tested through CelestiaGui
-    """Open the window and run the render loop; return the exit status."""
+def main(language: str | None = None) -> int:  # pragma: no cover - needs a display
+    """Open the window and run the render loop; return the exit status.
+
+    ``language`` (``fr`` or ``en``, from ``--lang``) overrides the stored choice for this run.
+    """
     loaded = load(state_path())
+    apply_language(language or loaded.settings.language)
     clock, sync = start_clock(loaded.path)
     # Late binding: the worker asks the interface, created on the same line.
     gui = CelestiaGui(
@@ -899,7 +1017,7 @@ def main() -> int:  # pragma: no cover - needs a display; logic tested through C
         gui.load_fonts()
         gui.build()
         dpg.create_viewport(
-            title=WINDOW_TITLE,
+            title=tr(WINDOW_TITLE),
             width=VIEWPORT_SIZE[0],
             height=min(VIEWPORT_SIZE[1], _work_area_height()),
             min_width=760,
@@ -911,7 +1029,7 @@ def main() -> int:  # pragma: no cover - needs a display; logic tested through C
         dpg.show_viewport()
         gui.fit_viewport = True
     except Exception as error:
-        _report_failure(f"Interface graphique indisponible : {error}")
+        _report_failure(tr("Interface graphique indisponible : {error}").format(error=error))
         dpg.destroy_context()
         return 1
     sync.start()

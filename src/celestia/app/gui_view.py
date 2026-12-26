@@ -13,16 +13,17 @@ import re
 from typing import Final, NamedTuple
 
 from celestia.app.display import (
-    MONTHS,
     PHASES,
     SEASONS,
     SOLAR_EVENTS,
     STATUSES,
-    WEEKDAYS,
+    TIME_DIGIT_UNITS_NS,
     AstroState,
+    certain_characters,
     format_uncertainty,
     phase_name,
 )
+from celestia.app.i18n import compass, decimal, month, month_short, tr, weekday
 from celestia.astro.constants import NS_PER_DAY, NS_PER_S
 from celestia.astro.horizon import SolarEstimate, SunPosition, estimate_from_shadow
 from celestia.astro.lunar_phases import LunarPhase
@@ -49,6 +50,8 @@ TEXT: Final[Colour] = (230, 232, 235)
 TIME: Final[Colour] = (242, 244, 247)
 MUTED: Final[Colour] = (154, 164, 178)
 MASKED: Final[Colour] = (58, 66, 78)
+UNCERTAIN: Final[Colour] = (92, 102, 117)
+"""Digits of the time finer than the uncertainty (D-062): between MUTED and MASKED."""
 ACCENT: Final[Colour] = (232, 176, 75)
 GOOD: Final[Colour] = (95, 211, 160)
 WARNING: Final[Colour] = (240, 163, 94)
@@ -60,6 +63,8 @@ STATUS_COLOURS: Final = {
     ClockStatus.UNVERIFIED: WARNING,
     ClockStatus.SYNC_REQUIRED: WARNING,
     ClockStatus.FROZEN: WARNING,
+    ClockStatus.RTC_CALIBRATED: GOOD,
+    ClockStatus.RTC_UNCALIBRATED: WARNING,
 }
 FROZEN_BANNER: Final = (
     "AFFICHAGE FIGÉ À LA DERNIÈRE SYNCHRONISATION — aucune source de temps depuis le "
@@ -68,8 +73,6 @@ FROZEN_BANNER: Final = (
     "restent exacts. Reconnecter Internet ou brancher le récepteur GPS USB."
 )
 """Banner of the frozen display (D-059)."""
-MONTHS_SHORT: Final = ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août",
-                       "sept.", "oct.", "nov.", "déc.")  # fmt: skip
 HEMISPHERES: Final = {Hemisphere.NORTH: "Nord", Hemisphere.SOUTH: "Sud"}
 _WAXING: Final = (LunarPhase.NEW_MOON, LunarPhase.FIRST_QUARTER)
 
@@ -104,6 +107,8 @@ class MainView(NamedTuple):
 
     ``frozen`` (D-059): the values are those of the last synchronisation
     instant, shown frozen; the gnomon shadow, which needs the present, is hidden.
+    ``time_certain`` (D-062): number of leading characters of
+    ``time_main + time_ms`` that are certain; the others are shown dimmed.
     """
 
     masked: bool
@@ -134,17 +139,26 @@ class MainView(NamedTuple):
     place: str
     notes: tuple[str, ...]
     frozen: bool = False
+    time_certain: int = len(TIME_DIGIT_UNITS_NS)
 
 
-def _decimal(value: float, digits: int = 1) -> str:
-    return f"{value:.{digits}f}".replace(".", ",")
+def split_time(view: MainView) -> tuple[str, str, str, str]:
+    """Return (certain HH:MM:SS, dimmed rest of it, certain .mmm, dimmed rest of it)."""
+    main = min(view.time_certain, len(view.time_main))
+    millis = max(0, view.time_certain - len(view.time_main))
+    return (
+        view.time_main[:main],
+        view.time_main[main:],
+        view.time_ms[:millis],
+        view.time_ms[millis:],
+    )
 
 
 def short_datetime(tt_ns: int, offset_minutes: int) -> str:
     """Return ``21 déc. 2026 · 23:50:16`` in the display offset."""
     local = local_time(tt_ns_to_utc(tt_ns), offset_minutes)
     return (
-        f"{local.day} {MONTHS_SHORT[local.month - 1]} {local.year} · "
+        f"{local.day} {month_short(local.month - 1)} {local.year} · "
         f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}"
     )
 
@@ -155,37 +169,44 @@ def sync_age(age_ns: int | None) -> str:
         return ""
     seconds = max(0, age_ns // NS_PER_S)
     if seconds < 60:
-        return f" · dernière synchro il y a {seconds} s"
-    if seconds < 7200:
-        return f" · dernière synchro il y a {seconds // 60} min"
-    if seconds < 172_800:
-        return f" · dernière synchro il y a {seconds // 3600} h"
-    return f" · dernière synchro il y a {seconds // 86_400} j"
+        age = f"{seconds} s"
+    elif seconds < 7200:
+        age = f"{seconds // 60} min"
+    elif seconds < 172_800:
+        age = f"{seconds // 3600} h"
+    else:
+        age = tr("{count} j").format(count=seconds // 86_400)
+    return tr(" · dernière synchro il y a {age}").format(age=age)
 
 
 def _degrees(value: float) -> str:
-    return f"{value:.3f}".replace(".", ",").replace("-", "−") + "°"
+    return decimal(value, 3).replace("-", "−") + "°"
 
 
 def place_line(settings: Settings) -> str:
     """Return the footer line naming the place and the display offset."""
     offset = format_offset(settings.utc_offset_minutes)
     if settings.latitude_deg is None or settings.longitude_deg is None:
-        return f"Lieu : non renseigné (hémisphère Nord par défaut) · instants en {offset}"
-    return (
-        f"Lieu : {_degrees(settings.latitude_deg)} ; {_degrees(settings.longitude_deg)}"
-        f" · instants affichés en {offset}"
+        return tr(
+            "Lieu : non renseigné (hémisphère Nord par défaut) · instants en {offset}"
+        ).format(offset=offset)
+    return tr("Lieu : {latitude} ; {longitude} · instants affichés en {offset}").format(
+        latitude=_degrees(settings.latitude_deg),
+        longitude=_degrees(settings.longitude_deg),
+        offset=offset,
     )
 
 
 def _notes(reading: ClockReading, settings: Settings, problem: str | None) -> tuple[str, ...]:
     notes: list[str] = []
     if settings.latitude_deg is None:
-        notes.append("Coordonnées non renseignées : hémisphère Nord par défaut (Réglages).")
+        notes.append(tr("Coordonnées non renseignées : hémisphère Nord par défaut (Réglages)."))
     if problem is not None:
-        notes.append(f"Réglages ignorés ({problem}).")
+        notes.append(tr("Réglages ignorés ({problem}).").format(problem=problem))
     if not reading.leap_table_valid:
-        notes.append("Table des secondes intercalaires expirée : mise à jour du logiciel requise.")
+        notes.append(
+            tr("Table des secondes intercalaires expirée : mise à jour du logiciel requise.")
+        )
     return tuple(notes)
 
 
@@ -198,16 +219,20 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
     problem: str | None = None,
     sync_age_ns: int | None = None,
     gps_port: str | None = None,
+    extra_notes: tuple[str, ...] = (),
 ) -> MainView:
-    """Build the main screen from one clock reading and the cached astronomical state."""
+    """Build the main screen from one clock reading and the cached astronomical state.
+
+    ``extra_notes`` are warnings from outside the clock (RTC module), shown first.
+    """
     offset = settings.utc_offset_minutes
-    status = STATUSES[reading.status]
+    status = tr(STATUSES[reading.status])
     colour = STATUS_COLOURS[reading.status]
-    notes = _notes(reading, settings, problem)
+    notes = extra_notes + _notes(reading, settings, problem)
     south = hemisphere is Hemisphere.SOUTH
     blank = MainView(
         True, status, colour, "--:--:--", ".---", format_offset(offset), "",
-        "Aucune heure n'est affichée sans source vérifiée.",
+        tr("Aucune heure n'est affichée sans source vérifiée."),
         "", "", 0.0, "", "", "", "", "", "", "", "", 0.0, True, "", "", "", south,
         place_line(settings), notes,
     )  # fmt: skip
@@ -215,56 +240,72 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
         return blank
     local = local_time(reading.utc, offset)
     progress = year_progress(reading.utc, offset)
-    drift = "dérive mesurée" if reading.drift_measured else "dérive estimée"
-    plural = "s" if servers > 1 else ""
-    leap = "Année bissextile" if local.is_leap_year else "Année non bissextile"
+    drift = tr("dérive mesurée") if reading.drift_measured else tr("dérive estimée")
+    leap = tr("Année bissextile") if local.is_leap_year else tr("Année non bissextile")
+    bound = format_uncertainty(reading.uncertainty_ns)
     if reading.frozen:
-        uncertainty = (
-            f"Instant figé {format_uncertainty(reading.uncertainty_ns)} · temps écoulé : inconnu"
+        uncertainty = tr("Instant figé {uncertainty} · temps écoulé : inconnu").format(
+            uncertainty=bound
         )
-        source = (
-            f"Dernière synchro : {short_datetime(tai_ns_to_tt_ns(reading.tai_ns), offset)}"
-            " · aucune source de temps depuis le redémarrage du PC"
-        )
+        source = tr(
+            "Dernière synchro : {instant} · aucune source de temps depuis le redémarrage du PC"
+        ).format(instant=short_datetime(tai_ns_to_tt_ns(reading.tai_ns), offset))
     else:
-        uncertainty = f"Incertitude {format_uncertainty(reading.uncertainty_ns)} ({drift})"
-        source = (
-            f"Dernière synchro conservée (lancement précédent){sync_age(sync_age_ns)}"
-            if reading.restored
-            else f"GPS USB ({gps_port}) + compteur monotone{sync_age(sync_age_ns)}"
-            if gps_port is not None
-            else f"NTP ({servers} source{plural}) + compteur monotone{sync_age(sync_age_ns)}"
+        uncertainty = tr("Incertitude {uncertainty} ({drift})").format(
+            uncertainty=bound, drift=drift
         )
+        source = (
+            tr("Module RTC + compteur monotone")
+            if reading.rtc
+            else tr("Dernière synchro conservée (lancement précédent)")
+            if reading.restored
+            else tr("GPS USB ({port}) + compteur monotone").format(port=gps_port)
+            if gps_port is not None
+            else tr("NTP ({count} sources) + compteur monotone").format(count=servers)
+            if servers > 1
+            else tr("NTP ({count} source) + compteur monotone").format(count=servers)
+        ) + sync_age(sync_age_ns)
     view = blank._replace(
         masked=False,
         frozen=reading.frozen,
+        time_certain=certain_characters(reading.uncertainty_ns),
         time_main=f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}",
         time_ms=f".{local.nanosecond // 1_000_000:03d}",
         uncertainty=uncertainty,
         source=source,
-        date=f"{WEEKDAYS[local.weekday]} {local.day} {MONTHS[local.month - 1]} {local.year}",
-        day_line=f"Jour {local.day_of_year} / {local.days_in_year} · {leap}",
+        date=f"{weekday(local.weekday)} {local.day} {month(local.month - 1)} {local.year}",
+        day_line=tr("Jour {day} / {total} · {leap}").format(
+            day=local.day_of_year, total=local.days_in_year, leap=leap
+        ),
         progress=progress,
-        progress_text=f"{_decimal(progress * 100)} %",
+        progress_text=f"{decimal(progress * 100)} %",
     )
     if astro is None:
         return view
     tt_ns = tai_ns_to_tt_ns(reading.tai_ns)
-    event_season = SEASONS[season_starting_at(astro.next_event, astro.hemisphere)].lower()
-    when = "à l'instant figé" if reading.frozen else "actuelle"
-    at_frozen = " à l'instant figé" if reading.frozen else ""
+    event_season = tr(SEASONS[season_starting_at(astro.next_event, astro.hemisphere)]).lower()
+    season_title = (
+        tr("Saison à l'instant figé (hémisphère {hemisphere})")
+        if reading.frozen
+        else tr("Saison actuelle (hémisphère {hemisphere})")
+    )
+    at_frozen = tr(" à l'instant figé") if reading.frozen else ""
+    days = tr("{count} jours")
     return view._replace(
-        season_title=f"Saison {when} (hémisphère {HEMISPHERES[astro.hemisphere]})",
-        season=SEASONS[astro.current_season],
-        next_event=f"{SOLAR_EVENTS[astro.next_event]} (début : {event_season})",
+        season_title=season_title.format(hemisphere=tr(HEMISPHERES[astro.hemisphere])),
+        season=tr(SEASONS[astro.current_season]),
+        next_event=tr("{event} (début : {season})").format(
+            event=tr(SOLAR_EVENTS[astro.next_event]), season=event_season
+        ),
         event_instant=short_datetime(astro.next_event_tt_ns, offset),
-        event_in=f"{_decimal((astro.next_event_tt_ns - tt_ns) / NS_PER_DAY)} jours{at_frozen}",
-        moon_phase=PHASES[phase_name(astro, tt_ns)],
-        moon_fraction_text=f"{_decimal(astro.illuminated_fraction * 100)} %",
+        event_in=days.format(count=decimal((astro.next_event_tt_ns - tt_ns) / NS_PER_DAY))
+        + at_frozen,
+        moon_phase=tr(PHASES[phase_name(astro, tt_ns)]),
+        moon_fraction_text=f"{decimal(astro.illuminated_fraction * 100)} %",
         moon_fraction=astro.illuminated_fraction,
         moon_waxing=astro.previous_phase in _WAXING,
-        moon_age=f"{_decimal((tt_ns - astro.previous_new_moon_tt_ns) / NS_PER_DAY)} jours"
-        f"{at_frozen}",
+        moon_age=days.format(count=decimal((tt_ns - astro.previous_new_moon_tt_ns) / NS_PER_DAY))
+        + at_frozen,
         new_moon=short_datetime(astro.next_new_moon_tt_ns, offset),
         full_moon=short_datetime(astro.next_full_moon_tt_ns, offset),
     )
@@ -320,31 +361,44 @@ def parse_angle(text: str, label: str, limit: float, letters: str, negative: str
         negative: Letters meaning a negative value (``S`` or ``WO``).
 
     Raises:
-        ValueError: With a French message if the entry is invalid or out of bounds.
+        ValueError: With a message in the interface language if the entry is invalid
+            or out of bounds.
     """
     cleaned = text.strip().replace("−", "-").replace(",", ".")
+    label = tr(label)
     if not cleaned:
-        raise ValueError(f"{label} : valeur requise.")
+        raise ValueError(tr("{label} : valeur requise.").format(label=label))
     try:
         value = float(cleaned)
     except ValueError:
         value = _parse_dms(cleaned, label, letters, negative)
     if not math.isfinite(value) or abs(value) > limit:
-        bound = f"{limit:g}"
-        raise ValueError(f"{label} : hors bornes (−{bound} à {bound}).")
+        raise ValueError(
+            tr("{label} : hors bornes (−{bound} à {bound}).").format(
+                label=label, bound=f"{limit:g}"
+            )
+        )
     return value
 
 
 def _parse_dms(text: str, label: str, letters: str, negative: str) -> float:
     match = _DMS.match(text)
     if match is None or (match.group(1) and match.group(5)):
-        raise ValueError(f"{label} : format non reconnu (ex. -16.83333 ou 16°50′00″ S).")
+        raise ValueError(
+            tr("{label} : format non reconnu (ex. -16.83333 ou 16°50′00″ S).").format(label=label)
+        )
     degrees, minutes, seconds = (float(part) if part else 0.0 for part in match.group(2, 3, 4))
     if minutes >= 60 or seconds >= 60:
-        raise ValueError(f"{label} : minutes et secondes doivent être inférieures à 60.")
+        raise ValueError(
+            tr("{label} : minutes et secondes doivent être inférieures à 60.").format(label=label)
+        )
     letter = (match.group(1) or match.group(5) or "").upper()
     if letter and letter not in letters:
-        raise ValueError(f"{label} : lettre {letter} invalide (attendu : {'/'.join(letters)}).")
+        raise ValueError(
+            tr("{label} : lettre {letter} invalide (attendu : {expected}).").format(
+                label=label, letter=letter, expected="/".join(letters)
+            )
+        )
     sign = -1.0 if letter and letter in negative else 1.0
     return sign * (degrees + minutes / 60 + seconds / 3600)
 
@@ -368,9 +422,6 @@ def details_viewport_height(
 
 # Gnomon shadow (panel A, D-056) -----------------------------------------------------------------
 
-COMPASS_POINTS: Final = ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
-                         "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")  # fmt: skip
-"""16-point compass rose, French (O = ouest)."""
 ROSE_SIZE: Final = 240
 ROSE_UNIT: Final = 64.0
 """Pixels for a shadow as long as the stick (ring ×1)."""
@@ -398,7 +449,7 @@ class ShadowView(NamedTuple):
 
 def compass_point(azimuth_deg: float) -> str:
     """Return the 16-point name of an azimuth counted from north, clockwise."""
-    return COMPASS_POINTS[round((azimuth_deg % 360.0) / 22.5) % 16]
+    return compass(round((azimuth_deg % 360.0) / 22.5) % 16)
 
 
 def rose_point(azimuth_deg: float, distance: float, centre: float) -> tuple[float, float]:
@@ -414,7 +465,7 @@ def _length(ratio: float) -> str:
     centimetres = ratio * 100
     if centimetres < 1000:
         return f"{centimetres:.0f} cm"
-    return f"{_decimal(centimetres / 100)} m"
+    return f"{decimal(centimetres / 100)} m"
 
 
 def shadow_view(position: SunPosition | None) -> ShadowView:
@@ -422,28 +473,28 @@ def shadow_view(position: SunPosition | None) -> ShadowView:
     centre = ROSE_SIZE / 2
     if position is None:
         return ShadowView(
-            "Renseigner les coordonnées (Réglages) pour calculer l'ombre.",
+            tr("Renseigner les coordonnées (Réglages) pour calculer l'ombre."),
             "", "", "", "", "", None, None,
         )  # fmt: skip
-    sun = (
-        f"azimut {_decimal(position.azimuth_deg)}° · "
-        f"hauteur {_decimal(position.altitude_deg).replace('-', '−')}°"
+    sun = tr("azimut {azimuth}° · hauteur {altitude}°").format(
+        azimuth=decimal(position.azimuth_deg),
+        altitude=decimal(position.altitude_deg).replace("-", "−"),
     )
     sun_point = rose_point(position.azimuth_deg, ROSE_SUN_RADIUS, centre)
     ratio = position.shadow_ratio
     if ratio is None:
         return ShadowView(
-            "Soleil sous l'horizon : pas d'ombre.", "", "", "", "", sun, None, sun_point
+            tr("Soleil sous l'horizon : pas d'ombre."), "", "", "", "", sun, None, sun_point
         )
     limit = ROSE_RINGS[-1]
     drawn = min(ratio, limit) * ROSE_UNIT
-    beyond = " (hors échelle)" if ratio > limit else ""
+    beyond = tr(" (hors échelle)") if ratio > limit else ""
     return ShadowView(
         "",
-        f"{_decimal(position.shadow_azimuth_deg)}°",
+        f"{decimal(position.shadow_azimuth_deg)}°",
         compass_point(position.shadow_azimuth_deg),
-        f"{_decimal(ratio, 2)} × hauteur{beyond}",
-        f"{_length(ratio)} pour un poteau de 1 m",
+        tr("{ratio} × hauteur").format(ratio=decimal(ratio, 2)) + beyond,
+        tr("{length} pour un poteau de 1 m").format(length=_length(ratio)),
         sun,
         rose_point(position.shadow_azimuth_deg, drawn, centre),
         sun_point,
@@ -473,14 +524,17 @@ def parse_length(text: str, label: str, allow_zero: bool = False) -> float:
     """Parse ``76``, ``76 cm``, ``0,76 m`` or ``760 mm``; return centimetres.
 
     Raises:
-        ValueError: With a French message if the entry is invalid.
+        ValueError: With a message in the interface language if the entry is invalid.
     """
     match = _LENGTH.match(text.strip())
+    label = tr(label)
     if match is None:
-        raise ValueError(f"{label} : format non reconnu (ex. 76 cm ou 0,76 m).")
+        raise ValueError(
+            tr("{label} : format non reconnu (ex. 76 cm ou 0,76 m).").format(label=label)
+        )
     value = float(match.group(1).replace(",", ".")) * _UNIT_CM[(match.group(2) or "cm").lower()]
     if value < 0 or (value == 0 and not allow_zero):
-        raise ValueError(f"{label} : doit être supérieure à 0.")
+        raise ValueError(tr("{label} : doit être supérieure à 0.").format(label=label))
     return value
 
 
@@ -488,24 +542,29 @@ def parse_local_date(text: str) -> int:
     """Parse ``10/10/2026`` (or ``2026-10-10``); return the day number.
 
     Raises:
-        ValueError: With a French message if the date is invalid or out of range.
+        ValueError: With a message in the interface language if the date is invalid
+            or out of range.
     """
     cleaned = text.strip()
     dmy, iso = _DATE_DMY.match(cleaned), _DATE_ISO.match(cleaned)
     if dmy is not None:
-        day, month, year = (int(part) for part in dmy.groups())
+        day, month_number, year = (int(part) for part in dmy.groups())
     elif iso is not None:
-        year, month, day = (int(part) for part in iso.groups())
+        year, month_number, day = (int(part) for part in iso.groups())
     else:
-        raise ValueError("Date : format non reconnu (JJ/MM/AAAA).")
+        raise ValueError(tr("Date : format non reconnu (JJ/MM/AAAA)."))
     if not ESTIMATE_YEARS[0] <= year <= ESTIMATE_YEARS[1]:
-        raise ValueError(f"Date : année hors bornes ({ESTIMATE_YEARS[0]} à {ESTIMATE_YEARS[1]}).")
-    if not 1 <= month <= 12:
-        raise ValueError("Date : mois invalide.")
+        raise ValueError(
+            tr("Date : année hors bornes ({first} à {last}).").format(
+                first=ESTIMATE_YEARS[0], last=ESTIMATE_YEARS[1]
+            )
+        )
+    if not 1 <= month_number <= 12:
+        raise ValueError(tr("Date : mois invalide."))
     try:
-        return days_from_civil(year, month, day)
+        return days_from_civil(year, month_number, day)
     except ValueError:
-        raise ValueError("Date : jour invalide.") from None
+        raise ValueError(tr("Date : jour invalide.")) from None
 
 
 def _hour_minute(tt_ns: int, offset_minutes: int) -> str:
@@ -517,16 +576,18 @@ def estimate_view(estimate: SolarEstimate, ratio: float, offset_minutes: int) ->
     """Format an estimate: time to the minute, margin rounded up, solar noon."""
     minutes = max(1, math.ceil(estimate.uncertainty_ns / (60 * NS_PER_S)))
     altitude = math.degrees(math.atan(1.0 / ratio))
-    detail = (
-        f"Hauteur du Soleil {_decimal(altitude)}° · midi solaire "
-        f"{_hour_minute(estimate.solar_noon_tt_ns, offset_minutes)}"
+    detail = tr("Hauteur du Soleil {altitude}° · midi solaire {noon}").format(
+        altitude=decimal(altitude),
+        noon=_hour_minute(estimate.solar_noon_tt_ns, offset_minutes),
     )
     if estimate.uncertainty_ns > WIDE_ESTIMATE_NS:
-        detail += " · près de midi l'ombre change peu : mesurer plus loin de midi."
+        detail += tr(" · près de midi l'ombre change peu : mesurer plus loin de midi.")
     return EstimateView(
         f"≈ {_hour_minute(estimate.tt_ns, offset_minutes)}",
         f"± {minutes} min · {format_offset(offset_minutes)}",
-        detail + "\nMarge due à la mesure seule (poteau vertical et sol horizontal supposés).",
+        detail
+        + "\n"
+        + tr("Marge due à la mesure seule (poteau vertical et sol horizontal supposés)."),
     )
 
 
@@ -541,10 +602,11 @@ def solar_estimate(  # noqa: PLR0913, PLR0917 - one argument per form field
     """Run the estimate from the dialog entries; never touches the clock (D-006).
 
     Raises:
-        ValueError: With a French message if an entry is invalid or no such shadow exists.
+        ValueError: With a message in the interface language if an entry is invalid or
+            no such shadow exists.
     """
     if settings.latitude_deg is None or settings.longitude_deg is None:
-        raise ValueError("Renseigner d'abord les coordonnées du lieu (Réglages).")
+        raise ValueError(tr("Renseigner d'abord les coordonnées du lieu (Réglages)."))
     days = parse_local_date(date_text)
     height = parse_length(height_text, "Hauteur du poteau")
     shadow = parse_length(shadow_text, "Longueur de l'ombre")
@@ -561,9 +623,15 @@ def solar_estimate(  # noqa: PLR0913, PLR0917 - one argument per form field
         morning,
     )
     if estimate is None:
-        side = "le matin" if morning else "l'après-midi"
         raise ValueError(
-            f"Aucune ombre de cette longueur {side} à cette date : vérifier le côté, "
-            "la date et les mesures."
+            tr(
+                "Aucune ombre de cette longueur le matin à cette date : vérifier le côté, "
+                "la date et les mesures."
+            )
+            if morning
+            else tr(
+                "Aucune ombre de cette longueur l'après-midi à cette date : vérifier le côté, "
+                "la date et les mesures."
+            )
         )
     return estimate_view(estimate, ratio, settings.utc_offset_minutes)

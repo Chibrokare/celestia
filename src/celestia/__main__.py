@@ -1,7 +1,9 @@
 """Entry point: ``python -m celestia``.
 
 Without arguments: the Dear PyGui interface (D-020). With ``--console``,
-``--once``, ``--ntp-test`` or a setting option: the console prototype.
+``--once``, ``--ntp-test``, ``--gps-test``, ``--rtc-test`` or a setting option:
+the console prototype. ``--lang fr|en`` chooses the interface language for
+this run in both (D-061).
 """
 
 import sys
@@ -14,6 +16,7 @@ CONSOLE_OPTIONS: Final = frozenset(
         "--once",
         "--ntp-test",
         "--gps-test",
+        "--rtc-test",
         "--latitude",
         "--longitude",
         "--offset",
@@ -32,7 +35,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         return console.main([argument for argument in arguments if argument != "--console"])
     from celestia.app import gui  # noqa: PLC0415 - loads only the chosen interface
 
-    return gui.main()
+    return gui.main(language_option(arguments))
+
+
+def language_option(arguments: Sequence[str]) -> str | None:
+    """Return the value of ``--lang`` (``--lang en`` or ``--lang=en``), or None."""
+    for index, argument in enumerate(arguments):
+        if argument.startswith("--lang="):
+            return argument.split("=", 1)[1]
+        if argument == "--lang" and index + 1 < len(arguments):
+            return arguments[index + 1]
+    return None
 
 
 if __name__ == "__main__":

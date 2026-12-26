@@ -14,6 +14,7 @@ from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import utc_from_calendar, utc_to_tai_ns
 from celestia.timesource.clock import ReferenceClock
 from celestia.timesource.ntp import ServerReport, Synchronisation, SynchronisationError
+from celestia.timesource.rtc import RtcSource
 from celestia.timesource.sntp import NtpSample, ProbeResult
 from celestia.timesource.state import STATE_FILE_NAME, Settings, load
 
@@ -62,6 +63,8 @@ def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     monkeypatch.setattr(console, "synchronise", _good)
     monkeypatch.setattr(console, "synchronise_gps", _bad)
     monkeypatch.setattr(console, "ReferenceClock", lambda: ReferenceClock(lambda: MONO + NS_PER_S))
+    # No serial port is touched by the tests: the RTC source finds no module.
+    monkeypatch.setattr(console, "RtcSource", lambda file: RtcSource(file, list))
     return path
 
 
@@ -120,7 +123,7 @@ def test_module_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_entry_point_chooses_interface(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gui, "main", lambda: 3)
+    monkeypatch.setattr(gui, "main", lambda language=None: 3 if language is None else 4)
     monkeypatch.setattr(console, "main", lambda argv: 5)
     assert entry.main([]) == 3
     assert entry.main(["--latitude=-16.8"]) == 5

@@ -8,11 +8,13 @@ Two steps, so that an interface refreshing at 30 Hz (Q-009) stays fluid:
 * :func:`build_snapshot` — light: formats the clock reading and the cached
   astronomical state into French display strings.
 
-Labels are in French (CONVENTIONS.md §7).
+Labels are written in French (CONVENTIONS.md §7) and shown in the interface
+language through :func:`celestia.app.i18n.tr` (D-061).
 """
 
 from typing import Final, NamedTuple
 
+from celestia.app.i18n import decimal, month, tr, weekday
 from celestia.astro.constants import NS_PER_DAY, NS_PER_S
 from celestia.astro.lunar_phases import (
     PRINCIPAL_PHASE_WINDOW_NS,
@@ -35,9 +37,6 @@ from celestia.calendar.year import format_offset, local_time, year_progress
 from celestia.timesource.clock import ClockReading, ClockStatus
 from celestia.timesource.state import Settings
 
-WEEKDAYS: Final = ("Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi")
-MONTHS: Final = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-                 "septembre", "octobre", "novembre", "décembre")  # fmt: skip
 SEASONS: Final = {
     Season.SPRING: "Printemps",
     Season.SUMMER: "Été",
@@ -65,6 +64,8 @@ STATUSES: Final = {
     ClockStatus.UNVERIFIED: "NON VÉRIFIÉ",
     ClockStatus.SYNC_REQUIRED: "SYNCHRONISATION REQUISE",
     ClockStatus.FROZEN: "FIGÉ · DERNIÈRE SYNCHRO",
+    ClockStatus.RTC_CALIBRATED: "RTC CALIBRÉE",
+    ClockStatus.RTC_UNCALIBRATED: "RTC NON CALIBRÉE",
 }
 FROZEN_NOTICE: Final = (
     "Affichage figé à la dernière synchronisation : aucune source de temps depuis le "
@@ -86,6 +87,28 @@ _INTERMEDIATE: Final = {
 }
 ASTRO_REFRESH_NS: Final = 60 * NS_PER_S
 """Maximum age of the cached astronomical state."""
+TIME_DIGIT_UNITS_NS: Final = (
+    36_000 * NS_PER_S, 3_600 * NS_PER_S, None, 600 * NS_PER_S, 60 * NS_PER_S, None,
+    10 * NS_PER_S, NS_PER_S, None, 100_000_000, 10_000_000, 1_000_000,
+)  # fmt: skip
+"""Weight of each character of ``HH:MM:SS.mmm`` (None: separator)."""
+_DIM: Final = "\x1b[2m"
+_NOT_DIM: Final = "\x1b[22m"
+
+
+def certain_characters(uncertainty_ns: int) -> int:
+    """Return how many leading characters of ``HH:MM:SS.mmm`` are certain (D-062).
+
+    A digit is certain when the uncertainty is smaller than its weight: with
+    ±170 ms the tenths of a second are not, so ``HH:MM:SS.`` (9 characters) is
+    certain and the three millisecond digits are shown dimmed. The resolution
+    stays the millisecond; only the rendering tells exactness from resolution
+    (CONTEXT.md §4.6).
+    """
+    for index, unit_ns in enumerate(TIME_DIGIT_UNITS_NS):
+        if unit_ns is not None and uncertainty_ns >= unit_ns:
+            return index
+    return len(TIME_DIGIT_UNITS_NS)
 
 
 class AstroState(NamedTuple):
@@ -110,7 +133,8 @@ class Snapshot(NamedTuple):
     """Strings to display; ``time`` is None when the time must be hidden (D-021).
 
     ``frozen`` marks the display of the last synchronisation instant (D-059):
-    every value is at that instant, not now.
+    every value is at that instant, not now. ``time_certain`` is the number of
+    leading characters of ``time`` that are certain (D-062).
     """
 
     status: str
@@ -129,6 +153,7 @@ class Snapshot(NamedTuple):
     source: str
     notes: tuple[str, ...]
     frozen: bool = False
+    time_certain: int = len(TIME_DIGIT_UNITS_NS)
 
 
 def hemisphere_of(settings: Settings) -> Hemisphere:
@@ -174,14 +199,10 @@ def astro_is_stale(astro: AstroState | None, tt_ns: int, hemisphere: Hemisphere)
     )
 
 
-def _decimal(value: float, digits: int = 1) -> str:
-    return f"{value:.{digits}f}".replace(".", ",")
-
-
 def _local_datetime(tt_ns: int, offset_minutes: int) -> str:
     local = local_time(tt_ns_to_utc(tt_ns), offset_minutes)
     return (
-        f"{local.day} {MONTHS[local.month - 1]} {local.year} – "
+        f"{local.day} {month(local.month - 1)} {local.year} – "
         f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}"
     )
 
@@ -199,7 +220,7 @@ def format_uncertainty(uncertainty_ns: int) -> str:
     """Return ``±12 ms``, ``±1,4 s`` style text."""
     if uncertainty_ns < NS_PER_S:
         return f"±{max(1, round(uncertainty_ns / 1_000_000))} ms"
-    return f"±{_decimal(uncertainty_ns / NS_PER_S)} s"
+    return f"±{decimal(uncertainty_ns / NS_PER_S)} s"
 
 
 def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent source
@@ -214,14 +235,16 @@ def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent sou
     offset = settings.utc_offset_minutes
     notes: list[str] = []
     if settings.latitude_deg is None:
-        notes.append("Coordonnées non renseignées : hémisphère Nord par défaut.")
+        notes.append(tr("Coordonnées non renseignées : hémisphère Nord par défaut."))
     if settings_problem is not None:
-        notes.append(f"Réglages ignorés ({settings_problem}).")
+        notes.append(tr("Réglages ignorés ({problem}).").format(problem=settings_problem))
     if not reading.leap_table_valid:
-        notes.append("Table des secondes intercalaires expirée : mise à jour du logiciel requise.")
-    status = STATUSES[reading.status]
+        notes.append(
+            tr("Table des secondes intercalaires expirée : mise à jour du logiciel requise.")
+        )
+    status = tr(STATUSES[reading.status])
     if reading.utc is None or reading.tai_ns is None or reading.uncertainty_ns is None:
-        source = (
+        source = tr(
             "Source : aucune — connexion Internet ou récepteur GPS USB requis "
             "pour la première synchronisation"
         )
@@ -230,39 +253,46 @@ def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent sou
     local = local_time(reading.utc, offset)
     millisecond = local.nanosecond // 1_000_000
     time = f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}.{millisecond:03d}"
-    date = f"{WEEKDAYS[local.weekday]} {local.day} {MONTHS[local.month - 1]} {local.year}"
+    date = f"{weekday(local.weekday)} {local.day} {month(local.month - 1)} {local.year}"
     progress = year_progress(reading.utc, offset) * 100
-    day_line = f"Jour {local.day_of_year} / {local.days_in_year} • {_decimal(progress)} %"
-    leap = "Année bissextile" if local.is_leap_year else "Année non bissextile"
-    drift = "dérive mesurée" if reading.drift_measured else "dérive estimée"
+    day_line = tr("Jour {day} / {total} • {progress} %").format(
+        day=local.day_of_year, total=local.days_in_year, progress=decimal(progress)
+    )
+    leap = tr("Année bissextile") if local.is_leap_year else tr("Année non bissextile")
+    drift = tr("dérive mesurée") if reading.drift_measured else tr("dérive estimée")
     origin = (
-        "dernière synchro conservée (lancement précédent)"
+        tr("module RTC")
+        if reading.rtc
+        else tr("dernière synchro conservée (lancement précédent)")
         if reading.restored
-        else f"GPS USB ({gps_port})"
+        else tr("GPS USB ({port})").format(port=gps_port)
         if gps_port is not None
-        else f"NTP ({servers} serveur{'s' if servers > 1 else ''})"
+        else tr("NTP ({count} serveurs)").format(count=servers)
+        if servers > 1
+        else tr("NTP ({count} serveur)").format(count=servers)
     )
     if reading.frozen:
-        notes.insert(0, FROZEN_NOTICE)
-        source = (
-            f"Source : dernière synchro conservée, figée • Instant figé "
-            f"{format_uncertainty(reading.uncertainty_ns)} • temps écoulé inconnu"
-        )
+        notes.insert(0, tr(FROZEN_NOTICE))
+        source = tr(
+            "Source : dernière synchro conservée, figée • Instant figé "
+            "{uncertainty} • temps écoulé inconnu"
+        ).format(uncertainty=format_uncertainty(reading.uncertainty_ns))
     else:
-        source = (
-            f"Source : {origin} + compteur monotone • "
-            f"Incertitude : {format_uncertainty(reading.uncertainty_ns)} ({drift})"
-        )
+        source = tr(
+            "Source : {origin} + compteur monotone • Incertitude : {uncertainty} ({drift})"
+        ).format(origin=origin, uncertainty=format_uncertainty(reading.uncertainty_ns), drift=drift)
+    certain = certain_characters(reading.uncertainty_ns)
     if astro is None:
         return Snapshot(status, time, format_offset(offset), date, day_line, leap, None, None,
                         None, None, None, None, None, source, tuple(notes),
-                        reading.frozen)  # fmt: skip
+                        reading.frozen, certain)  # fmt: skip
     tt_ns = tai_ns_to_tt_ns(reading.tai_ns)
-    event_season = SEASONS[season_starting_at(astro.next_event, astro.hemisphere)]
+    event_season = tr(SEASONS[season_starting_at(astro.next_event, astro.hemisphere)])
     remaining_days = (astro.next_event_tt_ns - tt_ns) / NS_PER_DAY
     age_days = (tt_ns - astro.previous_new_moon_tt_ns) / NS_PER_DAY
-    phase = PHASES[phase_name(astro, tt_ns)]
-    at_frozen = " à l'instant figé" if reading.frozen else ""
+    phase = tr(PHASES[phase_name(astro, tt_ns)])
+    at_frozen = tr(" à l'instant figé") if reading.frozen else ""
+    days = tr("{count} jours")
     return Snapshot(
         status,
         time,
@@ -270,41 +300,52 @@ def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent sou
         date,
         day_line,
         leap,
-        SEASONS[astro.current_season],
-        f"{SOLAR_EVENTS[astro.next_event]} (début : {event_season.lower()})",
-        f"{_decimal(remaining_days)} jours{at_frozen} "
+        tr(SEASONS[astro.current_season]),
+        tr("{event} (début : {season})").format(
+            event=tr(SOLAR_EVENTS[astro.next_event]), season=event_season.lower()
+        ),
+        f"{days.format(count=decimal(remaining_days))}{at_frozen} "
         f"({_local_datetime(astro.next_event_tt_ns, offset)})",
-        f"{phase} • {_decimal(astro.illuminated_fraction * 100)} %",
-        f"{_decimal(age_days)} jours{at_frozen}",
+        f"{phase} • {decimal(astro.illuminated_fraction * 100)} %",
+        f"{days.format(count=decimal(age_days))}{at_frozen}",
         _local_datetime(astro.next_full_moon_tt_ns, offset),
         _local_datetime(astro.next_new_moon_tt_ns, offset),
         source,
         tuple(notes),
         reading.frozen,
+        certain,
     )
 
 
-def render_text(snapshot: Snapshot, title: str = "CELESTIA — HORLOGE ASTRONOMIQUE") -> str:
-    """Return the snapshot as text, laid out like the specification mock-up."""
-    lines = [title, ""]
+def render_text(snapshot: Snapshot, title: str | None = None, dim: bool = False) -> str:
+    """Return the snapshot as text, laid out like the specification mock-up.
+
+    With ``dim`` (terminal interpreting ANSI sequences), the digits of the
+    time finer than its uncertainty are rendered faint (D-062).
+    """
+    lines = [tr("CELESTIA — HORLOGE ASTRONOMIQUE") if title is None else title, ""]
     if snapshot.time is None:
         lines += [f"  {snapshot.status}", "", f"  {snapshot.source}"]
     else:
+        shown = snapshot.time
+        if dim and snapshot.time_certain < len(shown):
+            certain = snapshot.time_certain
+            shown = f"{shown[:certain]}{_DIM}{shown[certain:]}{_NOT_DIM}"
         lines += [
-            f"  {snapshot.time}  {snapshot.offset}   [{snapshot.status}]",
+            f"  {shown}  {snapshot.offset}   [{snapshot.status}]",
             "",
             f"  {snapshot.date}",
             f"  {snapshot.day_of_year} • {snapshot.leap_year}",
             "",
         ]
         rows = (
-            ("Saison actuelle", snapshot.season),
-            ("Prochain événement", snapshot.next_event),
-            ("Dans", snapshot.next_event_in),
-            ("Lune", snapshot.moon_phase),
-            ("Âge de la Lune", snapshot.moon_age),
-            ("Prochaine Pleine", snapshot.next_full_moon),
-            ("Prochaine Nouvelle", snapshot.next_new_moon),
+            (tr("Saison actuelle"), snapshot.season),
+            (tr("Prochain événement"), snapshot.next_event),
+            (tr("Dans"), snapshot.next_event_in),
+            (tr("Lune"), snapshot.moon_phase),
+            (tr("Âge de la Lune"), snapshot.moon_age),
+            (tr("Prochaine Pleine"), snapshot.next_full_moon),
+            (tr("Prochaine Nouvelle"), snapshot.next_new_moon),
         )
         lines += [f"  {label:<20}: {value}" for label, value in rows if value is not None]
         lines += ["", f"  {snapshot.source}"]

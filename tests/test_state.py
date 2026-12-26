@@ -70,13 +70,15 @@ def _content(**changes: object) -> dict[str, object]:
 @pytest.mark.parametrize(
     ("content", "message"),
     [
-        ({"version": 2}, "unknown state version"),
+        ({"version": 3}, "unknown state version"),
         ({"version": 1, "latitude_deg": None}, "missing field"),
         (_content(utc_offset_minutes="x"), "integer"),
         (_content(latitude_deg=True), "numbers"),
         (_content(latitude_deg=91), "latitude"),
         (_content(longitude_deg=181), "longitude"),
         (_content(utc_offset_minutes=7), "offset"),
+        (_content(version=2, language="de"), "unknown language"),
+        (_content(version=2, language=3), "language must be a string"),
     ],
 )
 def test_invalid_signed_content(content: dict[str, object], message: str) -> None:
@@ -91,6 +93,7 @@ def test_invalid_signed_content(content: dict[str, object], message: str) -> Non
         Settings(math.nan, 0.0, 0),
         Settings(0.0, -180.1, 0),
         Settings(utc_offset_minutes=-735),
+        Settings(language="de"),
     ],
 )
 def test_validate_rejects(settings: Settings) -> None:
@@ -110,7 +113,34 @@ def test_location_portable_then_fallback(tmp_path: Path) -> None:
 
 def test_no_time_stored() -> None:
     content = json.loads(serialise(SAINTE_MARIE))["content"]
-    assert set(content) == {"version", "latitude_deg", "longitude_deg", "utc_offset_minutes"}
+    assert set(content) == {
+        "version",
+        "latitude_deg",
+        "longitude_deg",
+        "utc_offset_minutes",
+        "language",
+    }
+
+
+def test_version_1_file_still_read() -> None:
+    assert deserialise(_signed(_content())) == Settings(1, 2, 0, None)
+
+
+def test_language_round_trip() -> None:
+    settings = SAINTE_MARIE._replace(language="en")
+    assert deserialise(serialise(settings)) == settings
+
+
+def test_fallback_directory_follows_the_platform(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "AppData"))
+    assert state.default_directories()[1] == tmp_path / "AppData" / "CELESTIA"
+    monkeypatch.delenv("LOCALAPPDATA")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
+    assert state.default_directories()[1] == tmp_path / "xdg" / "celestia"
+    monkeypatch.delenv("XDG_DATA_HOME")
+    assert state.default_directories()[1] == Path.home() / ".local" / "share" / "celestia"
 
 
 def test_default_directories(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -121,6 +151,7 @@ def test_default_directories(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     assert portable == (tmp_path / "dist").resolve()
     assert fallback == tmp_path / "CELESTIA"
     monkeypatch.delenv("LOCALAPPDATA")
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     monkeypatch.setattr("sys.frozen", False)
     portable, fallback = state.default_directories()
     assert portable == Path.cwd()

@@ -2,6 +2,7 @@
 
 import importlib.util
 import struct
+import zlib
 from pathlib import Path
 from types import ModuleType
 
@@ -17,10 +18,35 @@ def _module() -> ModuleType:
     return module
 
 
+def _images(icon: bytes) -> list[tuple[bytes, bytes]]:
+    """Return (directory entry without size and offset, image) for each image of an ICO.
+
+    PNG images are returned decompressed (header chunk + pixel rows): two zlib
+    implementations compress the same pixels into different bytes.
+    """
+    count = struct.unpack_from("<H", icon, 4)[0]
+    images = []
+    for index in range(count):
+        entry = icon[6 + 16 * index : 6 + 16 * (index + 1)]
+        size, offset = struct.unpack_from("<II", entry, 8)
+        data = icon[offset : offset + size]
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            position, header, compressed = 8, b"", b""
+            while position < len(data):
+                length, kind = struct.unpack_from(">I4s", data, position)
+                body = data[position + 8 : position + 8 + length]
+                header += body if kind == b"IHDR" else b""
+                compressed += body if kind == b"IDAT" else b""
+                position += 12 + length
+            data = header + zlib.decompress(compressed)
+        images.append((entry[:8], data))
+    return images
+
+
 def test_committed_files_are_generated() -> None:
     generator = _module()
     icon, vector = generator.build()
-    assert generator.ICO_PATH.read_bytes() == icon
+    assert _images(generator.ICO_PATH.read_bytes()) == _images(icon)
     assert generator.SVG_PATH.read_text(encoding="utf-8") == vector
 
 

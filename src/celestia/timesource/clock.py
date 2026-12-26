@@ -1,6 +1,14 @@
-"""Reference clock: NTP synchronisations interpolated by the monotonic counter.
+"""Reference clock: synchronisations, RTC module and monotonic counter (CONTEXT.md §4).
 
-Without the external RTC (not yet implemented), the behaviour is that of
+With the RTC module (``timesource.rtc``, attached by :meth:`ReferenceClock.attach_rtc`)
+the module gives the time as soon as it is calibrated: status SYNCHRONISED
+while a synchronisation is fresh, then RTC_CALIBRATED or RTC_UNCALIBRATED
+according to whether its drift has been measured. When a synchronisation
+interpolated by the PC counter is tighter than the module (just after a
+synchronisation, or while the module has not caught up with it), it is used
+instead: both readings are valid within their bounds, the tighter one wins.
+
+Without the module, or while it gives no time, the behaviour is that of
 D-021 (CONTEXT.md §4.4):
 
 * no synchronisation since start: time hidden, status SYNC_REQUIRED;
@@ -38,6 +46,7 @@ from celestia.timesource.constants import (
     MIN_CALIBRATION_SPAN_NS,
 )
 from celestia.timesource.ntp import Synchronisation
+from celestia.timesource.rtc import RtcReading
 
 _PPM: Final = 1_000_000
 
@@ -49,6 +58,8 @@ class ClockStatus(Enum):
     UNVERIFIED = "unverified"
     SYNC_REQUIRED = "sync_required"
     FROZEN = "frozen"
+    RTC_CALIBRATED = "rtc_calibrated"
+    RTC_UNCALIBRATED = "rtc_uncalibrated"
 
 
 class ClockReading(NamedTuple):
@@ -58,6 +69,8 @@ class ClockReading(NamedTuple):
     SYNC_REQUIRED. When ``frozen`` is True (status FROZEN) they describe the
     last synchronisation instant, not the present: ``uncertainty_ns`` is the
     error bound of that instant and the time elapsed since is unknown.
+    ``rtc`` is True when the time comes from the RTC module; ``drift_measured``
+    then tells whether the drift of the module has been measured.
     """
 
     status: ClockStatus
@@ -68,6 +81,7 @@ class ClockReading(NamedTuple):
     leap_table_valid: bool
     restored: bool = False
     frozen: bool = False
+    rtc: bool = False
 
 
 class FrozenInstant(NamedTuple):
@@ -99,7 +113,12 @@ class ReferenceClock:
         self._last: Synchronisation | None = None
         self._restored: Synchronisation | None = None
         self._frozen: FrozenInstant | None = None
+        self._rtc: Callable[[int], RtcReading | None] | None = None
         self._lock = threading.Lock()
+
+    def attach_rtc(self, reading: Callable[[int], RtcReading | None]) -> None:
+        """Use the RTC module: ``reading(mono_ns)`` gives its time, or None (D-010)."""
+        self._rtc = reading
 
     def apply(self, synchronisation: Synchronisation) -> None:
         """Record a new synchronisation."""
@@ -149,6 +168,33 @@ class ReferenceClock:
             restored = self._last is None and self._restored is not None
             last = self._last or self._restored
             frozen = self._frozen
+        module = None if self._rtc is None else self._rtc(mono_now)
+        if module is not None:
+            fresh = last is not None and not restored and mono_now - last.mono_ns <= FRESH_SYNC_NS
+            counter = None if last is None else self._from_counter(last, mono_now, restored)
+            if (
+                counter is not None
+                and counter.uncertainty_ns is not None
+                and (counter.uncertainty_ns < module.error_ns)
+            ):
+                return counter
+            status = (
+                ClockStatus.SYNCHRONISED
+                if fresh
+                else ClockStatus.RTC_CALIBRATED
+                if module.calibrated
+                else ClockStatus.RTC_UNCALIBRATED
+            )
+            utc = tai_ns_to_utc(module.tai_ns)
+            return ClockReading(
+                status,
+                utc,
+                module.tai_ns,
+                module.error_ns,
+                module.calibrated,
+                is_leap_table_valid(utc.days),
+                rtc=True,
+            )
         if last is None:
             if frozen is None:
                 return ClockReading(ClockStatus.SYNC_REQUIRED, None, None, None, False, True)
@@ -163,6 +209,10 @@ class ReferenceClock:
                 False,
                 True,
             )
+        return self._from_counter(last, mono_now, restored)
+
+    def _from_counter(self, last: Synchronisation, mono_now: int, restored: bool) -> ClockReading:
+        """Return the reading interpolated from ``last`` by the monotonic counter."""
         elapsed = mono_now - last.mono_ns
         estimate = self.drift()
         if estimate is None:

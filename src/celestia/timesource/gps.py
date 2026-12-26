@@ -54,6 +54,8 @@ _GPS_MIN_DAYS: Final = days_from_civil(*GPS_MIN_DATE)
 _RMC_FIELDS: Final = 10
 _SKIPPED_DESCRIPTIONS: Final = ("bluetooth",)
 _UBLOX_VID: Final = 0x1546
+_RTC_MODULE_VID: Final = 0x2E8A
+"""USB vendor of the RTC module's microcontroller: its port is left to ``timesource.rtc``."""
 
 
 class SerialPort(Protocol):
@@ -180,13 +182,17 @@ def combine_fixes(fixes: Sequence[GpsFix]) -> tuple[int, int, int]:
 
 
 def candidate_ports() -> list[str]:  # pragma: no cover - lists the host's serial ports
-    """Return the serial ports to probe, u-blox receivers first, Bluetooth links skipped."""
+    """Return the serial ports to probe, u-blox receivers first.
+
+    Bluetooth links and the RTC module are skipped.
+    """
     from serial.tools import list_ports  # type: ignore[import-untyped]  # noqa: PLC0415
 
     ports = [
         port
         for port in list_ports.comports()
-        if not any(word in (port.description or "").lower() for word in _SKIPPED_DESCRIPTIONS)
+        if port.vid != _RTC_MODULE_VID
+        and not any(word in (port.description or "").lower() for word in _SKIPPED_DESCRIPTIONS)
     ]
     ports.sort(key=lambda port: (port.vid != _UBLOX_VID, port.device))
     return [port.device for port in ports]

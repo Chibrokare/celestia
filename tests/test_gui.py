@@ -110,7 +110,7 @@ def test_settings_dialog_saves_signed_state(tmp_path: Path) -> None:
     gui, _ = _make(tmp_path)
     gui.open_settings()
     assert dpg.get_item_configuration("settings")["show"]
-    assert dpg.get_value("latitude") == "-16.8333"
+    assert dpg.get_value("latitude") == "-16.83333"  # not rounded
     assert dpg.get_value("offset_choice") == "UTC+03:00"
     assert dpg.get_value("hemisphere_preview").startswith("Hémisphère déduit : Sud")
     dpg.set_value("latitude", "48°51′ N")

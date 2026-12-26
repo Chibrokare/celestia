@@ -1,7 +1,8 @@
-r"""Persisted settings: coordinates and UTC offset, signed with HMAC (Q-007, D-042).
+r"""Persisted settings: coordinates, UTC offset and language, signed with HMAC (Q-007, D-042).
 
-* Location: next to the ``.exe`` (portable); fallback to
-  ``%LOCALAPPDATA%\CELESTIA`` when that folder is not writable.
+* Location: next to the executable (portable); fallback to
+  ``%LOCALAPPDATA%\CELESTIA`` (Windows) or ``$XDG_DATA_HOME/celestia``
+  (Linux, default ``~/.local/share/celestia``) when that folder is not writable.
 * Format: UTF-8 JSON, readable, with an HMAC-SHA256 signature over the
   canonical serialisation of the content. A file whose signature does not
   match, or whose content is invalid, is ignored and reported: the
@@ -22,7 +23,11 @@ from typing import Any, Final, NamedTuple
 from celestia.calendar.year import validate_offset
 
 STATE_FILE_NAME: Final = "celestia-state.json"
-STATE_VERSION: Final = 1
+STATE_VERSION: Final = 2
+"""Version written. Version 1 files (no ``language`` field) are still read."""
+_READABLE_VERSIONS: Final = (1, 2)
+LANGUAGES: Final = ("fr", "en")
+"""Interface languages that can be stored (D-061)."""
 _HMAC_KEY: Final = hashlib.sha256(b"CELESTIA state file v1").digest()
 _MIN_LATITUDE: Final = -90.0
 _MAX_LATITUDE: Final = 90.0
@@ -35,11 +40,16 @@ class StateError(ValueError):
 
 
 class Settings(NamedTuple):
-    """User settings (CONTEXT.md §5). Coordinates are None until entered."""
+    """User settings (CONTEXT.md §5). Coordinates are None until entered.
+
+    ``language`` is None until the user chooses one: the interface then follows
+    the language of the operating system (D-061).
+    """
 
     latitude_deg: float | None = None
     longitude_deg: float | None = None
     utc_offset_minutes: int = 0
+    language: str | None = None
 
 
 class LoadResult(NamedTuple):
@@ -64,6 +74,8 @@ def validate(settings: Settings) -> Settings:
         raise StateError(f"latitude out of range: {latitude}")
     if longitude is not None and not _MIN_LONGITUDE <= longitude <= _MAX_LONGITUDE:
         raise StateError(f"longitude out of range: {longitude}")
+    if settings.language is not None and settings.language not in LANGUAGES:
+        raise StateError(f"unknown language: {settings.language!r}")
     try:
         validate_offset(settings.utc_offset_minutes)
     except ValueError as error:
@@ -102,14 +114,19 @@ def deserialise(text: str) -> Settings:
         raise StateError("unreadable state file")
     if not hmac.compare_digest(_signature(content), signature):
         raise StateError("signature mismatch: state file modified")
-    if content.get("version") != STATE_VERSION:
+    if content.get("version") not in _READABLE_VERSIONS:
         raise StateError(f"unknown state version {content.get('version')!r}")
     try:
         settings = Settings(
-            content["latitude_deg"], content["longitude_deg"], content["utc_offset_minutes"]
+            content["latitude_deg"],
+            content["longitude_deg"],
+            content["utc_offset_minutes"],
+            content.get("language"),
         )
     except KeyError as error:
         raise StateError(f"missing field {error}") from error
+    if settings.language is not None and not isinstance(settings.language, str):
+        raise StateError("language must be a string")
     if isinstance(settings.utc_offset_minutes, bool) or not isinstance(
         settings.utc_offset_minutes, int
     ):
@@ -136,8 +153,11 @@ def default_directories() -> tuple[Path, Path]:
         Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path.cwd()
     )
     local = os.environ.get("LOCALAPPDATA")
-    fallback = Path(local) / "CELESTIA" if local else Path.home() / ".local" / "share" / "celestia"
-    return portable, fallback
+    if local:
+        return portable, Path(local) / "CELESTIA"
+    data_home = os.environ.get("XDG_DATA_HOME")
+    base = Path(data_home) if data_home else Path.home() / ".local" / "share"
+    return portable, base / "celestia"
 
 
 def state_path(directories: tuple[Path, Path] | None = None) -> Path:
