@@ -74,7 +74,7 @@ Ces bornes sont des hypothèses tirées de la fiche technique, pas des mesures d
 | Message | Cause | Remède |
 |---|---|---|
 | Oscillateur arrêté (pile de sauvegarde à remplacer) | La RTC a perdu son alimentation | Remplacer la pile, placer le cavalier, connecter Internet |
-| Le DS3231 ne répond pas | Câblage I2C | Vérifier `SDA`, `SCL`, `VCC`, `GND` |
+| Le DS3231 ne répond pas ou son signal 1 Hz n'arrive pas | Câblage | Vérifier `SDA`, `SCL`, `SQW`, `VCC`, `GND` |
 | Écriture refusée par le module | Cavalier absent ou mal placé | Vérifier le cavalier (`GP7`–`GND`) |
 | Version de protocole incompatible | Firmware et logiciel de versions majeures différentes | Mettre l'un des deux à jour |
 | Écart incompatible avec la calibration | La RTC a été perturbée, ou une borne supposée était trop étroite | Aucun : la calibration a repris |

@@ -198,6 +198,8 @@ EVENT_AGING: Final = "aging"
 EVENT_STOPPED: Final = "stopped"
 EVENT_REFUSED: Final = "refused"
 EVENT_INCOMPATIBLE: Final = "incompatible"
+_JUMPER_EVENTS: Final = (EVENT_SET, EVENT_AGING, EVENT_REFUSED)
+"""Events that only concern a session with the jumper fitted."""
 
 
 def link_from_ping(t1_ns: int, t4_ns: int, pong: Pong) -> CounterLink:
@@ -502,6 +504,8 @@ class RtcSource:
             self._flags = edge.flags
         if edge.flags & FLAG_OSF:
             self._note(EVENT_STOPPED)
+        elif self._event in _JUMPER_EVENTS and not edge.flags & FLAG_JUMPER:
+            self._note("")  # the jumper is off again: nothing left to report
         self._token += 1
         self._ping = (self._token, self._monotonic_ns(), edge)
         self._send(ping_request(self._token))
@@ -559,11 +563,13 @@ class RtcSource:
         misalignment = measurement.rtc_ns - (target_s * NS_PER_S + fraction_ns)
         stopped = bool(self._flags & FLAG_OSF)
         if writable and (stopped or abs(misalignment) > SET_THRESHOLD_NS):
-            measurement = self._set_time(synchronisation) or measurement
-            calibration: Calibration | None = None
-        else:
-            with self._lock:
-                calibration = self._calibration
+            written, after = self._set_time(synchronisation)
+            if written and after is None:
+                return  # set, but not seen again yet: calibrated at the next synchronisation
+            if after is not None:
+                measurement = after
+        with self._lock:
+            calibration = self._calibration
         stamp = synchronisation.tai_ns
         if calibration is None:
             calibration = start(
@@ -573,14 +579,20 @@ class RtcSource:
             calibration, restarted = discipline(calibration, measurement, stamp)
             if restarted:
                 self._note(EVENT_RESTARTED)
+            elif self._event == EVENT_RESTARTED:
+                self._note("")  # the calibration agrees again
         if writable:
             calibration = self._correct_aging(calibration, stamp)
         with self._lock:
             self._calibration = calibration
         self._save(calibration, writable and bool(self._flags & FLAG_EEPROM))
 
-    def _set_time(self, synchronisation: Synchronisation) -> Measurement | None:
-        """Write UTC into the RTC (NTP validated, jumper present); return the new measurement."""
+    def _set_time(self, synchronisation: Synchronisation) -> tuple[bool, Measurement | None]:
+        """Write UTC into the RTC (NTP validated, jumper present).
+
+        Return (whether the RTC was written, its measurement afterwards). Once
+        written, every earlier calibration and edge is void.
+        """
         link = self._link
         assert link is not None  # a measurement exists, so an edge was dated through a link
         start_ns = self._monotonic_ns() + SET_LEAD_NS
@@ -593,7 +605,7 @@ class RtcSource:
         )
         if answer is None or answer.status != STATUS_OK:
             self._note(EVENT_REFUSED)
-            return None
+            return False, None
         self._generation = int(answer.data)
         self._edges_valid_from_us = at_us + SET_GUARD_US
         with self._lock:
@@ -603,7 +615,7 @@ class RtcSource:
         self._await(
             lambda: True if len(self._fixes) >= SETTLE_EDGES else None, SETTLE_EDGES * 2 * NS_PER_S
         )
-        return self._measure(synchronisation)
+        return True, self._measure(synchronisation)
 
     def _correct_aging(self, calibration: Calibration, stamp_tai_ns: int) -> Calibration:
         aging = aging_correction(calibration)

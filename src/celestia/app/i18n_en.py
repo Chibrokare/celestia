@@ -359,8 +359,10 @@ ENGLISH: Final[dict[str, str]] = {
     ),
     "      registre de vieillissement : {aging}": "      aging register: {aging}",
     "Test du module RTC : écoute des ports série…": "RTC module test: listening to serial ports…",
-    "Module RTC : le DS3231 ne répond pas (câblage I2C à vérifier).": (
-        "RTC module: the DS3231 does not answer (check the I2C wiring)."
+    "Module RTC : le DS3231 ne répond pas ou son signal 1 Hz n'arrive pas "
+    "(câblage SDA, SCL, SQW à vérifier).": (
+        "RTC module: the DS3231 does not answer or its 1 Hz signal does not arrive "
+        "(check the SDA, SCL and SQW wiring)."
     ),
     "Cavalier du module RTC en place : écriture autorisée. Le retirer après la mise à l'heure.": (
         "RTC module jumper fitted: writing is allowed. Remove it once the time is set."

@@ -287,7 +287,12 @@ def rtc_notes(status: RtcStatus | None) -> tuple[str, ...]:
     if status.event in _RTC_EVENTS:
         notes.append(tr(_RTC_EVENTS[status.event]))
     if status.flags & FLAG_RTC_ERROR:
-        notes.append(tr("Module RTC : le DS3231 ne répond pas (câblage I2C à vérifier)."))
+        notes.append(
+            tr(
+                "Module RTC : le DS3231 ne répond pas ou son signal 1 Hz n'arrive pas "
+                "(câblage SDA, SCL, SQW à vérifier)."
+            )
+        )
     if status.flags & FLAG_JUMPER:
         notes.append(
             tr(

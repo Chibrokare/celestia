@@ -40,7 +40,7 @@ Exemple : `$CLQ,H*3A` (0x43 ⊕ 0x4C ⊕ 0x51 ⊕ 0x2C ⊕ 0x48 = 0x3A).
 | 1 | OSF : l'oscillateur s'est arrêté (pile) ; l'heure de la RTC est perdue |
 | 2 | Cavalier d'autorisation d'écriture présent |
 | 4 | EEPROM AT24C32 détectée |
-| 8 | Le DS3231 ne répond pas sur le bus I2C |
+| 8 | Le DS3231 ne répond pas sur le bus I2C, ou son signal 1 Hz n'arrive pas |
 
 ## De l'hôte vers le module (type `Q`)
 

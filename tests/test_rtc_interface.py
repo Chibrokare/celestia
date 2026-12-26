@@ -168,7 +168,8 @@ def test_rtc_notes() -> None:
         assert notes[0].startswith(start)
     both = console.rtc_notes(PRESENT._replace(flags=FLAG_JUMPER | FLAG_RTC_ERROR))
     assert both == (
-        "Module RTC : le DS3231 ne répond pas (câblage I2C à vérifier).",
+        "Module RTC : le DS3231 ne répond pas ou son signal 1 Hz n'arrive pas "
+        "(câblage SDA, SCL, SQW à vérifier).",
         "Cavalier du module RTC en place : écriture autorisée. Le retirer après la mise à l'heure.",
     )
 

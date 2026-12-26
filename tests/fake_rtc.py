@@ -58,6 +58,8 @@ class FakeModule:
         self.rtc_error = False
         self.refuse_writes = False
         self.mute_hello = False
+        self.silent = False
+        self.silent_after_set = False
         self.unplugged = False
         self.closed = False
         self.written: list[bytes] = []
@@ -102,8 +104,8 @@ class FakeModule:
         bisect.insort(self._out, (at_ns + self.latency_ns, data))
 
     def _edges(self, until_ns: int) -> None:
-        """Queue the edges that occur up to ``until_ns``."""
-        while True:
+        """Queue the edges that occur up to ``until_ns`` (none while ``silent``: 1 Hz lost)."""
+        while not self.silent:
             remaining = self._next_second * NS_PER_S - self._base_rtc
             edge_ns = self._base_mono + round(remaining / (1.0 + self._rate()))
             if edge_ns > until_ns:
@@ -179,6 +181,7 @@ class FakeModule:
             self._rebase(start_ns, rtc_s * NS_PER_S)
             self.osf = False
             self.generation += 1
+            self.silent = self.silent_after_set
             answer("OK", self.generation, at=start_ns)
         elif command == "A":
             self._edges(at_ns)

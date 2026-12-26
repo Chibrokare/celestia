@@ -413,6 +413,49 @@ def test_refused_writes_are_reported(tmp_path: Path) -> None:
     assert bench.module.generation == 0
     error, bound = bench.error_ns()  # the software calibration still works
     assert abs(error) <= bound
+    # A refused time setting does not throw the calibration away: it keeps being disciplined.
+    first = deserialise(bench.path.read_text(encoding="utf-8"))
+    bench.module.skip(HOUR)
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0] - NS_PER_S), settle_ns=6 * NS_PER_S)
+    second = deserialise(bench.path.read_text(encoding="utf-8"))
+    assert len(second.history) == len(first.history) + 1
+    # Jumper removed: the refusal is no longer reported.
+    bench.module.jumper = False
+    bench.run(3 * NS_PER_S)
+    assert bench.source.status().event == ""
+
+
+def test_time_set_but_module_lost_before_it_is_seen_again(tmp_path: Path) -> None:
+    bench = Bench(tmp_path, rtc_error_ns=5 * NS_PER_S, jumper=True)
+    bench.module.silent_after_set = True  # the 1 Hz signal stops right after the write
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0] - NS_PER_S), settle_ns=8 * NS_PER_S)
+    assert bench.module.generation == 1
+    # Written but not seen again: no calibration is built on the measurement made before.
+    assert bench.source.reading(bench.clock[0]) is None
+    assert not bench.path.exists()
+    bench.module.silent = False
+    bench.module.skip(NS_PER_S)
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0] - NS_PER_S))
+    error, bound = bench.error_ns()
+    assert abs(error) <= PORT_ERROR_NS
+    assert bound <= 102 * MS
+
+
+def test_restart_note_is_cleared_once_the_calibration_agrees(tmp_path: Path) -> None:
+    bench = Bench(tmp_path)
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0]))
+    bench.module.glitch(3 * NS_PER_S)
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0] - NS_PER_S))
+    assert bench.source.status().event == EVENT_RESTARTED
+    bench.module.skip(HOUR)
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0] - NS_PER_S))
+    assert bench.source.status().event == ""
 
 
 def test_incompatible_protocol_is_reported_and_left_alone(tmp_path: Path) -> None:
