@@ -7,6 +7,33 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-26
+
+### Added
+- Module RTC, côté logiciel (`timesource.rtc`, `rtc_protocol`, `rtc_calibration`) : détection passive du module (aucune écriture vers un port non reconnu), datation de chaque front 1 Hz par un échange de compteurs, heure donnée dès le lancement hors ligne et après redémarrage du PC ; états « RTC CALIBRÉE » et « RTC NON CALIBRÉE » ; mise à l'heure, registre de vieillissement et EEPROM écrits seulement après une synchronisation NTP et avec le cavalier ; calibration sur le PC (`celestia-rtc.json`, signé) et dans l'EEPROM ; recalage par le récepteur GPS quand NTP est injoignable, sans écriture dans le module (Q-016).
+- Firmware du module RTC (`firmware/`, C11, Pico SDK 2.1.1) : protocole série version 1.0 (`firmware/PROTOCOL.md`), refus matériel de toute écriture sans cavalier, compteur de génération ; cœur portable testé sur l'hôte contre un DS3231 et une EEPROM simulés ; `celestia-fw.uf2` compilé sans avertissement.
+- Guide du module : pièces, câblage, mise en service (`docs/MODULE-RTC.md`, `docs/RTC-MODULE.en.md`).
+- Interface en français et en anglais : choix dans « Réglages », conservé dans le fichier d'état ; par défaut la langue du système ; option `--lang fr|en`.
+- Chiffres de l'heure plus fins que l'incertitude affichés atténués (interface) ou en demi-teinte (console).
+- Linux x86-64 : exécutable, dossier de repli `$XDG_DATA_HOME/celestia`, compteur monotone insensible à la mise en veille (`CLOCK_BOOTTIME`).
+- Diagnostic `--rtc-test` ; panneau « Détail des sources de temps » (serveurs NTP, GPS, module RTC).
+- Fabrication : ressource de version Windows, variante « dossier » (`--folder`), empreinte SHA-256 ; flux de publication GitHub Actions (exécutables Windows et Linux, firmware, `SHA256SUMS.txt`, attestation de provenance) ; `docs/VERIFICATION.md`, `CODE_SIGNING_POLICY.md`.
+- `README.en.md` ; version déclarée (`celestia.__version__`, `pyproject.toml`).
+
+### Changed
+- L'horloge retient, entre le module RTC et la dernière synchronisation interpolée par le compteur du PC, la lecture dont la borne d'erreur est la plus étroite.
+- Fichier d'état version 2 (champ `language`) ; les fichiers version 1 restent lus.
+- Compteur monotone unique (`timesource.counter`) pour NTP, GPS, RTC et l'interpolation.
+- Intégration continue : Windows et Linux, tests et compilation du firmware.
+- Exécutable fabriqué sans compression UPX.
+- « Détail des serveurs NTP » renommé « Détail des sources de temps ».
+
+### Fixed
+- Réglages : rouvrir puis enregistrer arrondissait les coordonnées à 6 chiffres significatifs (−16,83333 devenait −16,8333).
+- Test de l'icône indépendant de la bibliothèque de compression de la machine.
+
+## [0.28.0] - 2026-10-30
+
 ### Added
 - Affichage figé après un redémarrage du PC sans réseau ni GPS : interface complète à l'instant de la dernière synchronisation conservée (statut « FIGÉ · DERNIÈRE SYNCHRO », bandeau, heure atténuée et immobile, durées « à l'instant figé », panneau Ombre masqué) jusqu'à une nouvelle synchronisation (D-059) ; console : mêmes libellés.
 - Récepteur GPS USB (NMEA, `timesource.gps`) : synchronisation de repli quand NTP échoue, sans réseau et après redémarrage ; source affichée « GPS USB (COMx) » ; test `--gps-test` (latence mesurée contre NTP).

@@ -31,6 +31,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
+from celestia.timesource.counter import monotonic_ns
 from celestia.timesource.ntp import Synchronisation
 
 ANCHOR_FILE_NAME: Final = "celestia-sync.json"
@@ -202,7 +203,7 @@ class AnchorKeeper:
         path: Path,
         boot_id: Callable[[], str | None] = boot_session_id,
         boot_ns: Callable[[], int | None] = boot_counter_ns,
-        monotonic_ns: Callable[[], int] = time.perf_counter_ns,
+        monotonic_ns: Callable[[], int] = monotonic_ns,
     ) -> None:
         """Keep the file path and the counters (injectable for tests)."""
         self.path = path

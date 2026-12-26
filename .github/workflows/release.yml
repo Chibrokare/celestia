@@ -1,0 +1,105 @@
+# Publication : une étiquette vX.Y.Z fabrique les exécutables et le firmware sur les machines
+# publiques de GitHub, à partir du code de l'étiquette, et les attache à la « Release ».
+# Chaque fichier reçoit une attestation de provenance (qui prouve qu'il sort de ce dépôt et de
+# ce flux de travail) et figure dans SHA256SUMS.txt. Voir docs/VERIFICATION.md.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            asset: CELESTIA-windows-x64.exe
+            folder: CELESTIA-windows-x64-dossier.zip
+          - os: ubuntu-22.04
+            asset: CELESTIA-linux-x86_64
+            folder: CELESTIA-linux-x86_64-dossier.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Bibliothèque OpenGL (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1
+      - name: Dépendances
+        run: pip install -r requirements.txt && pip install -e .
+      - name: Tests
+        run: pytest -q
+      - name: Fichier unique (C-01, C-02)
+        run: python tools/build_exe.py
+      - name: Variante dossier
+        run: python tools/build_exe.py --folder
+      - name: Nommage (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item dist/CELESTIA.exe out/${{ matrix.asset }}
+          Compress-Archive -Path dist/CELESTIA-folder -DestinationPath out/${{ matrix.folder }}
+      - name: Nommage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir out
+          cp dist/CELESTIA out/${{ matrix.asset }}
+          tar -C dist -czf out/${{ matrix.folder }} CELESTIA-folder
+      - uses: actions/upload-artifact@v4
+        with:
+          name: application-${{ runner.os }}
+          path: out/*
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests du cœur sur l'hôte
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -O1 -Ifirmware/src -Ifirmware/test \
+              -o test_core firmware/src/core.c firmware/test/hal_sim.c firmware/test/test_core.c
+          ./test_core
+      - name: Compilateur ARM
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+      - name: Compilation
+        run: |
+          cmake -S firmware -B build-fw -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-fw -j 2
+          mkdir out && cp build-fw/celestia-fw.uf2 out/celestia-fw.uf2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: out/*
+
+  publish:
+    needs: [application, firmware]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # création de la Release
+      id-token: write        # attestation de provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Empreintes SHA-256
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/*
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" out/* \
+            --title "CELESTIA ${GITHUB_REF_NAME}" \
+            --notes "Notes de version : CHANGELOG.md. Vérification des fichiers : docs/VERIFICATION.md."

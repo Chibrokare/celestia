@@ -27,6 +27,7 @@ from celestia.astro.timescales import tai_ns_to_tt_ns, utc_to_tai_ns
 from celestia.timesource.anchor import ANCHOR_FILE_NAME, AnchorKeeper
 from celestia.timesource.clock import FrozenInstant, ReferenceClock
 from celestia.timesource.constants import RESYNC_INTERVAL_NS, RETRY_INTERVAL_NS
+from celestia.timesource.counter import monotonic_ns
 from celestia.timesource.gps import (
     GPS_LATENCY_MAX_NS,
     GPS_SOURCE_PREFIX,
@@ -337,7 +338,7 @@ def rtc_lines(status: RtcStatus | None) -> list[str]:
 def rtc_test(
     output: TextIO,
     source: RtcSource,
-    monotonic_ns: Callable[[], int] = time.perf_counter_ns,
+    monotonic_ns: Callable[[], int] = monotonic_ns,
     duration_ns: int = RTC_TEST_NS,
 ) -> int:
     """Listen to the RTC module for a few seconds and print its state; return 0."""
@@ -500,7 +501,7 @@ def gps_test(  # noqa: PLR0913, PLR0917 - injected collaborators
     sync: Callable[[], Synchronisation] = synchronise,
     lister: Callable[[], list[str]] = candidate_ports,
     opener: Callable[[str], SerialPort] = open_port,
-    monotonic_ns: Callable[[], int] = time.perf_counter_ns,
+    monotonic_ns: Callable[[], int] = monotonic_ns,
     fixes_wanted: int = GPS_TEST_FIXES,
 ) -> int:
     """Listen to each serial port and measure the receiver latency against NTP; return 0."""

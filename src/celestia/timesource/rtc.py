@@ -9,7 +9,9 @@ Chain (CONTEXT.md §4.2):
    microcontroller (reception, emission) and the two of the host (before the
    request, at the answer) give a point of correspondence between the two
    counters, exact to half the round trip (as in NTP). The edge is carried
-   to the host counter through the best recent point.
+   to the host counter through the point obtained just after it, a few
+   milliseconds later: a fix never rests on an older correspondence, which a
+   suspended PC or a restarted module would have made false (R-03).
 4. The time is ``RTC + offset(t)``; the offset and its drift come from
    ``timesource.rtc_calibration``, disciplined at each synchronisation by
    NTP, or by the USB GPS receiver when NTP is unreachable (Q-016).
@@ -32,7 +34,6 @@ module. The system clock is never read.
 
 import contextlib
 import threading
-import time
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
@@ -42,6 +43,7 @@ from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import tai_ns_to_utc
 from celestia.calendar.gregorian import days_from_civil
 from celestia.timesource.constants import ASSUMED_MONO_DRIFT_PPM
+from celestia.timesource.counter import monotonic_ns
 from celestia.timesource.gps import gps_port
 from celestia.timesource.ntp import Synchronisation
 from celestia.timesource.rtc_calibration import (
@@ -102,12 +104,15 @@ RETRY_NS: Final = 5 * NS_PER_S
 """Pause between two searches for the module."""
 COUNTER_DRIFT_PPM: Final = 2 * ASSUMED_MONO_DRIFT_PPM
 """Bound of the relative drift between the host counter and the module counter."""
-LINKS_KEPT: Final = 8
 FIXES_KEPT: Final = 64
 FIX_MAX_AGE_NS: Final = 2_500 * _NS_PER_MS
 """Without an edge for this long the module no longer gives the time (unplugged)."""
-SYNC_MATCH_NS: Final = 30 * NS_PER_S
-"""A synchronisation is compared with an edge at most this far from it."""
+SYNC_MATCH_NS: Final = 5 * NS_PER_S
+"""A synchronisation is compared with an edge at most this far from it.
+
+Kept short: the two are joined by the host counter, which must not have
+stopped in between (PC suspended).
+"""
 SET_THRESHOLD_NS: Final = NS_PER_S // 2
 """The RTC is rewritten (jumper present) when it is this far from UTC, or stopped."""
 SET_LEAD_NS: Final = 400 * _NS_PER_MS
@@ -255,7 +260,7 @@ class RtcSource:
         path: Path,
         lister: Callable[[], list[str]] = candidate_ports,
         opener: Callable[[str], RtcPort] = open_port,
-        monotonic_ns: Callable[[], int] = time.perf_counter_ns,
+        monotonic_ns: Callable[[], int] = monotonic_ns,
     ) -> None:
         """Keep the calibration file path and the collaborators (injectable for tests)."""
         self.path = path
@@ -268,7 +273,7 @@ class RtcSource:
         self._device: str | None = None
         self._hello: Hello | None = None
         self._pending = b""
-        self._links: deque[CounterLink] = deque(maxlen=LINKS_KEPT)
+        self._link: CounterLink | None = None
         self._fixes: deque[RtcFix] = deque(maxlen=FIXES_KEPT)
         self._calibration: Calibration | None = None
         self._aging: int | None = None
@@ -276,7 +281,7 @@ class RtcSource:
         self._flags = 0
         self._event = ""
         self._token = 0
-        self._ping: tuple[int, int] | None = None
+        self._ping: tuple[int, int, Edge] | None = None
         self._acks: dict[int, Ack] = {}
         self._syncs: deque[Synchronisation] = deque()
         self._next_search_ns: int | None = None
@@ -386,7 +391,7 @@ class RtcSource:
         self._pending = b""
         self._ping = None
         self._acks.clear()
-        self._links.clear()
+        self._link = None
         self._edges_valid_from_us = 0
         with self._lock:
             self._device = None
@@ -481,7 +486,7 @@ class RtcSource:
                 self._on_edge(sentence)
             elif isinstance(sentence, Pong):
                 if self._ping is not None and self._ping[0] == sentence.token:
-                    self._links.append(link_from_ping(self._ping[1], now, sentence))
+                    self._on_pong(link_from_ping(self._ping[1], now, sentence), self._ping[2])
                     self._ping = None
             elif isinstance(sentence, Hello):
                 with self._lock:
@@ -497,18 +502,17 @@ class RtcSource:
             self._flags = edge.flags
         if edge.flags & FLAG_OSF:
             self._note(EVENT_STOPPED)
-        if self._links:
-            mono_ns, error_ns = min(
-                (to_host(link, edge.edge_us) for link in self._links), key=lambda pair: pair[1]
-            )
-            fix = RtcFix(
-                mono_ns, edge.rtc_s * NS_PER_S, error_ns, edge.temperature_centi_c, edge.flags
-            )
-            with self._lock:
-                self._fixes.append(fix)
         self._token += 1
-        self._ping = (self._token, self._monotonic_ns())
+        self._ping = (self._token, self._monotonic_ns(), edge)
         self._send(ping_request(self._token))
+
+    def _on_pong(self, link: CounterLink, edge: Edge) -> None:
+        """Keep the correspondence of the counters; date the edge that asked for it."""
+        self._link = link
+        mono_ns, error_ns = to_host(link, edge.edge_us)
+        fix = RtcFix(mono_ns, edge.rtc_s * NS_PER_S, error_ns, edge.temperature_centi_c, edge.flags)
+        with self._lock:
+            self._fixes.append(fix)
 
     def _await(self, ready: Callable[[], _T | None], timeout_ns: int) -> _T | None:
         deadline = self._monotonic_ns() + timeout_ns
@@ -577,7 +581,8 @@ class RtcSource:
 
     def _set_time(self, synchronisation: Synchronisation) -> Measurement | None:
         """Write UTC into the RTC (NTP validated, jumper present); return the new measurement."""
-        link = min(self._links, key=lambda item: item.error_ns)
+        link = self._link
+        assert link is not None  # a measurement exists, so an edge was dated through a link
         start_ns = self._monotonic_ns() + SET_LEAD_NS
         tai_ns = synchronisation.tai_ns + (start_ns - synchronisation.mono_ns)
         second, fraction_ns = rtc_seconds_of_tai(tai_ns)

@@ -2,7 +2,7 @@
 
 ``ntplib`` stamps its requests with the wall clock of the ``time`` module (the Windows system
 clock), which AGENTS.md §4 forbids. This client stamps the request (t1) and
-the reply (t4) with ``time.perf_counter_ns()``; only differences t4 - t1 are
+the reply (t4) with the monotonic counter (``timesource.counter``); only differences t4 - t1 are
 used, so the system clock is never read.
 
 For one exchange, with server receive time t2 and transmit time t3 (UTC):
@@ -24,7 +24,6 @@ import os
 import socket
 import struct
 import threading
-import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Final, NamedTuple
@@ -32,6 +31,7 @@ from typing import Final, NamedTuple
 from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import utc_from_posix_ns, utc_to_tai_ns
 from celestia.calendar.gregorian import days_from_civil
+from celestia.timesource.counter import monotonic_ns
 
 NTP_PORT: Final = 123
 PACKET_SIZE: Final = 48
@@ -215,10 +215,10 @@ def _exchange_address(
     family, kind, proto, address = candidate
     with socket.socket(family, kind, proto) as sock:
         sock.settimeout(timeout_s)
-        t1 = time.perf_counter_ns()
+        t1 = monotonic_ns()
         sock.sendto(request, address)
         reply, _ = sock.recvfrom(1024)
-        t4 = time.perf_counter_ns()
+        t4 = monotonic_ns()
     return reply, t1, t4
 
 

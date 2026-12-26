@@ -1,10 +1,10 @@
 # CONTEXT — CELESTIA
 
-Dernière mise à jour : 2026-10-30
+Dernière mise à jour : 2026-12-26
 
 ## 1. Finalité
 
-Fournir une horloge de référence d'**exactitude maximale sur le long terme sans Internet** (D-009), dont l'heure affichée ne dépend jamais de l'horloge système Windows (modifiable par l'utilisateur ou par des logiciels tiers).
+Fournir une horloge de référence d'**exactitude maximale sur le long terme sans Internet** (D-009), dont l'heure affichée ne dépend jamais de l'horloge du système (modifiable par l'utilisateur ou par des logiciels tiers). Logiciel libre et gratuit, diffusé pour Windows et Linux (D-060, D-068).
 
 ## 2. Périmètre
 
@@ -17,6 +17,8 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 - Indicateur d'état de la source et d'incertitude estimée.
 - Formulaire : coordonnées géographiques (D-014) et décalage horaire fixe (D-019).
 - Interface (cahier des charges §2.5, D-037) : fenêtre unique, premier plan optionnel, plein écran possible, contraste élevé, thème sombre par défaut, réduction dans la barre des tâches. Maquette textuelle : cahier des charges §4.
+- Interface en français et en anglais (D-061) ; chiffres de l'heure plus fins que l'incertitude atténués (D-062).
+- Publication gratuite : exécutables Windows et Linux, firmware, empreintes et attestation de provenance (D-068).
 
 ### Exclu
 - Réglage manuel de l'heure ou de la date (interdit par conception).
@@ -34,9 +36,9 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 | C-02 | Taille < 20 Mo |
 | C-03 | 100 % offline après synchronisation initiale |
 | C-04 | Licence MIT, dépendances compatibles |
-| C-05 | Windows 10 / 11, 64 bits |
+| C-05 | Windows 10 / 11 (64 bits) et Linux x86-64 (D-060) |
 | C-06 | Aucune saisie manuelle de temps. Les coordonnées et le décalage d'affichage ne modifient pas la référence UTC |
-| C-07 | Le module RTC fonctionne sans pilote tiers sous Windows 10 / 11 (USB-CDC natif) |
+| C-07 | Le module RTC fonctionne sans pilote tiers sous Windows 10 / 11 et Linux (USB-CDC natif) |
 | C-08 | Mémoire < 80 Mo en fonctionnement (cahier des charges §5) |
 | C-09 | Démarrage < 2 s (cahier des charges §5) |
 | C-10 | Aucune écriture dans le registre Windows, aucun service installé ; Windows 10 1809 et supérieur (cahier des charges §5) |
@@ -49,33 +51,42 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 | Rang | Source | Rôle | Exactitude |
 |---|---|---|---|
 | 1 | NTP (client SNTP interne, D-039 ; 9 serveurs, D-040, D-048) | Étalon : met à l'heure et calibre la RTC | ~1 à quelques dizaines de ms (Internet) |
-| 1 bis | Récepteur GPS USB NMEA (D-057) | Repli quand NTP échoue ; fonctionne sans réseau, y compris après redémarrage | ±0,26 s (latence supposée ≤ 500 ms, à mesurer, R-23) ; rang face à la RTC : Q-016 |
-| 2 | RTC externe TCXO | Référence maîtresse hors ligne, survit aux redémarrages | ±2 ppm non calibrée (0–40 °C) ; résiduel calibré à mesurer |
-| 3 | Horloge monotone (`perf_counter_ns`) | Interpolation infra-seconde entre deux fronts de la RTC | Dérive PC sans effet notable sur 1 s (µs) |
-| — | Horloge système Windows | **Jamais utilisée** | — |
+| 1 bis | Récepteur GPS USB NMEA (D-057) | Repli quand NTP échoue ; fonctionne sans réseau, y compris après redémarrage. Avec le module RTC : recale le module par logiciel, sans rien y écrire (D-063) | ±0,26 s (latence supposée ≤ 500 ms, à mesurer, R-23) |
+| 2 | RTC externe TCXO (implémentée, D-064 à D-067) | Référence maîtresse hors ligne, survit aux redémarrages | Borne de dérive 7 ppm avant mesure (0–40 °C), 8,5 ppm au-delà ; après mesure : borne mesurée + 0,5 ppm supposé (D-065). Résiduel réel à mesurer (R-25, R-26) |
+| 3 | Compteur monotone (`timesource.counter` : QueryPerformanceCounter sous Windows, `CLOCK_BOOTTIME` sous Linux) | Interpolation infra-seconde entre deux fronts de la RTC ; sans RTC, depuis la dernière synchronisation | Dérive PC sans effet notable sur 1 s (µs) |
+| — | Horloge du système | **Jamais utilisée** | — |
+
+Quand le module donne l'heure et qu'une synchronisation interpolée par le compteur du PC existe aussi, la lecture dont la borne d'erreur est la plus étroite est retenue (D-066).
 
 ### 4.2 Chaîne de mesure (D-016, D-022)
 
-1. Le DS3231 émet un front 1 Hz (sortie SQW).
-2. Le firmware C du RP2040 horodate le front par interruption matérielle avec son compteur interne (résolution µs).
-3. Il transmet `(seconde_rtc, compteur_mcu, température, OSF, cavalier)` par USB-CDC.
-4. L'hôte enregistre `mono_rx_ns` à la réception.
-5. Un filtre statistique (médiane / régression sur fenêtre glissante) estime le couple `(utc_edge_ns, mono_edge_ns)` et compense la latence USB fixe (R-08).
-6. Heure courante :
+Implémentée (`timesource.rtc`, `firmware/`, protocole `firmware/PROTOCOL.md` version 1.0, D-064).
+
+1. Le DS3231 émet un signal 1 Hz (sortie SQW) ; son front descendant marque les secondes.
+2. Le firmware C du RP2040 horodate ce front par interruption matérielle avec son compteur interne (résolution µs).
+3. Il transmet `(séquence, seconde_rtc, compteur_mcu, température, drapeaux)` par USB-CDC ; les drapeaux portent OSF, cavalier, EEPROM, erreur du bus.
+4. Après chaque front, l'hôte interroge le module : les compteurs du module à la réception et à l'émission, et ceux de l'hôte avant l'envoi et à la réponse, donnent la correspondance des deux compteurs à la moitié de l'aller-retour USB près (comme NTP). Le front est daté sur le compteur de l'hôte par cet échange, postérieur au front de quelques millisecondes (remplace le filtrage statistique prévu, R-08).
+5. Heure courante :
 ```
-utc_now_ns = utc_edge_ns + (mono_now_ns − mono_edge_ns) + corr_rtc_ns(t)
+tai_now_ns = rtc_edge_ns + (mono_now_ns − mono_edge_ns) + décalage(t)
 ```
-`corr_rtc_ns(t)` : correction logicielle de dérive de la RTC (§4.3).
+`décalage(t) = TAI − RTC`, prédit par la calibration (§4.3). Le décalage est rapporté à TAI, continu : une seconde intercalaire de UTC ne le perturbe pas.
+
+Le module ne donne aucune heure si : aucun front depuis 2,5 s ; drapeau OSF levé (D-067) ; DS3231 muet ; jamais calibré ; heure réécrite depuis la calibration (compteur de génération).
 
 ### 4.3 Calibration (D-012, D-023) et écriture (D-017)
 
-- À chaque synchronisation NTP : mesure de l'écart `RTC − UTC_ntp` (plusieurs requêtes, serveurs multiples, rejet des valeurs aberrantes, pondération par délai aller-retour).
-- Estimation de la dérive `rtc_drift_ppm` par régression sur l'historique des écarts (fenêtre ≥ 24 h recommandée).
-- Correction grossière : registre de vieillissement du DS3231 (pas ≈ 0,1 ppm).
-- Correction fine : résidu appliqué en logiciel dans `corr_rtc_ns(t)`.
+Implémentée (`timesource.rtc_calibration`, D-065).
+
+- À chaque synchronisation (NTP, ou GPS si NTP est injoignable, D-063) : mesure du décalage `TAI − RTC` au front le plus proche (à moins de 5 s), avec la borne d'erreur de la synchronisation.
+- Dérive : entre les deux mesures de l'historique (24 au plus) qui donnent la plus petite borne `(e_i + e_j) / écart`, à partir de 6 h d'écart et dès que cette borne passe sous la borne non calibrée.
+- Discipline : l'intervalle prédit et l'intervalle mesuré sont croisés ; s'ils sont disjoints, l'historique est abandonné, la synchronisation l'emporte et l'écran le signale.
+- Correction grossière : registre de vieillissement du DS3231 (pas ≈ 0,1 ppm ; une valeur positive ralentit l'oscillateur), quand \|dérive\| ≥ 0,2 ppm est connue à 0,05 ppm près ; NTP et cavalier requis.
+- Correction fine : dérive mesurée appliquée en logiciel dans `décalage(t)`.
+- Mise à l'heure matérielle : seulement si la RTC s'écarte de UTC de plus de 0,5 s ou si OSF est levé ; NTP et cavalier requis.
 - **Écriture de la RTC et de l'EEPROM** : requiert à la fois une synchro NTP validée par le logiciel et le cavalier d'autorisation présent sur le module. Sans cavalier, le firmware refuse la commande et le signale. L'état du cavalier est remonté à l'interface.
 - Sans cavalier, la calibration reste possible en logiciel seul (correction fine, stockée sur le PC) ; la remise à l'heure matérielle et l'écriture en EEPROM sont bloquées.
-- **Stockage** : fichier d'état sur le PC (Q-007) et EEPROM AT24C32 du module si détectée. Chaque enregistrement porte l'identifiant unique du module et un horodatage UTC ; en cas de divergence, l'enregistrement le plus récent prévaut (R-16).
+- **Stockage** : fichier `celestia-rtc.json` signé à côté du fichier d'état (identifiant unique du module, génération, historique) et EEPROM AT24C32 du module si détectée (enregistrement `CL1`, au plus 192 octets, somme CRC-32 : ancre et les deux mesures qui donnent la dérive). Chaque enregistrement est horodaté ; en cas de divergence, le plus récent prévaut (R-16). Un enregistrement d'une autre génération est ignoré.
 
 ### 4.4 Incertitude affichée
 
@@ -86,9 +97,9 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 | État affiché | Condition |
 |---|---|
 | SYNCHRONISÉ | Synchro NTP récente valide |
-| RTC CALIBRÉE | Hors ligne, RTC calibrée |
-| RTC NON CALIBRÉE | Hors ligne, historique insuffisant |
-| NON VÉRIFIÉ | Drapeau OSF levé (pile RTC), ou RTC absente avec synchro NTP durant la session (D-021) |
+| RTC CALIBRÉE | Heure du module, dérive mesurée, synchronisation de plus de 30 min ou absente |
+| RTC NON CALIBRÉE | Heure du module, dérive non encore mesurée (ou température hors de la plage de la mesure) |
+| NON VÉRIFIÉ | RTC absente ou inutilisable (dont OSF levé, D-067), avec synchro NTP durant la session (D-021) |
 | FIGÉ · DERNIÈRE SYNCHRO | RTC absente, aucune synchro depuis le démarrage du PC, mais une ancre conservée d'avant le redémarrage : instant de la dernière synchro affiché figé, temps écoulé inconnu (D-059) |
 | SYNCHRONISATION REQUISE | RTC absente, aucune synchro NTP depuis le lancement et aucune ancre : heure masquée (D-021) |
 
@@ -122,6 +133,9 @@ Lancement sans réseau (implémenté, `timesource.anchor`, D-054) : dans la mêm
 - Jours juliens manipulés sous forme `(jd_entier, fraction_ns)` ou nanosecondes entières ; aucun aller-retour en `float` seul.
 - La RTC stocke UTC. La seconde 60 n'est pas représentable : une seconde intercalaire est traitée lors de la synchro NTP suivante.
 
+### 4.4 ter Affichage de l'exactitude (D-062)
+Un chiffre de `HH:MM:SS.mmm` est certain quand l'incertitude est inférieure à son poids. Les chiffres qui ne le sont pas sont atténués (interface) ou en demi-teinte (console ANSI). Exemple : à ±171 ms, `HH:MM:SS.` est certain et les trois chiffres des millisecondes sont atténués.
+
 ### 4.6 Limites physiques (à ne pas atténuer)
 - Sans RTC ni réseau après un redémarrage, aucune source indépendante n'existe : aucune heure courante n'est affichée ; seul l'instant de la dernière synchronisation, figé et signalé comme tel, l'est (D-021, D-059).
 - L'affichage à la milliseconde est une résolution. L'exactitude est celle indiquée par `u(t)`.
@@ -154,9 +168,9 @@ Lancement sans réseau (implémenté, `timesource.anchor`, D-054) : dans la mêm
 - Aucune règle d'heure d'été automatique.
 - Persistance dans le fichier d'état.
 
-### 5.3 Fichier d'état (implémenté, D-042)
-- `celestia-state.json` à côté de l'`.exe` ; repli sur `%LOCALAPPDATA%\CELESTIA` si ce dossier n'est pas inscriptible.
-- JSON lisible : version, latitude, longitude, décalage ; signature HMAC-SHA256 du contenu canonique. Un fichier modifié ou invalide est ignoré, l'écran le signale et les valeurs par défaut s'appliquent. La clé est publique (logiciel libre) : la signature détecte une modification, elle ne la rend pas impossible.
+### 5.3 Fichier d'état (implémenté, D-042, D-061)
+- `celestia-state.json` à côté de l'exécutable ; repli sur `%LOCALAPPDATA%\CELESTIA` (Windows) ou `$XDG_DATA_HOME/celestia` (Linux, par défaut `~/.local/share/celestia`) si ce dossier n'est pas inscriptible.
+- JSON lisible, version 2 : latitude, longitude, décalage, langue (`fr`, `en` ou non choisie) ; les fichiers version 1 restent lus ; signature HMAC-SHA256 du contenu canonique. Un fichier modifié ou invalide est ignoré, l'écran le signale et les valeurs par défaut s'appliquent. La clé est publique (logiciel libre) : la signature détecte une modification, elle ne la rend pas impossible.
 - Écriture atomique (fichier temporaire puis remplacement). Aucune heure n'est stockée (D-006).
 - Sans coordonnées : hémisphère Nord par défaut, avec avertissement (D-043).
 
@@ -208,16 +222,19 @@ Exactitude mesurée contre JPL Horizons (DE441) : longitude ≤ 0,35" (1975-2026
 
 ## 7. Architecture cible (proposition, non actée)
 
-Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `astro.julian`, `astro.vsop87_earth`, `astro.nutation`, `astro.sun`, `astro.angle_events`, `astro.seasons`, `astro.elp82b_data`, `astro.moon`, `astro.lunar_phases`, `calendar.year`, `timesource.sntp`, `timesource.ntp`, `timesource.clock`, `timesource.state`, `timesource.anchor`, `timesource.gps`, `astro.horizon`, `app.display`, `app.console`, `app.gui_view`, `app.gui`. Restent : `timesource.rtc`, `firmware/`, build `.exe`.
+Tous les modules ci-dessous sont implémentés. Reste : essai du module RTC sur matériel réel (R-25).
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|
 | `timesource.sntp` | Client SNTP horodaté par le compteur monotone | stdlib (`socket`) |
 | `timesource.ntp` | Plusieurs serveurs, combinaison, rejet des faux-tickers | stdlib |
 | `timesource.gps` | Récepteur GPS USB : trames RMC, salves horodatées, intersection (D-057) | `pyserial` |
-| `timesource.rtc` | Protocole USB-CDC, lecture des fronts, écriture contrôlée, OSF, cavalier, EEPROM, température | `pyserial` |
-| `timesource.clock` | Fusion des sources, interpolation, incertitude, état ; instant figé d'avant redémarrage (D-059) | stdlib |
-| `timesource.state` | Réglages signés (coordonnées, décalage ; calibration RTC à venir) | stdlib |
+| `timesource.counter` | Compteur monotone unique (QPC sous Windows, `CLOCK_BOOTTIME` sous Linux) | stdlib |
+| `timesource.rtc_protocol` | Trames du protocole série du module, version 1.0 (fonctions pures) | stdlib |
+| `timesource.rtc_calibration` | Décalage TAI − RTC, dérive, discipline, fichier signé, enregistrement EEPROM (fonctions pures) | stdlib |
+| `timesource.rtc` | Détection passive, datation des fronts, écritures contrôlées, OSF, cavalier, EEPROM, température | `pyserial` |
+| `timesource.clock` | Fusion des sources (synchronisations, module RTC), interpolation, incertitude, état ; instant figé d'avant redémarrage (D-059) | stdlib |
+| `timesource.state` | Réglages signés (coordonnées, décalage, langue) | stdlib |
 | `astro.timescales` | UTC ↔ TT, table TAI − UTC | stdlib |
 | `astro.julian` | JDE exact, siècles et millénaires juliens | stdlib |
 | `astro.vsop87_earth` | Séries VSOP87D de la Terre (généré) | — |
@@ -235,7 +252,8 @@ Implémentés : `calendar.gregorian`, `astro.constants`, `astro.timescales`, `as
 | `astro.horizon` | Soleil local (azimut, hauteur), ombre du gnomon, estimation solaire (D-056) | stdlib (`math`) |
 | `app.gui_view` | Modèle de l'interface : libellés, couleurs d'état, disque lunaire, saisie des coordonnées (décimal ou DMS) | stdlib |
 | `app.gui` | Interface graphique, formulaire « Réglages », 30 Hz (D-044) ; calculs astronomiques en tâche de fond (D-045) | Dear PyGui (D-020) |
-| `firmware/` | RP2040 : horodatage du front 1 Hz, protocole, contrôle du cavalier, accès EEPROM | C, Pico SDK (D-022) |
+| `app.i18n`, `app.i18n_en` | Langue de l'interface : textes français du code, traduction anglaise (D-061) | stdlib |
+| `firmware/` | RP2040 : horodatage du front 1 Hz, protocole, contrôle du cavalier, accès EEPROM ; cœur portable testé sur l'hôte | C, Pico SDK 2.1.1 (D-022) |
 
 Règles :
 - `astro` et `calendar` : fonctions pures, sans E/S.
@@ -260,7 +278,9 @@ Règles :
 | ELP2000-82B | Théorie semi-analytique du mouvement de la Lune (Chapront-Touzé et Chapront), constantes ajustées sur DE200/LE200 |
 | Élongation | Différence des longitudes apparentes Lune − Soleil ; 0°, 90°, 180°, 270° aux phases principales |
 | VSOP87 | Théorie analytique des mouvements planétaires (Bretagnon et Francou) |
-| QPC | QueryPerformanceCounter, compteur utilisé par `perf_counter` |
+| QPC | QueryPerformanceCounter, compteur utilisé par `perf_counter` (Windows) |
+| Génération | Compteur conservé dans la RTC, incrémenté à chaque écriture de l'heure ; date les calibrations |
+| OSF levé | La RTC s'est arrêtée : son heure est perdue jusqu'à une remise à l'heure |
 | ppm | Partie par million ; 1 ppm ≈ 0,0864 s/jour |
 | JD / JDE | Jour julien (UT) / Jour julien des éphémérides (TT) |
 | TT / TAI / UTC / UT1 | Temps Terrestre / Temps Atomique International / Temps Universel Coordonné / Temps Universel rotationnel |
@@ -282,6 +302,7 @@ Règles :
 - Cahier des charges v1.0, octobre 2026 (`00-ENTREE/Cahier des charges - Horloge autonome.docx` du dossier de travail).
 - USNO, API « Earth's Seasons » et « Moon phases » — contrôle de cohérence des instants à la minute.
 - CGPM 2022, résolution 4 — avenir de UTC.
-- Analog Devices (Maxim), fiche technique DS3231.
+- Analog Devices (Maxim), fiche technique DS3231 (stabilité, vieillissement, registre de vieillissement, relance de la seconde à l'écriture) ; note « Tips for Writing Bulletproof Real-Time Clock Control Code ».
+- `firmware/PROTOCOL.md` — protocole série du module, version 1.0.
 - Raspberry Pi Ltd, fiche technique RP2040 et documentation Pico SDK.
 - IMCCE (Observatoire de Paris) et USNO — éphémérides de validation.

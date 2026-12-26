@@ -29,12 +29,11 @@ measured between two synchronisations at least MIN_CALIBRATION_SPAN_NS
 apart; the measured drift then corrects the interpolation and its own
 uncertainty becomes the bound (D-041).
 
-The system clock is never read: the monotonic counter is
-``time.perf_counter_ns`` (CONTEXT.md §4.1).
+The system clock is never read: the monotonic counter is that of
+``timesource.counter`` (CONTEXT.md §4.1).
 """
 
 import threading
-import time
 from collections.abc import Callable
 from enum import Enum
 from typing import Final, NamedTuple
@@ -45,6 +44,7 @@ from celestia.timesource.constants import (
     FRESH_SYNC_NS,
     MIN_CALIBRATION_SPAN_NS,
 )
+from celestia.timesource.counter import monotonic_ns
 from celestia.timesource.ntp import Synchronisation
 from celestia.timesource.rtc import RtcReading
 
@@ -106,7 +106,7 @@ class DriftEstimate(NamedTuple):
 class ReferenceClock:
     """Thread-safe reference clock fed by synchronisations."""
 
-    def __init__(self, monotonic_ns: Callable[[], int] = time.perf_counter_ns) -> None:
+    def __init__(self, monotonic_ns: Callable[[], int] = monotonic_ns) -> None:
         """Create a clock with no synchronisation."""
         self._monotonic_ns = monotonic_ns
         self._first: Synchronisation | None = None

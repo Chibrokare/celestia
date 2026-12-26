@@ -1,179 +1,158 @@
 # CELESTIA — Horloge Astronomique Indéréglable (HAI)
 
-Horloge de référence **offline**, **indépendante de l'horloge système Windows**, conçue pour l'exactitude maximale sur le long terme. Elle affiche l'heure à la milliseconde, la date complète, les saisons astronomiques et les phases de la Lune.
+[English](README.en.md)
+
+Horloge de référence **hors ligne**, **indépendante de l'horloge du système**, qui affiche toujours **l'incertitude de l'heure qu'elle donne**. Heure à la milliseconde, date, saisons astronomiques, phases de la Lune, ombre du gnomon. Logiciel libre et gratuit (MIT).
+
+![Logo](docs/brand/celestia-logo.svg)
 
 | Élément | Valeur |
 |---|---|
-| Statut | Développement initial — calculs astronomiques, source de temps NTP, réglages et prototype console implémentés et testés ; interface graphique, module RTC et `.exe` à faire |
-| Version | 0.0.0 (non publiée) |
+| Version | 0.29.0 — développement initial (`CHANGELOG.md`) |
 | Licence | MIT |
-| Plateforme | Windows 10 / 11 — 64 bits |
-| Langage | Python 3.11+ (application), C (firmware) |
-| Livrable | Un seul `.exe` portable, < 20 Mo + module RTC USB |
+| Systèmes | Windows 10 / 11 (64 bits), Linux x86-64 |
+| Langues | Français, anglais (bouton « Réglages ») |
+| Livrable | Un seul fichier exécutable, sans installation, < 20 Mo ; module RTC USB facultatif |
 
-## Fonctionnalités (v1.0)
+## Ce qui la distingue
 
-**Temps**
-- Heure 24 h : HH:MM:SS.mmm, en UTC + décalage fixe (étiquette `UTC±hh:mm` visible)
-- Jour de la semaine, jour, mois, année
-- Indicateur année bissextile
-- Jour de l'année (1 → 365/366)
-- Progression de l'année (%)
-- État de la source et incertitude estimée
+- **Elle ne lit jamais l'horloge du PC.** L'heure vient de serveurs NTP, d'un récepteur GPS USB ou du module RTC ; entre deux, d'un compteur que l'utilisateur ne peut pas régler. Aucun réglage manuel de l'heure n'existe.
+- **Elle dit ce qu'elle sait.** Chaque heure affichée porte son état et sa borne d'erreur (« ±171 ms »). Les chiffres plus fins que cette borne sont affichés en gris : la milliseconde est une résolution, pas une promesse.
+- **Sans source, pas d'heure inventée.** Après un redémarrage hors ligne et sans module, l'écran montre la dernière synchronisation, figée et signalée comme telle.
+- **Module RTC à construire** (Raspberry Pi Pico + DS3231) : l'heure survit à l'extinction du PC ; sa dérive est mesurée contre NTP et affichée ; un cavalier matériel interdit toute écriture en usage courant.
+- **Astronomie vérifiée** : VSOP87D et ELP2000-82B complètes ; équinoxes, solstices et phases de la Lune à moins d'une seconde de JPL Horizons sur 1976-2026 (écarts mesurés, `CONTEXT.md §6`).
+- **L'heure par le soleil** : direction et longueur de l'ombre d'un poteau, et estimation de l'heure à partir d'une ombre mesurée quand tout le reste manque.
 
-**Cycles solaires**
-- Saison en cours (Printemps / Été / Automne / Hiver), selon l'hémisphère
-- Date et heure du prochain équinoxe ou solstice (méthode itérative ; écart mesuré ≤ 0,8 s contre JPL Horizons)
-- Jours restants avant cet événement
+## Téléchargement
 
-**Cycles lunaires**
-- Phase actuelle et fraction illuminée (%) ; phases exactes à ≤ 0,7 s (écart mesuré contre JPL Horizons jusqu'en 2026)
-- Âge de la Lune (jours)
-- Prochaine Nouvelle Lune
-- Prochaine Pleine Lune
+Page des versions (« Releases ») du dépôt :
 
-**Configuration**
-- Coordonnées géographiques (latitude, longitude WGS 84)
-- Décalage horaire fixe (−12:00 à +14:00, pas de 15 min), indépendant de Windows
-
-**Indépendance**
-- Étalon : NTP, avec calibration de la dérive
-- Référence hors ligne : RTC externe à quartz compensé en température (DS3231), sur pile, en USB
-- Calibration conservée sur le PC et dans le module
-- Interpolation infra-seconde : horloge monotone
-- Calculs astronomiques purement mathématiques (Meeus, VSOP87 tronquée)
-- Conversion exacte TT ↔ UTC (table des secondes intercalaires IERS)
-- Aucun réglage manuel de l'heure ou de la date
-
-## Matériel requis
-
-| Élément | Rôle |
+| Fichier | Usage |
 |---|---|
-| Raspberry Pi Pico (RP2040) | Liaison USB-CDC sans pilote, horodatage du front 1 Hz |
-| Module DS3231 + pile CR2032 (EEPROM AT24C32 recommandée) | Garde l'heure et la calibration hors ligne et après redémarrage |
-| Cavalier d'autorisation | Autorise l'écriture de la RTC et de l'EEPROM ; à retirer en usage courant |
+| `CELESTIA-windows-x64.exe` | Windows : un fichier, à lancer |
+| `CELESTIA-linux-x86_64` | Linux : `chmod +x`, puis lancer |
+| `…-dossier.zip` / `.tar.gz` | Même programme en dossier, si un antivirus bloque le fichier unique |
+| `celestia-fw.uf2` | Firmware du module RTC |
+| `SHA256SUMS.txt` | Empreintes |
 
-Firmware C (Pico SDK) sous licence MIT dans `firmware/`.
+Vérification des fichiers et antivirus : [`docs/VERIFICATION.md`](docs/VERIFICATION.md). Les exécutables ne sont pas encore signés (Windows affiche « éditeur inconnu »).
 
-**Sans module** : l'heure n'est affichée qu'après une synchronisation NTP (ou GPS USB) obtenue depuis le démarrage du PC, avec l'état « NON VÉRIFIÉ » passé 30 min. Après un redémarrage sans réseau, l'interface complète est affichée **figée** à la dernière synchronisation (état « FIGÉ · DERNIÈRE SYNCHRO », temps écoulé inconnu) ; sans aucune synchronisation conservée, l'heure est masquée (« Synchronisation requise »).
+Le fichier de réglages `celestia-state.json` est créé à côté de l'exécutable. Réseau utilisé : UDP 123 sortant vers les serveurs NTP, rien d'autre.
 
-## Contraintes
+## Ce qui est affiché
 
-- Exécutable unique, sans installation
-- 100 % offline après la première synchronisation (réseau : UDP 123 sortant vers les serveurs NTP)
-- Logiciel libre (MIT)
-- Taille < 20 Mo
-- Module RTC sans pilote tiers (USB-CDC)
+**Temps** — heure 24 h `HH:MM:SS.mmm` en UTC + décalage fixe (`UTC±hh:mm` toujours visible), date, jour de l'année, année bissextile, progression de l'année, état de la source et incertitude.
 
-## Stack technique
+**Soleil** — saison selon l'hémisphère, prochain équinoxe ou solstice (date, heure, jours restants).
 
-| Rôle | Choix |
+**Lune** — phase, fraction éclairée, âge, prochaines Nouvelle et Pleine Lune.
+
+**Ombre du gnomon** — direction et longueur de l'ombre d'un poteau vertical, azimut et hauteur du Soleil.
+
+**Réglages** — coordonnées (WGS 84, décimales ou degrés-minutes-secondes), décalage horaire fixe (−12:00 à +14:00, pas de 15 min, sans heure d'été), langue. Jamais l'heure ni la date.
+
+## Sources de temps et états
+
+| Source | Rôle | Exactitude |
+|---|---|---|
+| NTP (9 serveurs, règle de majorité) | Étalon | Selon la liaison : la borne vaut au moins la moitié de l'aller-retour (±120 à 180 ms mesurés depuis Sainte-Marie, Madagascar) |
+| Récepteur GPS USB (NMEA) | Repli quand NTP est injoignable | ±0,26 s (latence supposée, à mesurer avec `--gps-test`) |
+| Module RTC (DS3231) | Garde l'heure hors ligne et PC éteint ; recalé par NTP ou GPS | Dérive bornée à 7 ppm avant mesure (0,6 s par jour), puis mesurée |
+| Compteur du PC | Interpolation entre deux synchronisations | 100 ppm supposés avant mesure |
+
+| État affiché | Signification |
 |---|---|
-| Langage | Python 3.11+ |
-| Interface | Dear PyGui |
-| Packaging | PyInstaller `--onefile` |
-| Synchronisation | Client SNTP interne (RFC 5905), sans horloge système |
-| Liaison RTC | `pyserial` |
-| Firmware | C11, Pico SDK, CMake |
-| Astronomie | Meeus + VSOP87D complète (Soleil) + ELP2000-82B complète (Lune) + nutation IAU 1980 + précession IAU 2000/2006, implémentation interne |
+| SYNCHRONISÉ | Synchronisation de moins de 30 min |
+| RTC CALIBRÉE / RTC NON CALIBRÉE | Heure du module, dérive mesurée ou non |
+| NON VÉRIFIÉ | Sans module, dernière synchronisation de plus de 30 min |
+| FIGÉ · DERNIÈRE SYNCHRO | Redémarrage sans source : dernier instant connu, immobile |
+| SYNCHRONISATION REQUISE | Aucune source : heure masquée |
 
-## Lancement (interface Dear PyGui disponible)
+Module RTC : [`docs/MODULE-RTC.md`](docs/MODULE-RTC.md) (pièces, câblage, mise en service). **Le module n'a pas encore été essayé sur matériel réel** : logiciel et firmware sont testés contre un module simulé.
+
+## Limites connues
+
+- Sans module RTC ni réseau ni GPS après un redémarrage, aucune heure courante n'est possible.
+- L'exactitude NTP dépend du réseau ; elle est affichée, pas améliorable par le logiciel.
+- Les bornes du module RTC avant mesure viennent de la fiche technique, pas d'une mesure.
+- Table des secondes intercalaires embarquée : valide jusqu'au 2027-06-28 ; au-delà, l'écran le signale et une mise à jour est nécessaire.
+
+## Depuis les sources
+
+Windows (PowerShell) :
 
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\activate
 pip install -e .
-python -m celestia              # interface graphique (coordonnées et décalage : bouton « Réglages »)
-python -m celestia --console    # prototype console, rafraîchi chaque seconde (Ctrl+C pour quitter)
-python -m celestia --once       # un seul affichage console
-python -m celestia --ntp-test   # test de chaque adresse des serveurs NTP
-python -m celestia --gps-test   # écoute des récepteurs GPS USB, latence mesurée contre NTP
+python -m celestia
 ```
 
-## Fabrication de l'exécutable
+Linux :
 
-```powershell
-pip install -e .[dev]
-python tools/build_exe.py      # produit dist\CELESTIA.exe et vérifie la taille (C-02 : < 20 Mo)
+```sh
+python3.11 -m venv .venv && . .venv/bin/activate
+pip install -e .
+python -m celestia
 ```
 
-`CELESTIA.exe` est un fichier unique sans fenêtre console ; le fichier de réglages `celestia-state.json` est créé à côté de lui. Licences (MIT, ERFA, polices OFL) incluses dans l'exécutable.
+| Commande | Effet |
+|---|---|
+| `python -m celestia` | Interface graphique |
+| `python -m celestia --lang en` | Interface en anglais pour ce lancement |
+| `python -m celestia --console` | Affichage console, rafraîchi chaque seconde |
+| `python -m celestia --once` | Un seul affichage console |
+| `python -m celestia --ntp-test` | Test de chaque adresse des serveurs NTP |
+| `python -m celestia --gps-test` | Latence d'un récepteur GPS USB contre NTP |
+| `python -m celestia --rtc-test` | État du module RTC |
 
-Sans accès Internet au premier lancement, l'heure reste masquée (« SYNCHRONISATION REQUISE ») ; après un redémarrage, elle est figée à la dernière synchronisation. Seuls les coordonnées et le décalage horaire sont réglables ; jamais l'heure ni la date.
+Linux : pour le GPS et le module RTC, l'utilisateur doit pouvoir ouvrir les ports série (Debian/Ubuntu : groupe `dialout`).
 
-## Utilisation (cible)
+## Fabrication et vérification
 
-1. Flasher le firmware (`celestia-fw.uf2`) sur le Pico.
-2. Brancher le module RTC, cavalier en place.
-3. Lancer `celestia.exe` avec accès Internet : synchronisation NTP et mise à l'heure de la RTC.
-4. Saisir les coordonnées et le décalage horaire.
-5. Retirer le cavalier.
-6. Fonctionnement autonome. Chaque nouvelle connexion affine la calibration logicielle ; remettre le cavalier pour une correction matérielle et une sauvegarde dans le module.
-
-## Compilation depuis les sources (cible)
-
-Application :
-```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\activate
+```sh
 pip install -r requirements.txt
-pytest
-pyinstaller --onefile --windowed --name celestia src/celestia/__main__.py
+ruff check . && ruff format --check . && mypy && pytest
+python tools/build_exe.py            # dist/CELESTIA(.exe), taille contrôlée (< 20 Mo), SHA-256
+python tools/build_exe.py --folder   # variante dossier
 ```
 
-Firmware (Pico SDK installé, `PICO_SDK_PATH` défini) :
-```powershell
-cmake -S firmware -B firmware/build
-cmake --build firmware/build
-```
-
-## Vérification
-
-```powershell
-ruff check . ; ruff format --check . ; mypy ; pytest
-```
+Firmware : [`firmware/README.md`](firmware/README.md).
 
 ## Structure
 
-Les éléments marqués « prévu » n'existent pas encore.
-
 ```
 celestia/
-├── .github/workflows/   # CI : ruff, mypy, pytest (Windows, Python 3.11 et 3.13)
+├── .github/workflows/   # tests (Windows et Linux, Python 3.11 et 3.13, firmware) ; publication
 ├── src/celestia/
-│   ├── __main__.py      # point d'entrée (interface graphique ; --console pour le prototype)
-│   ├── timesource/      # sntp, ntp, clock (incertitude, statuts), state ; rtc (prévu) (prévus)
-│   ├── astro/           # constants, timescales, julian, vsop87_earth, nutation, sun, angle_events, seasons, elp82b_data, moon, lunar_phases
-│   ├── calendar/        # gregorian (dates, jour de semaine, jour de l'année), year (heure affichée, progression)
-│   └── app/             # display (modèle), console (prototype), gui_view (modèle de l'interface), gui (Dear PyGui), fonts/ (OFL)
-├── firmware/            # RP2040, C, Pico SDK (sources prévues)
+│   ├── __main__.py      # point d'entrée
+│   ├── timesource/      # counter, sntp, ntp, gps, rtc, rtc_protocol, rtc_calibration, clock, anchor, state
+│   ├── astro/           # timescales, julian, vsop87, nutation, sun, seasons, elp82b, moon, lunar_phases, horizon
+│   ├── calendar/        # gregorian, year
+│   └── app/             # display, console, gui_view, gui, i18n (français, anglais), fonts/
+├── firmware/            # module RTC : RP2040, C, Pico SDK ; PROTOCOL.md ; tests sur l'hôte
 ├── tests/
-├── tools/               # générateurs VSOP87 / ELP2000-82B, icône (gen_icon.py), fabrication de l'exécutable (build_exe.py)
-├── docs/brand/          # logo (maître SVG)
-├── docs/references/     # sources de référence (IERS, IMCCE, ERFA, JPL Horizons, USNO)
-├── THIRD_PARTY_NOTICES.md
-├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md
-├── CONVENTIONS.md  JOURNAL.md  CHANGELOG.md
-├── LICENSE
-└── README.md
+├── tools/               # générateurs VSOP87 / ELP2000-82B, icône, fabrication de l'exécutable
+├── docs/                # MODULE-RTC.md, RTC-MODULE.en.md, VERIFICATION.md, brand/, references/
+├── CODE_SIGNING_POLICY.md  THIRD_PARTY_NOTICES.md  LICENSE
+├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md  CONVENTIONS.md
+└── JOURNAL.md  CHANGELOG.md  README.md  README.en.md
 ```
 
 ## Documentation
 
 | Fichier | Contenu |
 |---|---|
-| `CONTEXT.md` | Contexte, périmètre, modèle temporel, architecture, glossaire, références |
-| `MEMORY.md` | Décisions actées, questions ouvertes, risques |
-| `AGENTS.md` | Instructions pour agents IA |
-| `CLAUDE.md` | Instructions spécifiques Claude |
-| `CONVENTIONS.md` | Normes de code (Python, C), versionnage, commits, documentation |
-| `JOURNAL.md` | Journal de bord des sessions |
-| `CHANGELOG.md` | Historique des versions |
+| `CONTEXT.md` | Périmètre, modèle temporel, architecture, glossaire, références |
+| `MEMORY.md` | Décisions, questions ouvertes, risques |
+| `CONVENTIONS.md` | Normes de code, versionnage, commits, documentation |
+| `JOURNAL.md` / `CHANGELOG.md` | Journal de bord / historique des versions |
+| `AGENTS.md`, `CLAUDE.md` | Instructions pour agents IA |
 
 ## Contribution
 
-Respecter `CONVENTIONS.md`. Toute modification fonctionnelle : tests, entrée `CHANGELOG.md`, entrée `JOURNAL.md`.
+Respecter `CONVENTIONS.md`. Toute modification fonctionnelle : tests, entrée `CHANGELOG.md`, entrée `JOURNAL.md`. Les essais du module RTC sur matériel réel sont particulièrement utiles.
 
 ## Licence
 
-MIT — voir `LICENSE`.
+MIT — voir `LICENSE`. Composants tiers : `THIRD_PARTY_NOTICES.md`.

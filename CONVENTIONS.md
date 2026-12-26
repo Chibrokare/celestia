@@ -82,16 +82,18 @@ Regroupées dans `astro/constants.py`, chacune avec sa source et sa date de vali
 - Tolérances explicites (constante nommée par test).
 - Lecture du temps et port série injectés (`mono_now_ns`, faux périphérique RTC) pour des tests déterministes.
 - Tests obligatoires : aller-retour UTC ↔ TT exact, traversée de seconde intercalaire, bornes du formulaire, libellés de saisons par hémisphère, propagation de l'incertitude, refus d'écriture sans cavalier, arbitrage de calibration PC / EEPROM, affichage masqué sans source.
-- Firmware : tests du protocole par banc (module réel) consignés dans `JOURNAL.md`.
+- Firmware : cœur portable (`firmware/src/core.c`) testé sur l'hôte contre le matériel simulé (`firmware/test/`), par ses propres contrôles et par le pilote Python (`tests/test_firmware.py`, Linux) ; tests du protocole par banc (module réel) consignés dans `JOURNAL.md`.
+- Port série du module injecté (`tests/fake_rtc.py`) ; aucun test n'ouvre un port réel.
+- Interface : `tests/test_i18n.py` vérifie que chaque texte a sa traduction anglaise, avec les mêmes champs.
 - Modules de données générés (`astro/vsop87_earth.py`, `astro/elp82b_data.py`) : produits par `tools/gen_*.py`, jamais édités à la main ; `elp82b_data.py` est exempté de la longueur de ligne et du formatage ruff (un terme par ligne).
 - Sources de référence externes (ex. fichier IERS) versionnées dans `docs/references/`, octet pour octet ; leur empreinte SHA-256 est vérifiée par les tests. Toute mise à jour de table embarquée passe par le remplacement de ce fichier et du test d'empreinte.
-- Intégration continue : `.github/workflows/tests.yml` (Windows, Python 3.11 et 3.13) exécute ruff, mypy et pytest.
+- Intégration continue : `.github/workflows/tests.yml` (Windows et Linux, Python 3.11 et 3.13) exécute ruff, mypy et pytest, puis teste et compile le firmware.
 
 ## 7. Documentation
 
 | Règle | Valeur |
 |---|---|
-| Langue | Français (documentation, interface) ; anglais (code, docstrings, commentaires) |
+| Langue | Français (documentation) ; français et anglais (interface, D-061 ; `README.en.md`, guide du module) ; anglais (code, docstrings, commentaires) |
 | Format | Markdown (CommonMark) |
 | Dates | ISO 8601 : `AAAA-MM-JJ`, heures `HH:MM:SS` UTC sauf mention |
 | Nombres | Virgule décimale dans les documents français |
@@ -108,7 +110,9 @@ Regroupées dans `astro/constants.py`, chacune avec sa source et sa date de vali
 
 ## 8. Build
 
-- Application : `pyinstaller --onefile --windowed --name celestia`.
+- Application : `python tools/build_exe.py` (PyInstaller, fichier unique, sans console, sans UPX, ressource de version sous Windows) ; `--folder` pour la variante dossier.
+- Publication : étiquette `vX.Y.Z` → `.github/workflows/release.yml` (exécutables Windows et Linux, firmware, `SHA256SUMS.txt`, attestation de provenance). Aucun fichier publié n'est fabriqué à la main.
+- Version : la même dans `pyproject.toml`, `celestia.__version__` et `CHANGELOG.md` (test).
 - Taille mesurée et notée dans `JOURNAL.md` à chaque build ; échec si > 20 Mo.
 - Dépendances figées dans `requirements.txt` (versions exactes).
 - Firmware : fichier `.uf2` produit par CMake, version et somme SHA-256 notées dans `JOURNAL.md`.

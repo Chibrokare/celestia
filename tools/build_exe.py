@@ -1,16 +1,26 @@
-"""Build the single-file executable ``dist/CELESTIA.exe`` (C-01, C-02; PyInstaller).
+"""Build the executable of CELESTIA with PyInstaller (C-01, C-02; D-060).
 
 Usage, from the repository root with the virtual environment active::
 
     pip install -e .[dev]
-    python tools/build_exe.py
+    python tools/build_exe.py            # single file: dist/CELESTIA.exe (Windows), dist/CELESTIA
+    python tools/build_exe.py --folder   # folder variant: dist/CELESTIA-folder/
 
-The script prints the size of the result and checks it against C-02 (< 20 Mo).
-Embedded data: the fonts (SIL OFL 1.1) with their licences, and the licence
-files that must accompany any binary distribution (THIRD_PARTY_NOTICES.md).
+The single file is the reference deliverable (C-01). The folder variant holds
+the same program unpacked: it starts without extracting itself to a temporary
+directory, which some antivirus heuristics dislike (R-05).
+
+The script prints the size of the result, checks the single file against C-02
+(< 20 Mo) and prints its SHA-256, to be published with it. Embedded data: the
+fonts (SIL OFL 1.1) with their licences, and the licence files that must
+accompany any binary distribution (THIRD_PARTY_NOTICES.md). On Windows the
+executable carries a version resource (product name, version, licence): an
+executable without any is one more signal for antivirus heuristics.
 """
 
+import hashlib
 import os
+import re
 import struct
 import sys
 from pathlib import Path
@@ -41,13 +51,57 @@ def data_files(root: Path = ROOT) -> list[tuple[Path, str]]:
     ]
 
 
-def pyinstaller_arguments(root: Path = ROOT, separator: str = os.pathsep) -> list[str]:
-    """Return the PyInstaller command line (single file, no console window)."""
+def version(root: Path = ROOT) -> str:
+    """Return the version declared in ``pyproject.toml``."""
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    match = re.search(r'^version = "(\d+\.\d+\.\d+)"$', text, re.MULTILINE)
+    if match is None:
+        raise ValueError("version not found in pyproject.toml")
+    return match.group(1)
+
+
+def version_resource(number: str) -> str:
+    """Return the text of a PyInstaller version file (Windows version resource)."""
+    major, minor, patch = (int(part) for part in number.split("."))
+    strings = {
+        "CompanyName": "CELESTIA (logiciel libre, licence MIT)",
+        "FileDescription": "CELESTIA - Horloge astronomique",
+        "FileVersion": number,
+        "InternalName": NAME,
+        "LegalCopyright": "MIT License",
+        "OriginalFilename": f"{NAME}.exe",
+        "ProductName": NAME,
+        "ProductVersion": number,
+    }
+    table = ", ".join(f"StringStruct({key!r}, {value!r})" for key, value in strings.items())
+    return (
+        "VSVersionInfo(\n"
+        f"  ffi=FixedFileInfo(filevers=({major}, {minor}, {patch}, 0), "
+        f"prodvers=({major}, {minor}, {patch}, 0), mask=0x3F, flags=0x0, OS=0x40004, "
+        "fileType=0x1, subtype=0x0, date=(0, 0)),\n"
+        f"  kids=[StringFileInfo([StringTable('040C04B0', [{table}])]), "
+        "VarFileInfo([VarStruct('Translation', [0x040C, 1200])])]\n"
+        ")\n"
+    )
+
+
+def pyinstaller_arguments(
+    root: Path = ROOT,
+    separator: str = os.pathsep,
+    folder: bool = False,
+    version_file: Path | None = None,
+) -> list[str]:
+    """Return the PyInstaller command line (no console window, never UPX-compressed).
+
+    ``folder``: unpacked variant in ``dist/CELESTIA-folder`` instead of the single file.
+    ``version_file``: PyInstaller version file (Windows only).
+    """
     arguments = [
         str(root / "tools" / "celestia_exe.py"),
-        "--name", NAME,
-        "--onefile",
+        "--name", f"{NAME}-folder" if folder else NAME,
+        "--onedir" if folder else "--onefile",
         "--windowed",
+        "--noupx",
         "--noconfirm",
         "--clean",
         "--paths", str(root / "src"),
@@ -61,13 +115,26 @@ def pyinstaller_arguments(root: Path = ROOT, separator: str = os.pathsep) -> lis
         arguments += ["--add-data", f"{source}{separator}{destination}"]
     for module in EXCLUDED:
         arguments += ["--exclude-module", module]
+    if version_file is not None:
+        arguments += ["--version-file", str(version_file)]
     return arguments
 
 
-def executable(root: Path = ROOT) -> Path:
+def executable(root: Path = ROOT, folder: bool = False, platform: str = sys.platform) -> Path:
     """Return the path of the built executable."""
-    suffix = ".exe" if sys.platform == "win32" else ""
+    suffix = ".exe" if platform == "win32" else ""
+    if folder:
+        return root / "dist" / f"{NAME}-folder" / f"{NAME}-folder{suffix}"
     return root / "dist" / f"{NAME}{suffix}"
+
+
+def sha256(path: Path) -> str:
+    """Return the SHA-256 of a file, in hexadecimal."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def icon_sizes(path: Path) -> list[int]:
@@ -117,19 +184,32 @@ def icon_sizes(path: Path) -> list[int]:
     return []
 
 
-def main() -> int:
-    """Build, then report the size against C-02; return 0 if within the limit."""
+def main(argv: list[str] | None = None) -> int:
+    """Build, then report size (C-02 for the single file) and SHA-256; return 0 if conforming."""
+    folder = "--folder" in (sys.argv[1:] if argv is None else argv)
     missing = [str(source) for source, _ in data_files() if not source.exists()]
     if missing:
         print("Fichiers absents : " + ", ".join(missing))
         return 2
     import PyInstaller.__main__  # noqa: PLC0415 - development dependency only
 
-    PyInstaller.__main__.run(pyinstaller_arguments())
-    path = executable()
+    version_file = None
+    if sys.platform == "win32":
+        version_file = ROOT / "build" / "version_info.txt"
+        version_file.parent.mkdir(parents=True, exist_ok=True)
+        version_file.write_text(version_resource(version()), encoding="utf-8")
+    PyInstaller.__main__.run(pyinstaller_arguments(folder=folder, version_file=version_file))
+    path = executable(folder=folder)
+    if folder:
+        files = [item for item in path.parent.rglob("*") if item.is_file()]
+        size = sum(item.stat().st_size for item in files)
+        megabytes = size / 1024 / 1024
+        print(f"\n{path.parent} : {megabytes:.2f} Mo ({len(files)} fichiers), variante dossier")
+        return 0
     size = path.stat().st_size
     verdict = "conforme" if size < MAX_SIZE_BYTES else "NON CONFORME"
     print(f"\n{path} : {size / 1024 / 1024:.2f} Mo ({size} octets) — C-02 < 20 Mo : {verdict}")
+    print(f"SHA-256 : {sha256(path)}")
     if sys.platform == "win32":
         sizes = icon_sizes(path)
         found = ", ".join(f"{s}" for s in sizes) if sizes else "AUCUNE"

@@ -69,6 +69,7 @@ from celestia.astro.horizon import sun_position
 from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_tt_ns
 from celestia.timesource.clock import ClockReading, ReferenceClock
+from celestia.timesource.counter import monotonic_ns
 from celestia.timesource.ntp import MAX_SYNC_DURATION_S
 from celestia.timesource.rtc import RtcStatus
 from celestia.timesource.state import Settings, StateError, load, save, state_path
@@ -147,7 +148,7 @@ class CelestiaGui:
         settings: Settings,
         path: Path,
         problem: str | None = None,
-        monotonic_ns: Callable[[], int] = time.perf_counter_ns,
+        monotonic_ns: Callable[[], int] = monotonic_ns,
     ) -> None:
         """Keep the collaborators; :meth:`build` creates the widgets."""
         self.clock = clock

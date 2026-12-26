@@ -7,11 +7,13 @@ host with its simulated hardware (firmware/test/) and driven here:
 * ``timesource.rtc`` is run against it through a serial port stand-in, so the
   sentences exchanged are produced and parsed by the real code of both sides.
 
-Skipped when no C compiler is available (the CI runs it on Linux).
+Skipped on Windows and when no C compiler is available: the CI runs it on
+Linux, where the firmware itself is compiled.
 """
 
 import shutil
 import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -26,7 +28,9 @@ from tests.test_rtc import MONO0, MS, correct_rtc_ns, ntp, true_tai
 
 FIRMWARE = Path(__file__).resolve().parents[1] / "firmware"
 COMPILER = shutil.which("gcc") or shutil.which("cc")
-pytestmark = pytest.mark.skipif(COMPILER is None, reason="no C compiler")
+pytestmark = pytest.mark.skipif(
+    COMPILER is None or sys.platform == "win32", reason="firmware host tests run on Linux"
+)
 LATENCY_NS = 300_000
 
 

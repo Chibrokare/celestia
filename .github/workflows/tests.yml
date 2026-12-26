@@ -5,17 +5,25 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   python:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [windows-latest, ubuntu-latest]
         python-version: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Bibliothèque OpenGL (Linux, requise par Dear PyGui)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1
       - name: Dépendances
         run: pip install -r requirements.txt
       - name: Lint
@@ -24,3 +32,24 @@ jobs:
         run: mypy
       - name: Tests
         run: pytest
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests du cœur sur l'hôte
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -O1 -Ifirmware/src -Ifirmware/test \
+              -o test_core firmware/src/core.c firmware/test/hal_sim.c firmware/test/test_core.c
+          ./test_core
+      - name: Compilateur ARM
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+      - name: Compilation du firmware (Pico SDK figé dans firmware/CMakeLists.txt)
+        run: |
+          cmake -S firmware -B build-fw -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-fw -j 2
+          sha256sum build-fw/celestia-fw.uf2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: celestia-fw
+          path: build-fw/celestia-fw.uf2

@@ -27,9 +27,10 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 ### Temps
 - Ne jamais utiliser `time.time()`, `datetime.now()`, `datetime.utcnow()` ni aucune lecture de l'horloge système, ni comme source, ni comme repli.
 - Ne jamais utiliser le fuseau horaire Windows.
-- Respecter la hiérarchie NTP > GPS USB (repli, D-057) > RTC externe > monotone (`CONTEXT.md §4.1` ; rang GPS / RTC : Q-016).
+- Respecter la hiérarchie NTP > GPS USB (repli, D-057) > RTC externe > monotone (`CONTEXT.md §4.1`). Avec le module RTC, le GPS recale le module par logiciel (D-063) ; l'horloge retient la lecture de borne la plus étroite (D-066).
 - Le port du récepteur GPS est lu uniquement ; aucune écriture vers le récepteur.
 - Requêtes NTP uniquement par `timesource.sntp` (horodatage par le compteur monotone, D-039) ; jamais `ntplib`.
+- Un seul compteur monotone : `timesource.counter.monotonic_ns` (D-060). Ne pas appeler `time.perf_counter_ns` directement pour dater un événement.
 - L'horloge monotone ne sert qu'à interpoler entre deux fronts de seconde de la RTC, ou, sans RTC, depuis une synchro NTP obtenue dans le processus (D-021).
 - Sans RTC ni synchro dans le processus : aucune heure courante. Sans ancre de la même session de démarrage, seul l'instant de la dernière synchronisation peut être affiché, figé et signalé comme tel (statut FIGÉ, D-059) ; sinon heure masquée, message « Synchronisation requise ». Aucun autre repli.
 - Ne jamais écrire de fonctionnalité permettant de saisir ou modifier l'heure ou la date.
@@ -40,7 +41,8 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 - Toute heure affichée est accompagnée de son état et de son incertitude (`CONTEXT.md §4.4`).
 
 ### RTC, EEPROM et firmware
-- L'écriture de la RTC et de l'EEPROM n'a lieu que dans `timesource.rtc`, après une synchro NTP validée **et** avec le cavalier présent (D-017, D-023).
+- L'écriture de la RTC et de l'EEPROM n'a lieu que dans `timesource.rtc`, après une synchro NTP validée **et** avec le cavalier présent (D-017, D-023). Une synchronisation GPS n'écrit jamais dans le module (D-063).
+- Aucune écriture vers un port série avant qu'une trame valide du module y ait été reçue (détection passive, D-064).
 - Le firmware refuse toute écriture sans cavalier. Cette vérification est matérielle, côté firmware ; aucune option logicielle ne la contourne.
 - Aucune commande de débogage ou de maintenance ne doit permettre d'écrire la RTC autrement.
 - Le protocole série est versionné ; tout changement incompatible incrémente la version MAJEURE.
@@ -57,6 +59,10 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 - Citer en docstring le chapitre et l'équation Meeus utilisés.
 - Convertir systématiquement JDE (TT) → UTC avant affichage.
 - Chaque fonction astronomique est testée contre une valeur de référence publiée, avec tolérance explicite.
+
+### Interface
+- Tout texte affiché est écrit en français dans le code et passé par `app.i18n.tr` ; sa traduction figure dans `app.i18n_en` (D-061). `tests/test_i18n.py` échoue si une traduction manque.
+- Nombres et dates : `app.i18n.decimal`, `weekday`, `month`, `month_short`, `compass`.
 
 ### Formulaire
 - Coordonnées et décalage : validation stricte des bornes (`CONTEXT.md §5`), persistance dans le fichier d'état.
@@ -88,6 +94,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 - Supprimer ou réécrire l'historique de `JOURNAL.md`, `CHANGELOG.md`, `MEMORY.md`.
 - Introduire du code mort, des `TODO` sans identifiant de question ou de risque associé.
 - Contourner une contrainte C-01 à C-07 (`CONTEXT.md §3`).
+- Annoncer une exactitude du module RTC avant mesure sur matériel réel (R-25, R-26).
 
 ## 7. Définition de « terminé »
 

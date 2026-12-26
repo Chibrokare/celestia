@@ -2,7 +2,7 @@
 
 Registre persistant des décisions, questions ouvertes et risques. Toute décision nouvelle ou modifiée est consignée ici avec sa date. Une décision n'est jamais supprimée : elle est marquée « Remplacée par D-xxx ».
 
-Dernière mise à jour : 2026-10-30
+Dernière mise à jour : 2026-12-26
 
 ## 1. Décisions actées
 
@@ -69,11 +69,22 @@ Dernière mise à jour : 2026-10-30
 | D-058 | 2026-10-10 | Maquettes A (panneau « Ombre du gnomon ») et B (estimation solaire) validées en l'état et intégrées à l'interface. Marge de l'estimation propagée sur les deux longueurs mesurées (hauteur et ombre) : ±3 min pour l'exemple de la maquette (±2 min affichés sur la maquette, calculés sur la seule ombre). Fenêtre portée à 1010 px de haut, limitée à la zone de travail de l'écran | Choix utilisateur |
 | D-059 | 2026-10-30 | Après un redémarrage du PC sans réseau ni GPS : interface complète **figée à l'instant de la dernière synchronisation** (ancre `celestia-sync.json`, quelle que soit sa session de démarrage), statut « FIGÉ · DERNIÈRE SYNCHRO », bandeau explicite, heure en couleur atténuée et immobile, « temps écoulé : inconnu », incertitude = borne de l'ancre à cet instant ; durées relatives (« dans N jours », âge de la Lune) étiquetées « à l'instant figé », instants absolus (équinoxe/solstice, Nouvelle et Pleine Lune) conservés ; panneau Ombre masqué (il exige l'heure courante) ; estimation solaire et nouvelles tentatives NTP/GPS maintenues ; retour à l'heure vive dès qu'une source est obtenue. Aucune heure courante n'est déduite ni inventée (D-006, D-009 intacts) ; précise D-055 (heure courante masquée, instant figé affiché) et D-021 | Choix utilisateur (3 options proposées) |
 
+| D-060 | 2026-12-26 | Systèmes pris en charge : Windows 10 / 11 et **Linux x86-64** ; révise C-05. Sous Linux le compteur monotone est `CLOCK_BOOTTIME` (continue pendant la mise en veille) ; dossier de repli `$XDG_DATA_HOME/celestia`. macOS non pris en charge (aucun moyen d'essai) | Choix utilisateur |
+| D-061 | 2026-12-26 | Interface en **français et en anglais**. Textes écrits en français dans le code et passés par `app.i18n.tr` ; traduction dans `app.i18n_en`. Langue choisie dans Réglages, conservée dans le fichier d'état (version 2, champ `language` ; version 1 toujours lue) ; non choisie : langue du système (français si la locale est française, sinon anglais) ; option `--lang`. Révise `CONVENTIONS.md §7` | Choix utilisateur |
+| D-062 | 2026-12-26 | Les chiffres de l'heure dont le poids est inférieur ou égal à l'incertitude sont affichés atténués (interface : couleur intermédiaire ; console : demi-teinte ANSI). L'heure reste affichée à la milliseconde (cahier des charges) ; à ±171 ms les trois chiffres des millisecondes sont atténués | Choix utilisateur |
+| D-063 | 2026-12-26 | Résout Q-016 : **RTC recalée par le GPS**. Le module RTC donne la continuité ; une synchronisation GPS (NTP injoignable) fournit une mesure du décalage, croisée avec la prédiction du module (intersection d'intervalles). Le GPS n'écrit jamais dans le module : écritures matérielles réservées à NTP + cavalier (D-017) | Choix utilisateur |
+| D-064 | 2026-12-26 | Protocole série du module, version 1.0 (`firmware/PROTOCOL.md`) : trames ASCII `$CL…*hh`, trame `E` à chaque front descendant du 1 Hz, `P` (échange de compteurs), `T` / `A` / `W` refusées sans cavalier par le firmware. Détection passive : un port (fournisseur USB 0x2E8A) n'est écrit qu'après réception d'une trame valide. Compteur de **génération** dans les registres d'alarme 1 du DS3231, incrémenté à chaque écriture de l'heure : une calibration d'une autre génération est périmée (complète R-16) | Implémentation |
+| D-065 | 2026-12-26 | Calibration (`timesource.rtc_calibration`) : décalage TAI − RTC ; dérive mesurée entre les deux mesures donnant la plus petite borne, à partir de 6 h d'écart ; borne avant mesure 7 ppm de 0 à 40 °C (fiche technique : ±2 ppm + vieillissement ±5 ppm sur 10 ans), 8,5 ppm au-delà ; après mesure : borne mesurée + 0,5 ppm de stabilité supposée, tant que la température reste à ±5 °C de celle des mesures ; nouvelle mesure croisée par intersection, reprise à zéro si les intervalles sont disjoints ; registre de vieillissement corrigé si \|dérive\| ≥ 0,2 ppm connue à 0,05 ppm près. Stockage : `celestia-rtc.json` signé (PC), enregistrement `CL1` de 192 octets au plus (EEPROM). Remplace la borne « ±2 ppm » de R-02 pour un module non calibré | Implémentation — bornes supposées, à confronter au matériel (R-26) |
+| D-066 | 2026-12-26 | Lecture de l'horloge avec module : entre l'heure du module et la dernière synchronisation interpolée par le compteur du PC, la lecture de borne la plus étroite est retenue (les deux sont valides dans leurs bornes). États : SYNCHRONISÉ tant qu'une synchronisation a moins de 30 min, puis RTC CALIBRÉE ou RTC NON CALIBRÉE | Implémentation |
+| D-067 | 2026-12-26 | Drapeau OSF levé : le module ne donne **aucune heure** (son oscillateur s'est arrêté pendant une durée inconnue, aucune borne d'erreur n'existe) ; l'horloge se comporte comme sans module et l'écran demande cavalier + Internet. Précise `CONTEXT.md §4.4`, qui prévoyait l'état NON VÉRIFIÉ | Implémentation (D-009) — **à confirmer par l'utilisateur** |
+| D-068 | 2026-12-26 | Diffusion gratuite : exécutables Windows et Linux et firmware fabriqués par GitHub Actions à partir d'une étiquette `vX.Y.Z`, avec `SHA256SUMS.txt` et attestation de provenance ; fabrication sans UPX, avec ressource de version ; variante « dossier » en plus du fichier unique ; signature de code gratuite à demander à SignPath Foundation (`CODE_SIGNING_POLICY.md`) | Choix utilisateur (« gratuit », « rectifier tous les freins ») |
+| D-069 | 2026-12-26 | Version 0.29.0 déclarée dans `pyproject.toml` et `celestia.__version__` ; `CHANGELOG.md` découpé en 0.28.0 et 0.29.0 | Implémentation |
+
 ## 2. Questions ouvertes
 
 | ID | Question | Options | Impact |
 |---|---|---|---|
-| Q-016 | Rang du GPS USB par rapport au module RTC quand les deux seront présents | GPS avant RTC (absolu, sans dérive, ±0,26 s) ; RTC avant GPS (continu, µs à court terme, dérive ±2 ppm) ; RTC calibrée par le GPS | Hiérarchie `CONTEXT.md §4.1`, firmware |
+| — | Aucune question ouverte. D-067 est à confirmer | | |
 
 ### Questions résolues
 
@@ -95,6 +106,7 @@ Dernière mise à jour : 2026-10-30
 | Q-007 | À côté de l'`.exe`, signé HMAC (D-042) | 2026-10-09 |
 | Q-009 | 30 Hz (D-044) | 2026-10-09 |
 | Q-015 | CELESTIA (D-038) | 2026-10-09 |
+| Q-016 | RTC recalée par le GPS (D-063) | 2026-12-26 |
 
 ## 3. Risques
 
@@ -102,14 +114,14 @@ Dernière mise à jour : 2026-10-30
 |---|---|---|---|
 | R-01 | Compteur monotone remis à zéro au redémarrage | Critique → **Maîtrisé si RTC présente** | D-010 ; sans RTC : D-021 |
 | R-02 | Dérive de l'oscillateur de référence | Élevée | PC : n'intervient plus qu'à l'échelle d'une seconde (interpolation). RTC : ±2 ppm max non calibrée (0–40 °C), soit ≤ 0,173 s/jour ou ≈ 63 s/an ; réduite par calibration D-012 — résiduel à **mesurer**, non garanti |
-| R-03 | Comportement du compteur en veille / hibernation | Moyenne | Réalignement sur la RTC au réveil ; détection de saut. Sans RTC : resynchronisation au réveil à prévoir dans l'interface |
+| R-03 | Comportement du compteur en veille / hibernation | Moyenne | Avec module : aucun front de plus de 2,5 s n'est utilisé, chaque front est daté par un échange postérieur à la veille. Linux : compteur `CLOCK_BOOTTIME`, qui continue pendant la veille (D-060). Windows sans module : comportement de QueryPerformanceCounter pendant la veille à confirmer sur la machine cible (voir R-22) |
 | R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne → **Faible** | Mesure dès le premier build ; exclusions PyInstaller. 2026-10-10, build Windows v21 : 10,39 Mo (10 889 566 octets), conforme C-02 ; build v22 : mémoire 61,4 + 6,8 Mo (deux processus) = 68,2 Mo, conforme C-08 (marge 12 Mo) ; démarrage « presque instantané », conforme C-09 |
-| R-05 | Faux positifs antivirus (`--onefile`) | Moyenne | Build reproductible, signature à étudier |
+| R-05 | Faux positifs antivirus (`--onefile`) | Moyenne | 2026-12-26 (D-068) : fabrication publique avec empreintes et attestation, sans UPX, ressource de version, variante dossier ; signature SignPath Foundation **à demander** (dépôt public requis). Reste possible tant que l'exécutable n'est pas signé |
 | R-06 | Erreurs de conversion UTC / TT | Moyenne → **Faible** | D-013, D-024 ; tests aller-retour exacts, traversée des 27 secondes intercalaires, J2000.0 (`tests/test_timescales.py`) |
 | R-07 | Seconde intercalaire publiée après la date de la table embarquée | Faible | Table datée (Bulletin C 72, expiration 2027-06-28), contrôlée contre `docs/references/Leap_Second.dat` ; `is_leap_table_valid` à exploiter par l'interface pour le signalement à l'écran |
-| R-08 | Latence et gigue USB-série sur l'horodatage du front de seconde | Moyenne | Horodatage côté MCU (D-016), filtrage statistique, compensation de la latence fixe |
+| R-08 | Latence et gigue USB-série sur l'horodatage du front de seconde | Moyenne → **Faible (à mesurer)** | Horodatage côté MCU (D-016) ; chaque front est daté par un échange de compteurs qui borne la latence à la moitié de l'aller-retour USB (D-064), au lieu d'un filtrage statistique. Valeur réelle à relever (R-25) |
 | R-09 | Pilote requis pour certains convertisseurs USB-série | Faible → **Maîtrisé** | USB-CDC natif (D-016) |
-| R-10 | Épuisement de la pile de sauvegarde RTC | Faible | Lecture du drapeau OSF ; alerte et état « non vérifié » |
+| R-10 | Épuisement de la pile de sauvegarde RTC | Faible | Lecture du drapeau OSF ; alerte ; le module ne donne plus d'heure jusqu'à une remise à l'heure (D-067) |
 | R-11 | Variations thermiques hors 0–40 °C | Faible | Température lue sur le DS3231, journalisée et intégrée à l'incertitude |
 | R-12 | Écriture malveillante de la RTC via le port série | Moyenne → **Faible** | D-017 (cavalier) ; reste possible pour qui a un accès physique au module |
 | R-13 | Taille et temps de calcul des séries VSOP87 | Faible → **Maîtrisé** | Série complète (D-027) : 142 Ko de source, 0,41 ms par position (mesure du 2026-10-09) |
@@ -124,6 +136,10 @@ Dernière mise à jour : 2026-10-30
 | R-22 | Compteur de démarrage Windows (interrupt time) pendant la veille prolongée : dérive non mesurée ; identifiant de session `BootId` (registre) à confirmer sur la machine cible | Moyenne | Hypothèse 100 ppm ; essai réel : fermer CELESTIA, couper le réseau, relancer ; comparer après une veille |
 | R-23 | Latence de sortie NMEA du récepteur GPS non mesurée (hypothèse ≤ 500 ms) | Moyenne | Mesure contre NTP : `python -m celestia --gps-test` avec réseau et récepteur branché ; ajuster `GPS_LATENCY_MAX_NS` sur la valeur mesurée (avec marge) |
 | R-24 | Lecture de l'affichage figé comme une heure courante | Faible | Statut distinct, bandeau, heure atténuée et immobile, millisecondes masquées, mention « à l'instant figé » sur chaque durée relative (D-059) |
+| R-25 | Firmware et pilote du module RTC jamais essayés sur matériel réel | **Élevée** | Testés contre un module simulé et contre le cœur du firmware compilé sur l'hôte. À faire : montage, flash, première mise en service, `--rtc-test`, latence USB réelle, alignement de la mise à l'heure, dérive sur plusieurs jours ; résultats dans `JOURNAL.md`. Aucun chiffre d'exactitude du module avant ces mesures |
+| R-26 | Bornes supposées du module (7 / 8,5 ppm avant mesure ; 0,5 ppm de stabilité après) ; puces DS3231M ou de provenance incertaine sur certains modules | Moyenne | Une synchronisation incompatible avec la prédiction fait reprendre la calibration et le signale ; bornes à remplacer par des mesures |
+| R-27 | Flux GitHub Actions (`tests.yml` sous Linux, `release.yml`) jamais exécutés : le dépôt n'est pas publié | Moyenne | Première exécution à surveiller à la création du dépôt ; correctifs éventuels avant la première étiquette |
+| R-28 | Circuit de charge de certains modules DS3231 avec une pile non rechargeable | Moyenne (matériel de l'utilisateur) | Avertissement dans `docs/MODULE-RTC.md` |
 
 ## 4. Faits techniques établis
 

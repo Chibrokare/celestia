@@ -4,6 +4,8 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -35,6 +37,53 @@ def test_pyinstaller_arguments() -> None:
     assert "serial" not in build.EXCLUDED  # needed by timesource.rtc
     assert build.MAX_SIZE_BYTES == 20 * 1024 * 1024
     assert build.executable(ROOT).parent == ROOT / "dist"
+    assert "--noupx" in arguments  # never compressed: UPX raises antivirus false positives
+    assert "--version-file" not in arguments
+
+
+def test_folder_variant_and_version_file(tmp_path: Path) -> None:
+    build = _module()
+    arguments = build.pyinstaller_arguments(ROOT, ":", folder=True, version_file=tmp_path / "v.txt")
+    assert "--onedir" in arguments
+    assert "--onefile" not in arguments
+    assert arguments[arguments.index("--name") + 1] == "CELESTIA-folder"
+    assert arguments[arguments.index("--version-file") + 1] == str(tmp_path / "v.txt")
+    assert build.executable(ROOT, folder=True, platform="win32") == (
+        ROOT / "dist" / "CELESTIA-folder" / "CELESTIA-folder.exe"
+    )
+    assert build.executable(ROOT, platform="linux") == ROOT / "dist" / "CELESTIA"
+    assert build.executable(ROOT, platform="win32") == ROOT / "dist" / "CELESTIA.exe"
+
+
+def test_version_is_the_same_everywhere() -> None:
+    import celestia  # noqa: PLC0415
+
+    build = _module()
+    number = build.version(ROOT)
+    assert number == celestia.__version__
+    assert f"## [{number}]" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    resource = build.version_resource("1.2.3")
+    assert "filevers=(1, 2, 3, 0)" in resource
+    assert "StringStruct('ProductVersion', '1.2.3')" in resource
+    assert "StringStruct('OriginalFilename', 'CELESTIA.exe')" in resource
+    compile(resource, "version_info", "eval")  # PyInstaller evaluates this text
+
+
+def test_version_missing(tmp_path: Path) -> None:
+    build = _module()
+    (tmp_path / "pyproject.toml").write_text("[project]\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="version not found"):
+        build.version(tmp_path)
+
+
+def test_sha256(tmp_path: Path) -> None:
+    build = _module()
+    sample = tmp_path / "abc"
+    sample.write_bytes(b"abc")
+    # FIPS 180-2, appendix B.1.
+    assert build.sha256(sample) == (
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    )
 
 
 def test_icon_sizes_of_non_executable(tmp_path: Path) -> None:

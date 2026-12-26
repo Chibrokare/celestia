@@ -13,4 +13,15 @@ CELESTIA est distribué sous licence MIT (`LICENSE`). Il incorpore des données 
 | Polices JetBrains Mono (Regular, Medium), `src/celestia/app/fonts/` | The JetBrains Mono Project Authors (github.com/JetBrains/JetBrainsMono) | SIL Open Font License 1.1 | `src/celestia/app/fonts/OFL-JetBrainsMono.txt` |
 | Table des secondes intercalaires, `src/celestia/astro/constants.py` | IERS, Bulletin C | Données publiques | `docs/references/Leap_Second.dat` |
 
+## Composants inclus dans les fichiers publiés
+
+| Fichier publié | Composant | Licence |
+|---|---|---|
+| Exécutables | Interpréteur Python et bibliothèque standard | Python Software Foundation License |
+| Exécutables | Dear PyGui | MIT |
+| Exécutables | pyserial | BSD-3-Clause |
+| Exécutables | Chargeur PyInstaller | GPL-2.0-or-later avec exception autorisant la distribution des programmes empaquetés sous toute licence |
+| `celestia-fw.uf2` | Raspberry Pi Pico SDK | BSD-3-Clause, © Raspberry Pi (Trading) Ltd. |
+| `celestia-fw.uf2` | TinyUSB (pile USB du Pico SDK) | MIT, © Ha Thach (tinyusb.org) |
+
 Le texte complet de la licence ERFA figure dans `docs/references/erfa/ERFA_LICENSE`. Il doit accompagner toute distribution binaire (`.exe`), comme les deux licences OFL des polices.

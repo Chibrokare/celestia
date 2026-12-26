@@ -22,7 +22,6 @@ receivers). The serial port is read only; nothing is ever written to the
 receiver. The system clock is never read.
 """
 
-import time
 from collections.abc import Callable, Sequence
 from typing import Final, NamedTuple, Protocol
 
@@ -30,6 +29,7 @@ from celestia.astro.constants import NS_PER_S
 from celestia.astro.timescales import UtcTime, utc_from_calendar, utc_to_tai_ns
 from celestia.calendar.gregorian import days_from_civil
 from celestia.timesource.constants import ASSUMED_MONO_DRIFT_PPM
+from celestia.timesource.counter import monotonic_ns
 from celestia.timesource.ntp import ServerReport, Synchronisation, SynchronisationError
 
 _NS_PER_MS: Final = 1_000_000
@@ -226,7 +226,7 @@ def _listen(
 def synchronise_gps(
     lister: Callable[[], list[str]] = candidate_ports,
     opener: Callable[[str], SerialPort] = open_port,
-    monotonic_ns: Callable[[], int] = time.perf_counter_ns,
+    monotonic_ns: Callable[[], int] = monotonic_ns,
 ) -> Synchronisation:
     """Read the first USB GPS receiver that gives MIN_FIXES consistent fixes.
 
