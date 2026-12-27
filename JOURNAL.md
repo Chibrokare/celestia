@@ -16,6 +16,16 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Publication : échec de la v0.30.0 (taille sous Linux), version 0.30.1
+- Étiquette `v0.30.0` posée et poussée par l'utilisateur depuis son PC (choix A : aucune modification du flux de publication).
+- Première exécution de `release.yml` : **échec**. Sur la machine Linux de GitHub, l'exécutable faisait 22,31 Mo (23 396 136 octets), au-dessus de C-02 ; la fabrication Windows a été annulée par cet échec ; aucune version n'a été créée, aucun fichier publié. Le firmware a été compilé.
+- Cause : les bibliothèques embarquées depuis le Python de la machine de publication portent leurs symboles de débogage (13,05 Mo avec le Python de l'environnement de développement).
+- Corrections (0.30.1) : `tools/build_exe.py` retire ces symboles sous Linux (`--strip` de PyInstaller) ; `tests.yml` fabrique désormais le fichier unique et la variante dossier sous Windows et Linux à chaque envoi, avec le contrôle de taille ; `release.yml` n'annule plus une fabrication quand l'autre échoue.
+- Mesures sur les machines de GitHub (commit de la 0.30.1) : Windows 11,58 Mo (12 145 347 octets), Linux 12,66 Mo (13 275 776 octets), conformes à C-02 ; variantes dossier 24,95 Mo et 30,26 Mo. Exécutable Linux sans symboles lancé ici sous affichage virtuel.
+- Vérification : 2 223 tests passants ; ruff et `mypy --strict` propres ; flux de tests passant (Windows, Linux, firmware, fabrication).
+- Décisions : D-074. Risques : R-04 et R-27 mis à jour.
+- Prochaine étape : étiquette `v0.30.1` à pousser par l'utilisateur, puis contrôle de la publication (attestation et création de la version jamais exécutées).
+
 ## 2026-12-27 — Essai de la v0.30.0 sous Windows, mots-clés du dépôt ; publication en attente
 - Build Windows par l'utilisateur (script de fabrication, `.venv` Python 3.11.7, PyInstaller 6.22.3) : `CELESTIA.exe` v0.30.0, 10,63 Mo (11 145 733 octets), C-02 conforme ; ressource de version 0.30.0, icône 16 à 256 px ; SHA-256 `a6299ccede7d030b09cf3534df64e74e0420ccec1ee39d96cadba7878c80d4e8`. Fabriqué avant le correctif d'affichage ci-dessous.
 - Essai par l'utilisateur (deux captures d'écran) : fenêtre ouverte en français sans choix de langue préalable (langue du système, Windows français), statut SYNCHRONISÉ, incertitude ±115 ms, 6 sources NTP ; bouton « Position du récepteur GPS » présent dans Réglages. Le bouton n'a pas été essayé avec un récepteur.
