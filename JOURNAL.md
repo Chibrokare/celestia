@@ -16,6 +16,12 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Fenêtre de la v0.31.1 vérifiée sous Windows
+- Essai par l'utilisateur de l'exécutable Windows publié 0.31.1 (écran 1920 × 1080) : la fenêtre s'ouvre au centre de l'écran, sans barre de défilement. La correction D-080 est confirmée sur cette machine.
+- Limites : non vérifié à une mise à l'échelle de l'affichage supérieure à 100 % ni sur un écran plus petit ; sous Linux, la fenêtre n'est pas centrée par CELESTIA.
+- Risques : R-29 mis à jour.
+- Prochaine étape : matériel du module RTC ; demande SignPath quand le dépôt aura des preuves d'usage.
+
 ## 2026-12-27 — Version 0.31.1 publiée et contrôlée
 - Étiquette `v0.31.1` poussée par l'utilisateur (après récupération de la correction sur son PC) ; `release.yml` passé en entier. Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.31.1>.
 - Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 147 743 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 455 176 octets), variantes dossier (11,72 Mo et 11,89 Mo compressées), `celestia-fw.uf2` 82 944 octets, `SHA256SUMS.txt`. C-02 conforme.
