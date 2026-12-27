@@ -16,6 +16,15 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Version 0.31.1 publiée et contrôlée
+- Étiquette `v0.31.1` poussée par l'utilisateur (après récupération de la correction sur son PC) ; `release.yml` passé en entier. Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.31.1>.
+- Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 147 743 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 455 176 octets), variantes dossier (11,72 Mo et 11,89 Mo compressées), `celestia-fw.uf2` 82 944 octets, `SHA256SUMS.txt`. C-02 conforme.
+- Contrôle des fichiers téléchargés : cinq empreintes conformes à `SHA256SUMS.txt` ; attestation de provenance présente pour l'exécutable Windows, l'exécutable Linux et le firmware ; ressource de version 0.31.1 dans l'exécutable Windows ; firmware 1.0.1 inchangé (même empreinte que la 0.30.3) ; fichier unique et variante dossier Linux lancés ici sur Ubuntu 24.04 (affichage virtuel), restés ouverts.
+- Empreintes : Windows `a5e27fcaf7a8b8ff2b4793030f2d4da25d8931f5f2df000cbc474aebad8448e9` ; Linux `d6ed12b2c54a44f253edf5842fe19b347a912d05ab5dfaf661867a9939d00a4b` ; firmware `6645299202e083aa78ee1b2e3e48732f9752d93789af246a1db8d0dd382864c2`.
+- Limites : le centrage et la hauteur de la fenêtre (D-080) ne sont **pas encore vérifiés sous Windows** : essai de l'utilisateur attendu ; exécutables non signés (R-05).
+- Risques : R-04 mis à jour.
+- Prochaine étape : essai de l'exécutable Windows 0.31.1 par l'utilisateur.
+
 ## 2026-12-27 — Fenêtre centrée et sans barre de défilement à l'ouverture (v0.31.1)
 - Retour d'essai de l'utilisateur (v0.31.0, Windows, écran 1920 × 1080, capture d'écran) : exécutable fonctionnel ; fenêtre non centrée, trop basse de peu, barre de défilement dès l'ouverture.
 - Cause : la fenêtre était créée à la position par défaut de la bibliothèque (100 ; 100) avec une hauteur extérieure de 1010 px : elle dépassait le bas d'un écran de 1080 lignes, et la barre de titre et les bordures de Windows (39 px) laissaient 971 px au contenu, qui en demandait 1000.
