@@ -1,5 +1,6 @@
 """Tests of celestia.app.gui, run in a Dear PyGui context without a viewport (no display)."""
 
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -15,6 +16,13 @@ from celestia.astro.constants import NS_PER_S
 from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_tt_ns, utc_from_calendar, utc_to_tai_ns
 from celestia.timesource.clock import ReferenceClock
+from celestia.timesource.gps import (
+    POSITION_NO_DATA,
+    POSITION_NO_FIX,
+    POSITION_NO_RECEIVER,
+    GpsPosition,
+    PositionError,
+)
 from celestia.timesource.ntp import ServerReport, Synchronisation, SynchronisationError
 from celestia.timesource.state import Settings, load
 
@@ -298,3 +306,101 @@ def test_gps_source_shown(tmp_path: Path) -> None:
     gui.sync.gps_port = "COM4"
     gui.update()
     assert dpg.get_value("source").startswith("GPS USB (COM4) + compteur monotone")
+
+
+# --- Position from a USB GPS receiver (D-072) ---------------------------------------------------
+
+
+@pytest.mark.usefixtures("context")
+def test_gps_position_fills_the_form_without_saving(tmp_path: Path) -> None:
+    gui, _ = _make(tmp_path)
+    calls: list[int] = []
+    pending: list[object] = []
+
+    def reader() -> GpsPosition:
+        calls.append(1)
+        return GpsPosition(48.856614, 2.352222, "COM7")
+
+    gui._position_reader = reader
+    gui._spawn = pending.append  # the reading stays "in progress" until run below
+    gui.open_settings()
+    assert dpg.get_value("gps_position_status").startswith("Facultatif")
+    gui.request_gps_position()
+    gui.request_gps_position()  # ignored: a reading is already in progress
+    assert len(pending) == 1
+    assert dpg.get_value("gps_position_status").startswith("Lecture du récepteur GPS")
+    assert not dpg.get_item_configuration("gps_position_button")["enabled"]
+    gui.update()  # nothing read yet: the form is untouched
+    assert dpg.get_value("latitude") == "-16.83333"
+    gui.open_settings()  # reopening does not hide the reading in progress
+    assert dpg.get_value("gps_position_status").startswith("Lecture du récepteur GPS")
+
+    gui._read_gps_position()
+    gui.update()
+    assert calls == [1]
+    assert dpg.get_value("latitude") == "48.85661"
+    assert dpg.get_value("longitude") == "2.35222"
+    assert dpg.get_value("hemisphere_preview") == "Hémisphère déduit : Nord"
+    assert dpg.get_value("gps_position_status").startswith("Position lue sur COM7")
+    assert dpg.get_item_configuration("gps_position_button")["enabled"]
+    # Nothing is stored until the user saves the form.
+    assert gui.settings == SAINTE_MARIE
+    assert not gui.path.exists()
+    gui.save_settings()
+    assert load(gui.path).settings.latitude_deg == pytest.approx(48.85661)
+    assert load(gui.path).settings.longitude_deg == pytest.approx(2.35222)
+
+
+@pytest.mark.usefixtures("context")
+@pytest.mark.parametrize(
+    ("kind", "message"),
+    [
+        (POSITION_NO_RECEIVER, "Aucun récepteur GPS USB détecté."),
+        (POSITION_NO_DATA, "Aucune donnée GPS reçue sur les ports série."),
+        (POSITION_NO_FIX, "Le récepteur n'a pas encore de position valide"),
+    ],
+)
+def test_gps_position_failures_leave_the_form_untouched(
+    tmp_path: Path, kind: str, message: str
+) -> None:
+    gui, _ = _make(tmp_path)
+
+    def reader() -> GpsPosition:
+        raise PositionError(kind)
+
+    gui._position_reader = reader
+    gui._spawn = lambda task: task()
+    gui.open_settings()
+    gui.request_gps_position()
+    gui.update()
+    assert dpg.get_value("gps_position_status").startswith(message)
+    assert dpg.get_value("latitude") == "-16.83333"
+    assert dpg.get_value("longitude") == "49.91666"
+    assert dpg.get_item_configuration("gps_position_button")["enabled"]
+
+
+@pytest.mark.usefixtures("context")
+def test_gps_position_is_read_in_the_background(tmp_path: Path) -> None:
+    gui, _ = _make(tmp_path)
+    release = threading.Event()
+    done = threading.Event()
+
+    def reader() -> GpsPosition:
+        release.wait(5)
+        done.set()
+        return GpsPosition(-16.9, 49.9, "COM3")
+
+    gui._position_reader = reader
+    gui.open_settings()
+    gui.request_gps_position()  # default: a daemon thread; the interface is not blocked
+    gui.update()
+    assert dpg.get_value("latitude") == "-16.83333"
+    release.set()
+    assert done.wait(5)
+    for _ in range(500):
+        gui.update()
+        if dpg.get_value("latitude") != "-16.83333":
+            break
+        threading.Event().wait(0.01)
+    assert dpg.get_value("latitude") == "-16.90000"
+    assert dpg.get_value("longitude") == "49.90000"

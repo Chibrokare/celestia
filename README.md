@@ -1,158 +1,98 @@
-# CELESTIA — Horloge Astronomique Indéréglable (HAI)
+# CELESTIA — the clock that cannot be set
 
-[English](README.en.md)
+[Français](README.fr.md)
 
-Horloge de référence **hors ligne**, **indépendante de l'horloge du système**, qui affiche toujours **l'incertitude de l'heure qu'elle donne**. Heure à la milliseconde, date, saisons astronomiques, phases de la Lune, ombre du gnomon. Logiciel libre et gratuit (MIT).
+An **offline** reference clock, **independent of the system clock**, that always shows **the uncertainty of the time it gives**. Time to the millisecond, date, astronomical seasons, phases of the Moon, gnomon shadow. Free software (MIT), free of charge.
 
 ![Logo](docs/brand/celestia-logo.svg)
 
-| Élément | Valeur |
+| Item | Value |
 |---|---|
-| Version | 0.29.0 — développement initial (`CHANGELOG.md`) |
+| Version | 0.30.0 — initial development (`CHANGELOG.md`, in French) |
 | Licence | MIT |
-| Systèmes | Windows 10 / 11 (64 bits), Linux x86-64 |
-| Langues | Français, anglais (bouton « Réglages ») |
-| Livrable | Un seul fichier exécutable, sans installation, < 20 Mo ; module RTC USB facultatif |
+| Systems | Windows 10 / 11 (64-bit), Linux x86-64 |
+| Languages | English, French: follows the system language, can be changed in "Settings" |
+| Deliverable | One executable file, no installation, < 20 MB; optional USB RTC module |
 
-## Ce qui la distingue
+## What makes it different
 
-- **Elle ne lit jamais l'horloge du PC.** L'heure vient de serveurs NTP, d'un récepteur GPS USB ou du module RTC ; entre deux, d'un compteur que l'utilisateur ne peut pas régler. Aucun réglage manuel de l'heure n'existe.
-- **Elle dit ce qu'elle sait.** Chaque heure affichée porte son état et sa borne d'erreur (« ±171 ms »). Les chiffres plus fins que cette borne sont affichés en gris : la milliseconde est une résolution, pas une promesse.
-- **Sans source, pas d'heure inventée.** Après un redémarrage hors ligne et sans module, l'écran montre la dernière synchronisation, figée et signalée comme telle.
-- **Module RTC à construire** (Raspberry Pi Pico + DS3231) : l'heure survit à l'extinction du PC ; sa dérive est mesurée contre NTP et affichée ; un cavalier matériel interdit toute écriture en usage courant.
-- **Astronomie vérifiée** : VSOP87D et ELP2000-82B complètes ; équinoxes, solstices et phases de la Lune à moins d'une seconde de JPL Horizons sur 1976-2026 (écarts mesurés, `CONTEXT.md §6`).
-- **L'heure par le soleil** : direction et longueur de l'ombre d'un poteau, et estimation de l'heure à partir d'une ombre mesurée quand tout le reste manque.
+- **It never reads the PC clock.** Time comes from NTP servers, a USB GPS receiver or the RTC module; in between, from a counter the user cannot set. There is no way to set the time by hand.
+- **It says what it knows.** Every displayed time carries its status and error bound ("±171 ms"). Digits finer than that bound are shown in grey: the millisecond is a resolution, not a promise.
+- **No source, no invented time.** After a reboot with no network and no module, the screen shows the last synchronisation, frozen and labelled as such.
+- **A build-it-yourself RTC module** (Raspberry Pi Pico + DS3231): the time survives the PC being off; its drift is measured against NTP and displayed; a hardware jumper forbids any write in everyday use.
+- **Verified astronomy**: full VSOP87D and ELP2000-82B; equinoxes, solstices and Moon phases within one second of JPL Horizons over 1976-2026 (measured deviations, `CONTEXT.md §6`).
+- **Time from the Sun**: direction and length of a stick's shadow, and an estimate of the time from a measured shadow when everything else is missing.
 
-## Téléchargement
+## Download
 
-Page des versions (« Releases ») du dépôt : <https://github.com/Chibrokare/celestia/releases>
+Releases page of the repository: <https://github.com/Chibrokare/celestia/releases>
 
-| Fichier | Usage |
+| File | Use |
 |---|---|
-| `CELESTIA-windows-x64.exe` | Windows : un fichier, à lancer |
-| `CELESTIA-linux-x86_64` | Linux : `chmod +x`, puis lancer |
-| `…-dossier.zip` / `.tar.gz` | Même programme en dossier, si un antivirus bloque le fichier unique |
-| `celestia-fw.uf2` | Firmware du module RTC |
-| `SHA256SUMS.txt` | Empreintes |
+| `CELESTIA-windows-x64.exe` | Windows: one file, run it |
+| `CELESTIA-linux-x86_64` | Linux: `chmod +x`, then run |
+| `…-dossier.zip` / `.tar.gz` | Same program as a folder, if an antivirus blocks the single file |
+| `celestia-fw.uf2` | RTC module firmware |
+| `SHA256SUMS.txt` | Hashes |
 
-Vérification des fichiers et antivirus : [`docs/VERIFICATION.md`](docs/VERIFICATION.md). Les exécutables ne sont pas encore signés (Windows affiche « éditeur inconnu »).
+Verifying files, antivirus: [`docs/VERIFICATION.md`](docs/VERIFICATION.md). The executables are not signed yet (Windows shows "unknown publisher").
 
-Le fichier de réglages `celestia-state.json` est créé à côté de l'exécutable. Réseau utilisé : UDP 123 sortant vers les serveurs NTP, rien d'autre.
+The settings file `celestia-state.json` is created next to the executable. Network use: outgoing UDP 123 to NTP servers, nothing else. No telemetry, no location service: your position is typed in, or read from your own USB GPS receiver.
 
-## Ce qui est affiché
+## What is displayed
 
-**Temps** — heure 24 h `HH:MM:SS.mmm` en UTC + décalage fixe (`UTC±hh:mm` toujours visible), date, jour de l'année, année bissextile, progression de l'année, état de la source et incertitude.
+**Time** — 24 h time `HH:MM:SS.mmm` as UTC + a fixed offset (`UTC±hh:mm` always visible), date, day of the year, leap year, progress of the year, status of the source and uncertainty.
 
-**Soleil** — saison selon l'hémisphère, prochain équinoxe ou solstice (date, heure, jours restants).
+**Sun** — season for your hemisphere, next equinox or solstice (date, time, days left).
 
-**Lune** — phase, fraction éclairée, âge, prochaines Nouvelle et Pleine Lune.
+**Moon** — phase, illuminated fraction, age, next New and Full Moon.
 
-**Ombre du gnomon** — direction et longueur de l'ombre d'un poteau vertical, azimut et hauteur du Soleil.
+**Gnomon shadow** — direction and length of the shadow of a vertical stick, azimuth and altitude of the Sun.
 
-**Réglages** — coordonnées (WGS 84, décimales ou degrés-minutes-secondes), décalage horaire fixe (−12:00 à +14:00, pas de 15 min, sans heure d'été), langue. Jamais l'heure ni la date.
+**Settings** — coordinates (WGS 84, decimal or degrees-minutes-seconds; a button can read them from a USB GPS receiver, offline), fixed time offset (−12:00 to +14:00 in 15 min steps, no daylight saving time), language. Never the time or the date.
 
-## Sources de temps et états
+## Time sources and statuses
 
-| Source | Rôle | Exactitude |
+| Source | Role | Accuracy |
 |---|---|---|
-| NTP (9 serveurs, règle de majorité) | Étalon | Selon la liaison : la borne vaut au moins la moitié de l'aller-retour (±120 à 180 ms mesurés depuis Sainte-Marie, Madagascar) |
-| Récepteur GPS USB (NMEA) | Repli quand NTP est injoignable | ±0,26 s (latence supposée, à mesurer avec `--gps-test`) |
-| Module RTC (DS3231) | Garde l'heure hors ligne et PC éteint ; recalé par NTP ou GPS | Dérive bornée à 7 ppm avant mesure (0,6 s par jour), puis mesurée |
-| Compteur du PC | Interpolation entre deux synchronisations | 100 ppm supposés avant mesure |
+| NTP (9 servers, majority rule) | Standard | Depends on the link: the bound is at least half the round trip (±120 to 180 ms measured from Sainte-Marie, Madagascar) |
+| USB GPS receiver (NMEA) | Fallback when NTP is unreachable | ±0.26 s (assumed latency, measure it with `--gps-test`) |
+| RTC module (DS3231) | Keeps time offline and with the PC off; corrected by NTP or GPS | Drift bounded at 7 ppm before measurement (0.6 s per day), then measured |
+| PC counter | Interpolation between two synchronisations | 100 ppm assumed before measurement |
 
-| État affiché | Signification |
+| Status | Meaning |
 |---|---|
-| SYNCHRONISÉ | Synchronisation de moins de 30 min |
-| RTC CALIBRÉE / RTC NON CALIBRÉE | Heure du module, dérive mesurée ou non |
-| NON VÉRIFIÉ | Sans module, dernière synchronisation de plus de 30 min |
-| FIGÉ · DERNIÈRE SYNCHRO | Redémarrage sans source : dernier instant connu, immobile |
-| SYNCHRONISATION REQUISE | Aucune source : heure masquée |
+| SYNCHRONISED | Synchronised less than 30 min ago |
+| RTC CALIBRATED / RTC UNCALIBRATED | Time from the module, drift measured or not |
+| UNVERIFIED | No module, last synchronisation older than 30 min |
+| FROZEN · LAST SYNC | Reboot with no source: last known instant, not moving |
+| SYNCHRONISATION REQUIRED | No source: time hidden |
 
-Module RTC : [`docs/MODULE-RTC.md`](docs/MODULE-RTC.md) (pièces, câblage, mise en service). **Le module n'a pas encore été essayé sur matériel réel** : logiciel et firmware sont testés contre un module simulé.
+RTC module: [`docs/RTC-MODULE.en.md`](docs/RTC-MODULE.en.md) (parts, wiring, first use). **The module has not yet been tried on real hardware**: software and firmware are tested against a simulated module.
 
-## Limites connues
+## Known limits
 
-- Sans module RTC ni réseau ni GPS après un redémarrage, aucune heure courante n'est possible.
-- L'exactitude NTP dépend du réseau ; elle est affichée, pas améliorable par le logiciel.
-- Les bornes du module RTC avant mesure viennent de la fiche technique, pas d'une mesure.
-- Table des secondes intercalaires embarquée : valide jusqu'au 2027-06-28 ; au-delà, l'écran le signale et une mise à jour est nécessaire.
+- With no RTC module, no network and no GPS after a reboot, no current time is possible.
+- NTP accuracy depends on the network; it is displayed, software cannot improve it.
+- The bounds of the RTC module before measurement come from the data sheet, not from a measurement.
+- Embedded leap second table: valid until 2027-06-28; after that the screen says so and an update is needed.
 
-## Depuis les sources
-
-Windows (PowerShell) :
-
-```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\activate
-pip install -e .
-python -m celestia
-```
-
-Linux :
+## From source
 
 ```sh
-python3.11 -m venv .venv && . .venv/bin/activate
+python3.11 -m venv .venv && . .venv/bin/activate     # Windows: py -3.11 -m venv .venv ; .venv\Scripts\activate
 pip install -e .
-python -m celestia
+python -m celestia --lang en
 ```
 
-| Commande | Effet |
-|---|---|
-| `python -m celestia` | Interface graphique |
-| `python -m celestia --lang en` | Interface en anglais pour ce lancement |
-| `python -m celestia --console` | Affichage console, rafraîchi chaque seconde |
-| `python -m celestia --once` | Un seul affichage console |
-| `python -m celestia --ntp-test` | Test de chaque adresse des serveurs NTP |
-| `python -m celestia --gps-test` | Latence d'un récepteur GPS USB contre NTP |
-| `python -m celestia --rtc-test` | État du module RTC |
+Other options: `--console`, `--once`, `--ntp-test`, `--gps-test`, `--rtc-test`. On Linux, the GPS receiver and the RTC module need access to serial ports (Debian/Ubuntu: `dialout` group).
 
-Linux : pour le GPS et le module RTC, l'utilisateur doit pouvoir ouvrir les ports série (Debian/Ubuntu : groupe `dialout`).
-
-## Fabrication et vérification
-
-```sh
-pip install -r requirements.txt
-ruff check . && ruff format --check . && mypy && pytest
-python tools/build_exe.py            # dist/CELESTIA(.exe), taille contrôlée (< 20 Mo), SHA-256
-python tools/build_exe.py --folder   # variante dossier
-```
-
-Firmware : [`firmware/README.md`](firmware/README.md).
-
-## Structure
-
-```
-celestia/
-├── .github/workflows/   # tests (Windows et Linux, Python 3.11 et 3.13, firmware) ; publication
-├── src/celestia/
-│   ├── __main__.py      # point d'entrée
-│   ├── timesource/      # counter, sntp, ntp, gps, rtc, rtc_protocol, rtc_calibration, clock, anchor, state
-│   ├── astro/           # timescales, julian, vsop87, nutation, sun, seasons, elp82b, moon, lunar_phases, horizon
-│   ├── calendar/        # gregorian, year
-│   └── app/             # display, console, gui_view, gui, i18n (français, anglais), fonts/
-├── firmware/            # module RTC : RP2040, C, Pico SDK ; PROTOCOL.md ; tests sur l'hôte
-├── tests/
-├── tools/               # générateurs VSOP87 / ELP2000-82B, icône, fabrication de l'exécutable
-├── docs/                # MODULE-RTC.md, RTC-MODULE.en.md, VERIFICATION.md, brand/, references/
-├── CODE_SIGNING_POLICY.md  THIRD_PARTY_NOTICES.md  LICENSE
-├── AGENTS.md  CLAUDE.md  CONTEXT.md  MEMORY.md  CONVENTIONS.md
-└── JOURNAL.md  CHANGELOG.md  README.md  README.en.md
-```
+Checks and build: `ruff check . && ruff format --check . && mypy && pytest`, then `python tools/build_exe.py`.
 
 ## Documentation
 
-| Fichier | Contenu |
-|---|---|
-| `CONTEXT.md` | Périmètre, modèle temporel, architecture, glossaire, références |
-| `MEMORY.md` | Décisions, questions ouvertes, risques |
-| `CONVENTIONS.md` | Normes de code, versionnage, commits, documentation |
-| `JOURNAL.md` / `CHANGELOG.md` | Journal de bord / historique des versions |
-| `AGENTS.md`, `CLAUDE.md` | Instructions pour agents IA |
-
-## Contribution
-
-Respecter `CONVENTIONS.md`. Toute modification fonctionnelle : tests, entrée `CHANGELOG.md`, entrée `JOURNAL.md`. Les essais du module RTC sur matériel réel sont particulièrement utiles.
+Project documentation (`CONTEXT.md`, `MEMORY.md`, `CONVENTIONS.md`, `JOURNAL.md`, `CHANGELOG.md`) is in French; code, docstrings and the serial protocol identifiers are in English. Real-hardware trials of the RTC module are especially welcome.
 
 ## Licence
 
-MIT — voir `LICENSE`. Composants tiers : `THIRD_PARTY_NOTICES.md`.
+MIT — see `LICENSE`. Third-party components: `THIRD_PARTY_NOTICES.md`.

@@ -7,6 +7,20 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-27
+
+### Added
+- Réglages : bouton « Position du récepteur GPS ». Il lit la latitude et la longitude sur un récepteur GPS USB (trame RMC, port en lecture seule, médiane de trois positions concordantes) et remplit les zones de saisie ; rien n'est enregistré avant « Enregistrer », rien n'est envoyé sur le réseau (D-072). Sans récepteur, la saisie manuelle reste inchangée.
+- `README.md` : section « What is displayed », logo.
+
+### Changed
+- Page du dépôt en anglais par défaut : `README.md` est la version anglaise, `README.fr.md` la version française (D-071).
+- La boîte Réglages reste dans la fenêtre sur un écran bas (son contenu défile).
+- Dépôt public : <https://github.com/Chibrokare/celestia> (D-070).
+
+### Fixed
+- Typage sous Windows du compteur `CLOCK_BOOTTIME` (`timesource.counter.boottime_ns`) ; test de console indépendant de la console de la machine de test. Sans effet sur le fonctionnement.
+
 ## [0.29.0] - 2026-12-26
 
 ### Added

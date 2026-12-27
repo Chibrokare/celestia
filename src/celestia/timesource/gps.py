@@ -20,8 +20,14 @@ Only the RMC sentence is used (UTC directly, no GPS-UTC leap second to
 apply). Dates before GPS_MIN_DATE are rejected (week-number rollover of old
 receivers). The serial port is read only; nothing is ever written to the
 receiver. The system clock is never read.
+
+The same RMC sentence carries the position of the receiver: ``read_position``
+gives it to the settings form on request (D-072). It is read on the receiver
+only: nothing is sent anywhere, and nothing is stored unless the user saves
+the form.
 """
 
+import statistics
 from collections.abc import Callable, Sequence
 from typing import Final, NamedTuple, Protocol
 
@@ -56,6 +62,15 @@ _SKIPPED_DESCRIPTIONS: Final = ("bluetooth",)
 _UBLOX_VID: Final = 0x1546
 _RTC_MODULE_VID: Final = 0x2E8A
 """USB vendor of the RTC module's microcontroller: its port is left to ``timesource.rtc``."""
+POSITION_FIXES: Final = 3
+"""Positions read before answering (their median is returned)."""
+POSITION_LISTEN_NS: Final = 5 * NS_PER_S
+"""Listening time per port for the position."""
+POSITION_SPREAD_MAX_DEG: Final = 0.01
+"""Largest spread accepted between the positions read (about 1 km): beyond, no stable fix."""
+POSITION_NO_RECEIVER: Final = "no_receiver"
+POSITION_NO_DATA: Final = "no_data"
+POSITION_NO_FIX: Final = "no_fix"
 
 
 class SerialPort(Protocol):
@@ -116,6 +131,44 @@ def parse_rmc(sentence: str) -> UtcTime | None:
         nanosecond = round(float(fraction) * NS_PER_S) if fraction else 0
         day, month, year = int(date[0:2]), int(date[2:4]), 2000 + int(date[4:6])
         return utc_from_calendar(year, month, day, hour, minute, second, nanosecond)
+    except ValueError:
+        return None
+
+
+def _angle(value: str, hemisphere: str, positive: str, negative: str, limit: float) -> float:
+    """Return the degrees of an NMEA ``(d)ddmm.mmmm`` field signed by its hemisphere letter.
+
+    Raises:
+        ValueError: If the field or the letter is malformed or out of range.
+    """
+    if hemisphere not in {positive, negative}:
+        raise ValueError("hemisphere letter")
+    whole = value.partition(".")[0]
+    if len(whole) < 3 or not whole.isdigit():
+        raise ValueError("angle field")
+    minutes = float(value[len(whole) - 2 :])
+    degrees = int(whole[:-2]) + minutes / 60.0
+    if minutes >= 60.0 or degrees > limit:
+        raise ValueError("angle out of range")
+    return degrees if hemisphere == positive else -degrees
+
+
+def parse_rmc_position(sentence: str) -> tuple[float, float] | None:
+    """Return ``(latitude, longitude)`` in degrees (WGS 84) of a valid RMC sentence, or None.
+
+    North and east are positive. None for any other sentence, a bad checksum,
+    a fix flagged invalid (status other than ``A``) or malformed fields.
+    """
+    if not checksum_ok(sentence):
+        return None
+    fields = sentence[1:-3].split(",")
+    if len(fields) < _RMC_FIELDS or fields[0][2:] != "RMC" or fields[2] != "A":
+        return None
+    try:
+        return (
+            _angle(fields[3], fields[4], "N", "S", 90.0),
+            _angle(fields[5], fields[6], "E", "W", 180.0),
+        )
     except ValueError:
         return None
 
@@ -250,6 +303,99 @@ def synchronise_gps(
     raise SynchronisationError(
         "; ".join(f"{report.server}: {report.reason}" for report in reports), tuple(reports)
     )
+
+
+class GpsPosition(NamedTuple):
+    """Position read on a USB GPS receiver (degrees, WGS 84; north and east positive)."""
+
+    latitude_deg: float
+    longitude_deg: float
+    port: str
+
+
+class PositionError(Exception):
+    """No position could be read; ``kind`` is one of the ``POSITION_NO_*`` constants."""
+
+    def __init__(self, kind: str) -> None:
+        """Keep the kind of failure, which the interface turns into a message."""
+        super().__init__(kind)
+        self.kind = kind
+
+
+def read_positions(
+    port: SerialPort,
+    monotonic_ns: Callable[[], int],
+    wanted: int = POSITION_FIXES,
+    duration_ns: int = POSITION_LISTEN_NS,
+) -> tuple[list[tuple[float, float]], int]:
+    """Listen to ``port``; return the positions of the valid RMC sentences and the NMEA count."""
+    start = monotonic_ns()
+    positions: list[tuple[float, float]] = []
+    sentences = 0
+    pending = b""
+    while len(positions) < wanted and monotonic_ns() - start < duration_ns:
+        chunk = port.read(max(1, port.in_waiting))
+        *lines, pending = (pending + chunk).split(b"\n")
+        for raw in lines:
+            text = raw.decode("ascii", "replace").strip()
+            if not text.startswith("$"):
+                continue
+            sentences += 1
+            position = parse_rmc_position(text)
+            if position is not None:
+                positions.append(position)
+    return positions[:wanted], sentences
+
+
+def _stable(positions: Sequence[tuple[float, float]]) -> tuple[float, float] | None:
+    """Return the median position, or None if the positions are too far apart."""
+    latitudes = [latitude for latitude, _ in positions]
+    # Longitudes relative to the first one, so that a receiver near the
+    # antimeridian (179.99 and -179.99 degrees) is not seen as unstable.
+    origin = positions[0][1]
+    offsets = [(longitude - origin + 180.0) % 360.0 - 180.0 for _, longitude in positions]
+    if max(latitudes) - min(latitudes) > POSITION_SPREAD_MAX_DEG:
+        return None
+    if max(offsets) - min(offsets) > POSITION_SPREAD_MAX_DEG:
+        return None
+    longitude = (origin + statistics.median_low(offsets) + 180.0) % 360.0 - 180.0
+    return statistics.median_low(latitudes), longitude
+
+
+def read_position(
+    lister: Callable[[], list[str]] = candidate_ports,
+    opener: Callable[[str], SerialPort] = open_port,
+    monotonic_ns: Callable[[], int] = monotonic_ns,
+) -> GpsPosition:
+    """Return the position given by the first USB GPS receiver with a stable valid fix.
+
+    The port is only read. Nothing is sent to the receiver or to any network.
+
+    Raises:
+        PositionError: No receiver, no NMEA data, or no stable valid fix.
+    """
+    devices = lister()
+    if not devices:
+        raise PositionError(POSITION_NO_RECEIVER)
+    heard = False
+    for device in devices:
+        try:
+            port = opener(device)
+        except OSError:
+            continue
+        try:
+            positions, sentences = read_positions(port, monotonic_ns)
+        except OSError:  # receiver unplugged while listening
+            continue
+        finally:
+            port.close()
+        heard = heard or sentences > 0
+        if len(positions) < POSITION_FIXES:
+            continue
+        position = _stable(positions)
+        if position is not None:
+            return GpsPosition(position[0], position[1], device)
+    raise PositionError(POSITION_NO_FIX if heard else POSITION_NO_DATA)
 
 
 def gps_port(synchronisation: Synchronisation) -> str | None:

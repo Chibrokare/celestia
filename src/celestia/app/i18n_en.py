@@ -389,4 +389,23 @@ ENGLISH: Final[dict[str, str]] = {
     "Module RTC : version de protocole incompatible ; mettre à jour le firmware ou CELESTIA.": (
         "RTC module: incompatible protocol version; update the firmware or CELESTIA."
     ),
+    "Position du récepteur GPS": "Position from the GPS receiver",
+    "Facultatif : avec un récepteur GPS USB branché. "
+    "Rien n'est envoyé ; rien n'est enregistré avant « Enregistrer ».": (
+        "Optional: with a USB GPS receiver plugged in. "
+        "Nothing is sent; nothing is stored until you press “Save”."
+    ),
+    "Lecture du récepteur GPS… (jusqu'à {seconds} s par port)": (
+        "Reading the GPS receiver… (up to {seconds} s per port)"
+    ),
+    "Position lue sur {port}. Vérifiez-la, puis « Enregistrer ».": (
+        "Position read on {port}. Check it, then press “Save”."
+    ),
+    "Aucun récepteur GPS USB détecté.": "No USB GPS receiver found.",
+    "Aucune donnée GPS reçue sur les ports série.": "No GPS data received on the serial ports.",
+    "Le récepteur n'a pas encore de position valide "
+    "(ciel dégagé nécessaire ; patienter quelques minutes).": (
+        "The receiver has no valid position yet "
+        "(it needs a clear view of the sky; wait a few minutes)."
+    ),
 }

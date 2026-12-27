@@ -70,6 +70,14 @@ from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_tt_ns
 from celestia.timesource.clock import ClockReading, ReferenceClock
 from celestia.timesource.counter import monotonic_ns
+from celestia.timesource.gps import (
+    POSITION_LISTEN_NS,
+    POSITION_NO_DATA,
+    POSITION_NO_RECEIVER,
+    GpsPosition,
+    PositionError,
+    read_position,
+)
 from celestia.timesource.ntp import MAX_SYNC_DURATION_S
 from celestia.timesource.rtc import RtcStatus
 from celestia.timesource.state import Settings, StateError, load, save, state_path
@@ -137,6 +145,15 @@ def _rgba(colour: tuple[int, int, int], alpha: int = 255) -> tuple[int, int, int
     return (*colour, alpha)
 
 
+SETTINGS_HEIGHT: Final = 830
+SETTINGS_TOP: Final = 20
+
+
+def _in_background(task: Callable[[], None]) -> None:
+    """Run ``task`` in a daemon thread (the interface keeps refreshing meanwhile)."""
+    threading.Thread(target=task, name="celestia-position", daemon=True).start()
+
+
 class CelestiaGui:
     """Widgets of the main window and of the settings dialog."""
 
@@ -149,8 +166,14 @@ class CelestiaGui:
         path: Path,
         problem: str | None = None,
         monotonic_ns: Callable[[], int] = monotonic_ns,
+        position_reader: Callable[[], GpsPosition] = read_position,
+        spawn: Callable[[Callable[[], None]], None] = _in_background,
     ) -> None:
-        """Keep the collaborators; :meth:`build` creates the widgets."""
+        """Keep the collaborators; :meth:`build` creates the widgets.
+
+        ``position_reader`` reads the position of a USB GPS receiver (D-072);
+        ``spawn`` runs it without blocking the interface.
+        """
         self.clock = clock
         self.sync = sync
         self.astro = astro
@@ -168,6 +191,11 @@ class CelestiaGui:
         self._shadow_key: tuple[int, int, float | None, float | None] | None = None
         self.shadow: ShadowView = shadow_view(None)
         self._built_language: Language = current_language()
+        self._position_reader = position_reader
+        self._spawn = spawn
+        self._position_lock = threading.Lock()
+        self._position_busy = False
+        self._position_result: GpsPosition | PositionError | None = None
 
     # Construction ---------------------------------------------------------
 
@@ -577,8 +605,8 @@ class CelestiaGui:
             modal=True,
             show=False,
             width=560,
-            height=760,
-            pos=(280, 20),
+            height=SETTINGS_HEIGHT,
+            pos=(280, SETTINGS_TOP),
             no_resize=True,
             no_collapse=True,
             no_move=True,
@@ -598,6 +626,15 @@ class CelestiaGui:
             dpg.add_text(tr("Longitude"))
             dpg.add_input_text(tag="longitude", width=-1)
             dpg.add_text(tr("−180 à 180 · E ou O/W"), color=MUTED)
+            dpg.add_button(
+                label=tr("Position du récepteur GPS"),
+                tag="gps_position_button",
+                width=-1,
+                height=36,
+                callback=self.request_gps_position,
+                enabled=not self._position_busy,
+            )
+            dpg.add_text(self._position_hint(), tag="gps_position_status", color=MUTED, wrap=480)
             dpg.add_text("", tag="hemisphere_preview", color=MUTED)
             dpg.add_spacer(height=6)
             dpg.add_text(tr("DÉCALAGE D'AFFICHAGE"), tag="offset_title", color=MUTED)
@@ -643,12 +680,81 @@ class CelestiaGui:
         dpg.set_value("offset_choice", labels[self.settings.utc_offset_minutes])
         dpg.set_value("language_choice", LANGUAGE_NAMES[current_language()])
         dpg.set_value("settings_error", "")
+        if not self._position_busy:
+            dpg.set_value("gps_position_status", self._position_hint())
         self._preview_hemisphere()
+        if self.fit_viewport:  # pragma: no cover - needs a viewport
+            # On a low screen the dialog keeps inside the window; its content then scrolls.
+            room = dpg.get_viewport_client_height() - 2 * SETTINGS_TOP
+            dpg.configure_item("settings", height=max(320, min(SETTINGS_HEIGHT, room)))
         dpg.configure_item("settings", show=True)
 
     def close_settings(self) -> None:
         """Hide the settings dialog without saving."""
         dpg.configure_item("settings", show=False)
+
+    # Position from a USB GPS receiver (D-072) ----------------------------------
+
+    @staticmethod
+    def _position_hint() -> str:
+        return tr(
+            "Facultatif : avec un récepteur GPS USB branché. "
+            "Rien n'est envoyé ; rien n'est enregistré avant « Enregistrer »."
+        )
+
+    def request_gps_position(self) -> None:
+        """Start reading the position of a USB GPS receiver; the form is filled by ``update``."""
+        if self._position_busy:
+            return
+        self._position_busy = True
+        dpg.configure_item("gps_position_button", enabled=False)
+        dpg.set_value(
+            "gps_position_status",
+            tr("Lecture du récepteur GPS… (jusqu'à {seconds} s par port)").format(
+                seconds=POSITION_LISTEN_NS // NS_PER_S
+            ),
+        )
+        self._spawn(self._read_gps_position)
+
+    def _read_gps_position(self) -> None:
+        result: GpsPosition | PositionError
+        try:
+            result = self._position_reader()
+        except PositionError as error:
+            result = error
+        with self._position_lock:
+            self._position_result = result
+
+    def _apply_gps_position(self) -> None:
+        """Fill the form with a position that has just been read; nothing is saved."""
+        with self._position_lock:
+            result, self._position_result = self._position_result, None
+        if result is None:
+            return
+        self._position_busy = False
+        dpg.configure_item("gps_position_button", enabled=True)
+        if isinstance(result, PositionError):
+            if result.kind == POSITION_NO_RECEIVER:
+                message = tr("Aucun récepteur GPS USB détecté.")
+            elif result.kind == POSITION_NO_DATA:
+                message = tr("Aucune donnée GPS reçue sur les ports série.")
+            else:
+                message = tr(
+                    "Le récepteur n'a pas encore de position valide "
+                    "(ciel dégagé nécessaire ; patienter quelques minutes)."
+                )
+            dpg.set_value("gps_position_status", message)
+            return
+        # 5 decimals: about 1 m, the order of what such a receiver gives.
+        dpg.set_value("latitude", f"{result.latitude_deg:.5f}")
+        dpg.set_value("longitude", f"{result.longitude_deg:.5f}")
+        self._preview_hemisphere()
+        dpg.set_value(
+            "gps_position_status",
+            tr("Position lue sur {port}. Vérifiez-la, puis « Enregistrer ».").format(
+                port=result.port
+            ),
+        )
 
     def _preview_hemisphere(self) -> None:
         try:
@@ -800,6 +906,7 @@ class CelestiaGui:
 
     def update(self) -> MainView:
         """Refresh every widget from one clock reading; return the view shown."""
+        self._apply_gps_position()
         reading = self.clock.read()
         view = self.view(reading)
         time_sure, time_dim, millis_sure, millis_dim = split_time(view)

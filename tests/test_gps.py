@@ -8,14 +8,21 @@ from celestia.timesource import gps
 from celestia.timesource.gps import (
     GPS_LATENCY_MAX_NS,
     MIN_FIXES,
+    POSITION_NO_DATA,
+    POSITION_NO_FIX,
+    POSITION_NO_RECEIVER,
     READ_RESOLUTION_NS,
     GpsFix,
+    GpsPosition,
+    PositionError,
     SerialPort,
     checksum_ok,
     combine_fixes,
     gps_port,
     parse_rmc,
+    parse_rmc_position,
     read_fixes,
+    read_position,
     synchronise_gps,
     with_gps_fallback,
 )
@@ -216,3 +223,145 @@ def test_module_never_writes_to_the_port() -> None:
         text = handle.read()
     assert ".write(" not in text
     assert utc_to_tai_ns(FIRST) > 0
+
+
+# --- Position (D-072) ---------------------------------------------------------------------------
+
+
+def _position_sentence(latitude: str, longitude: str, status: str = "A") -> str:
+    return nmea(f"GNRMC,040000.00,{status},{latitude},{longitude},0.0,,101026,,,A")
+
+
+def _position_port(sentences: list[str], clock: list[int]) -> FakePort:
+    chunks = [(MONO0 + k * NS_PER_S, (text + "\r\n").encode()) for k, text in enumerate(sentences)]
+    return FakePort(chunks, clock)
+
+
+def test_parse_rmc_position() -> None:
+    # Published example (NMEA 0183 RMC): 48 deg 07.038' N, 11 deg 31.000' E.
+    published = "$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A"
+    latitude, longitude = parse_rmc_position(published) or (0.0, 0.0)
+    assert latitude == pytest.approx(48 + 7.038 / 60, abs=1e-12)
+    assert longitude == pytest.approx(11 + 31.0 / 60, abs=1e-12)
+    south_west = parse_rmc_position(_position_sentence("1650.000,S", "04955.000,W"))
+    assert south_west is not None
+    assert south_west[0] == pytest.approx(-16 - 50 / 60, abs=1e-12)
+    assert south_west[1] == pytest.approx(-49 - 55 / 60, abs=1e-12)
+    assert parse_rmc_position(_position_sentence("9000.000,N", "18000.000,E")) == (90.0, 180.0)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        _position_sentence("1650.000,S", "04955.000,E", status="V"),
+        GGA,
+        _position_sentence("1650.000,S", "04955.000,E")[:-1] + "0",
+        nmea("GNRMC,040000.00,A,1650.000"),
+        _position_sentence(",", ","),
+        _position_sentence("1650.000,X", "04955.000,E"),
+        _position_sentence("1650.000,S", "04955.000,N"),
+        _position_sentence("1660.000,S", "04955.000,E"),
+        _position_sentence("9000.001,N", "04955.000,E"),
+        _position_sentence("1650.000,S", "18000.001,E"),
+        _position_sentence("16x0.000,S", "04955.000,E"),
+        _position_sentence("1650.0x0,S", "04955.000,E"),
+        _position_sentence("50.000,S", "04955.000,E"),
+    ],
+)
+def test_parse_rmc_position_rejects(sentence: str) -> None:
+    assert parse_rmc_position(sentence) is None
+
+
+def test_read_position_median_of_three() -> None:
+    clock = _clock()
+    port = _position_port(
+        [
+            GGA,
+            "noise",
+            _position_sentence("1650.000,S", "04955.000,E"),
+            _position_sentence("1650.006,S", "04955.012,E"),
+            _position_sentence("1650.003,S", "04955.006,E"),
+            _position_sentence("0000.000,N", "00000.000,E"),  # never read: three are enough
+        ],
+        clock,
+    )
+    position = read_position(lambda: ["COM7"], lambda _: port, lambda: clock[0])
+    assert isinstance(position, GpsPosition)
+    assert position.latitude_deg == pytest.approx(-(16 + 50.003 / 60), abs=1e-12)
+    assert position.longitude_deg == pytest.approx(49 + 55.006 / 60, abs=1e-12)
+    assert position.port == "COM7"
+    assert port.closed
+
+
+def test_read_position_across_the_antimeridian() -> None:
+    clock = _clock()
+    port = _position_port(
+        [
+            _position_sentence("0000.000,N", "17959.999,E"),
+            _position_sentence("0000.000,N", "17959.999,W"),
+            _position_sentence("0000.000,N", "18000.000,E"),
+        ],
+        clock,
+    )
+    position = read_position(lambda: ["COM7"], lambda _: port, lambda: clock[0])
+    assert abs(position.longitude_deg) == pytest.approx(180.0)
+
+
+def test_read_position_failures() -> None:
+    def refuse(_: str) -> SerialPort:
+        raise OSError("busy")
+
+    with pytest.raises(PositionError) as none:
+        read_position(list, refuse, lambda: 0)
+    assert none.value.kind == POSITION_NO_RECEIVER
+
+    clock = _clock()
+    with pytest.raises(PositionError) as silent:
+        read_position(lambda: ["COM1", "COM2"], refuse, lambda: clock[0])
+    assert silent.value.kind == POSITION_NO_DATA
+
+    clock = _clock()
+    invalid = _position_port([_position_sentence("1650.000,S", "04955.000,E", "V")] * 8, clock)
+    with pytest.raises(PositionError) as unfixed:
+        read_position(lambda: ["COM1"], lambda _: invalid, lambda: clock[0])
+    assert unfixed.value.kind == POSITION_NO_FIX
+    assert invalid.closed
+
+
+@pytest.mark.parametrize(
+    "third",
+    [("1651.000,S", "04955.000,E"), ("1650.000,S", "04956.000,E")],
+)
+def test_read_position_rejects_unstable_fix(third: tuple[str, str]) -> None:
+    clock = _clock()
+    port = _position_port(
+        [
+            _position_sentence("1650.000,S", "04955.000,E"),
+            _position_sentence("1650.000,S", "04955.000,E"),
+            _position_sentence(*third),
+        ],
+        clock,
+    )
+    with pytest.raises(PositionError) as unstable:
+        read_position(lambda: ["COM1"], lambda _: port, lambda: clock[0])
+    assert unstable.value.kind == POSITION_NO_FIX
+
+
+def test_read_position_survives_an_unplugged_receiver() -> None:
+    class Unplugged:
+        in_waiting = 0
+        closed = False
+
+        def read(self, size: int = 1) -> bytes:
+            raise OSError("device removed")
+
+        def close(self) -> None:
+            self.closed = True
+
+    clock = _clock()
+    broken = Unplugged()
+    good = _position_port([_position_sentence("1650.000,S", "04955.000,E")] * 3, clock)
+    ports: dict[str, SerialPort] = {"COM1": broken, "COM2": good}
+    position = read_position(lambda: ["COM1", "COM2"], ports.__getitem__, lambda: clock[0])
+    assert position.port == "COM2"
+    assert broken.closed

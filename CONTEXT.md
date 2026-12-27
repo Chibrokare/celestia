@@ -1,6 +1,6 @@
 # CONTEXT — CELESTIA
 
-Dernière mise à jour : 2026-12-26
+Dernière mise à jour : 2026-12-27
 
 ## 1. Finalité
 
@@ -148,6 +148,7 @@ Un chiffre de `HH:MM:SS.mmm` est certain quand l'incertitude est inférieure à 
 - Champs : latitude et longitude en degrés décimaux, WGS 84. Saisie DMS acceptée et convertie.
 - Validation : latitude ∈ [−90 ; 90], longitude ∈ [−180 ; 180]. Rejet explicite hors bornes.
 - Persistance dans le fichier d'état (§5.3).
+- Bouton « Position du récepteur GPS » (D-072, `timesource.gps.read_position`) : lit latitude et longitude dans les trames RMC valides d'un récepteur GPS USB (port en lecture seule, 5 s d'écoute par port, médiane de 3 positions concordantes à 0,01° près) et remplit les deux champs, arrondis à 5 décimales (≈ 1 m). Facultatif ; rien n'est enregistré avant « Enregistrer » ; aucun échange réseau. Aucun service de localisation du système ni par adresse IP.
 - Hémisphère : latitude ≥ 0 → Nord ; < 0 → Sud. La latitude 0 est classée Nord par convention documentée.
 - Libellés des saisons :
 
@@ -228,7 +229,7 @@ Tous les modules ci-dessous sont implémentés. Reste : essai du module RTC sur 
 |---|---|---|
 | `timesource.sntp` | Client SNTP horodaté par le compteur monotone | stdlib (`socket`) |
 | `timesource.ntp` | Plusieurs serveurs, combinaison, rejet des faux-tickers | stdlib |
-| `timesource.gps` | Récepteur GPS USB : trames RMC, salves horodatées, intersection (D-057) | `pyserial` |
+| `timesource.gps` | Récepteur GPS USB : trames RMC, salves horodatées, intersection (D-057) ; position pour le formulaire (D-072) | `pyserial` |
 | `timesource.counter` | Compteur monotone unique (QPC sous Windows, `CLOCK_BOOTTIME` sous Linux) | stdlib |
 | `timesource.rtc_protocol` | Trames du protocole série du module, version 1.0 (fonctions pures) | stdlib |
 | `timesource.rtc_calibration` | Décalage TAI − RTC, dérive, discipline, fichier signé, enregistrement EEPROM (fonctions pures) | stdlib |

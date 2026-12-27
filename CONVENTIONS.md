@@ -93,7 +93,7 @@ Regroupées dans `astro/constants.py`, chacune avec sa source et sa date de vali
 
 | Règle | Valeur |
 |---|---|
-| Langue | Français (documentation) ; français et anglais (interface, D-061 ; `README.en.md`, guide du module) ; anglais (code, docstrings, commentaires) |
+| Langue | Français (documentation) ; français et anglais (interface, D-061 ; `README.md` en anglais et `README.fr.md` en français, D-071 ; guide du module) ; anglais (code, docstrings, commentaires) |
 | Format | Markdown (CommonMark) |
 | Dates | ISO 8601 : `AAAA-MM-JJ`, heures `HH:MM:SS` UTC sauf mention |
 | Nombres | Virgule décimale dans les documents français |

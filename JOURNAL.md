@@ -16,6 +16,17 @@ Modèle :
 
 ---
 
+## 2026-12-27 — README anglais par défaut, position par récepteur GPS (v0.30.0)
+- Demande utilisateur : version anglaise pour GitHub, langue selon le système ; bouton de détection automatique de la position dans Réglages, si conforme aux règles, en gardant les zones de saisie.
+- Constat : CELESTIA suit déjà la langue du système (D-061). GitHub affiche toujours `README.md`, sans choix selon le visiteur. Trois méthodes de position examinées : récepteur GPS USB (conforme), localisation de Windows et localisation par adresse IP (contraires à la règle « réseau : serveurs de temps uniquement, aucune donnée transmise »). Choix de l'utilisateur : anglais par défaut sur GitHub (D-071) ; GPS USB seulement (D-072).
+- Réalisé : `README.md` (anglais, complété : logo, « What is displayed ») et `README.fr.md` ; `timesource.gps` : `parse_rmc_position`, `read_positions`, `read_position` (port lu seulement, 5 s par port, médiane de 3 positions concordantes à 0,01° près, récepteur débranché toléré) ; `app.gui` : bouton « Position du récepteur GPS », lecture en tâche de fond, champs remplis à 5 décimales, rien d'enregistré avant « Enregistrer », messages d'échec (aucun récepteur, aucune donnée, pas de position valide) ; 7 textes traduits ; boîte Réglages bornée à la hauteur de la fenêtre.
+- Effet sur D-009 : nul — les coordonnées ne servent qu'aux saisons et au Soleil local ; la lecture de position n'utilise le compteur monotone que pour borner l'écoute.
+- Vérification : 2 223 tests passants, couverture 100 % ; ruff et `mypy --strict` propres (plateformes Linux et Windows) ; rendu de la boîte Réglages contrôlé par captures sous affichage virtuel, en français et en anglais.
+- Limites : le bouton **n'a pas été essayé avec un récepteur GPS réel** (trames simulées, dont l'exemple publié de la trame RMC) ; la détection de la langue du système n'a pas été vérifiée par un essai sous Windows.
+- Décisions : D-071, D-072, D-073. Risques : R-23 inchangé (latence du récepteur, sans objet pour la position).
+- Build : exécutable Windows v0.30.0 non fabriqué (le v0.29.0 du même jour ne contient pas le bouton).
+- Prochaine étape : build Windows v0.30.0 et essai par l'utilisateur ; essai du bouton avec un récepteur GPS ; étiquette de version et première publication ; mots-clés du dépôt ; demande SignPath.
+
 ## 2026-12-27 — Build Windows v0.29.0 ; préparation du dépôt public
 - Demande utilisateur : fabriquer l'exécutable Windows ; créer le dépôt GitHub public.
 - Build Windows : la commande `python tools\build_exe.py` avait échoué (« No module named 'PyInstaller' ») car lancée avec le Python global au lieu du `.venv` du dépôt. Script de fabrication par double-clic ajouté dans le dossier de travail (hors dépôt) ; build lancé par l'utilisateur sur son PC (Python 3.11.7, PyInstaller 6.22.3).

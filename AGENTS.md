@@ -67,6 +67,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 ### Formulaire
 - Coordonnées et décalage : validation stricte des bornes (`CONTEXT.md §5`), persistance dans le fichier d'état.
 - Ne jamais déduire un fuseau horaire des coordonnées.
+- Position automatique : uniquement lue sur un récepteur GPS USB, à la demande de l'utilisateur, sans rien enregistrer avant validation (D-072). Aucun service de localisation en réseau (système d'exploitation, adresse IP).
 
 ### Dépendances
 - Python autorisées : stdlib, `pyserial`, `dearpygui`, `pyinstaller`, `pytest`, `ruff`, `mypy` (`ntplib` retiré, D-039).
