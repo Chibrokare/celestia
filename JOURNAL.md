@@ -16,6 +16,15 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Version 0.30.3 publiée et contrôlée
+- Étiquette `v0.30.3` poussée par l'utilisateur ; `release.yml` passé en entier, essais du firmware sur le module émulé et lancements Linux (Ubuntu 22.04 et 24.04) compris. Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.30.3>.
+- Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 146 236 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 452 808 octets), variantes dossier (11,72 Mo et 11,88 Mo compressées), `celestia-fw.uf2` 82 944 octets (firmware 1.0.1), `SHA256SUMS.txt`. C-02 conforme.
+- Contrôle des fichiers téléchargés : cinq empreintes conformes à `SHA256SUMS.txt` ; attestation de provenance présente pour l'exécutable Windows, l'exécutable Linux et le firmware ; ressource de version 0.30.3 dans l'exécutable Windows ; le firmware publié porte la version 1.0.1 et passe les 12 essais sur le module émulé (exécutés ici sur le fichier téléchargé) ; fichier unique et variante dossier Linux lancés ici sur Ubuntu 24.04 (affichage virtuel), restés ouverts ; `libstdc++` absente du dossier.
+- Empreintes : Windows `57aa92d46ff5eb61684682b5989568281be89acafd4a47f8a9f1bdd4e8fa6fa0` ; Linux `02516d471c4e5f5fd95dc071f307d476ded0d90de852936c979861add784f74d` ; firmware `6645299202e083aa78ee1b2e3e48732f9752d93789af246a1db8d0dd382864c2`.
+- Limites : l'exécutable Windows 0.30.3 n'a pas été lancé (celui de la 0.30.2 l'a été par l'utilisateur ; le code de l'application est identique hors numéro de version) ; exécutables non signés (R-05) ; module RTC jamais essayé sur matériel réel (R-25, R-30).
+- Risques : R-04 mis à jour.
+- Prochaine étape : demande SignPath ; matériel du module RTC ; confirmation de D-067.
+
 ## 2026-12-27 — Matériel du module RTC simulé ; firmware 1.0.1 ; version 0.30.3
 - Objectif (utilisateur) : simuler le matériel pour remplacer les essais du module RTC, faute de module ; supprimer la version publiée `v0.30.1`.
 - Réalisé :
