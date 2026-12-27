@@ -493,7 +493,7 @@ class CelestiaGui:
                             "de la déclinaison locale."
                         ),
                         color=MUTED,
-                        wrap=330,
+                        wrap=0,  # to the edge of the panel, whatever the width of the window
                         tag="shadow_note",
                     )
         for tag, font in (

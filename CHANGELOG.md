@@ -20,6 +20,7 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ### Fixed
 - Typage sous Windows du compteur `CLOCK_BOOTTIME` (`timesource.counter.boottime_ns`) ; test de console indépendant de la console de la machine de test. Sans effet sur le fonctionnement.
+- Panneau « Ombre du gnomon » : la note sur le nord vrai n'est plus coupée à droite quand la fenêtre est plus étroite ou plus basse que prévu (écran 1080p avec barre des tâches).
 
 ## [0.29.0] - 2026-12-26
 
