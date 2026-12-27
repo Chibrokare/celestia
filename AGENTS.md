@@ -39,6 +39,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 - Temps interne en nanosecondes entières (`int`, suffixe `_ns`).
 - Toute valeur temporelle porte son échelle : `utc`, `tt`, `local`, `mono`, `rtc`.
 - Toute heure affichée est accompagnée de son état et de son incertitude (`CONTEXT.md §4.4`).
+- Module RTC dont l'oscillateur s'est arrêté (OSF) : son heure n'est affichée qu'en dernier recours, état NON VÉRIFIÉ, incertitude déclarée inconnue (D-078). Jamais présentée comme fiable.
 
 ### RTC, EEPROM et firmware
 - L'écriture de la RTC et de l'EEPROM n'a lieu que dans `timesource.rtc`, après une synchro NTP validée **et** avec le cavalier présent (D-017, D-023). Une synchronisation GPS n'écrit jamais dans le module (D-063).

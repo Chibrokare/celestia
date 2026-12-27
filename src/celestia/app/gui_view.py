@@ -13,6 +13,7 @@ import re
 from typing import Final, NamedTuple
 
 from celestia.app.display import (
+    DOUBTFUL_NOTICE,
     PHASES,
     SEASONS,
     SOLAR_EVENTS,
@@ -243,7 +244,11 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
     drift = tr("dérive mesurée") if reading.drift_measured else tr("dérive estimée")
     leap = tr("Année bissextile") if local.is_leap_year else tr("Année non bissextile")
     bound = format_uncertainty(reading.uncertainty_ns)
-    if reading.frozen:
+    if reading.doubtful:
+        uncertainty = tr("Incertitude inconnue · l'heure retarde d'une durée inconnue")
+        source = tr("Module RTC, arrêté pendant une durée inconnue (pile)")
+        blank = blank._replace(notes=(tr(DOUBTFUL_NOTICE), *blank.notes))
+    elif reading.frozen:
         uncertainty = tr("Instant figé {uncertainty} · temps écoulé : inconnu").format(
             uncertainty=bound
         )
@@ -268,7 +273,7 @@ def build_main_view(  # noqa: PLR0913, PLR0917 - one argument per independent so
     view = blank._replace(
         masked=False,
         frozen=reading.frozen,
-        time_certain=certain_characters(reading.uncertainty_ns),
+        time_certain=0 if reading.doubtful else certain_characters(reading.uncertainty_ns),
         time_main=f"{local.hour:02d}:{local.minute:02d}:{local.second:02d}",
         time_ms=f".{local.nanosecond // 1_000_000:03d}",
         uncertainty=uncertainty,

@@ -16,6 +16,19 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Module à la pile vide : heure douteuse affichée (D-078) ; SignPath différé ; version 0.31.0
+- Objectif (utilisateur) : « fiable, mais qui rende service : une heure même hors ligne, hors GPS ». Trois choix fermés proposés.
+- Décisions de l'utilisateur : après redémarrage sans réseau, GPS ni module, l'horloge du PC reste exclue (D-055 confirmée, D-079) ; module dont l'oscillateur s'est arrêté : heure affichée, marquée douteuse (D-078, remplace D-067) ; demande SignPath différée jusqu'à des preuves d'usage (D-079).
+- Exécutable Windows 0.30.3 lancé par l'utilisateur : fonctionnel.
+- Réalisé : `RtcReading.doubtful` et `ClockReading.doubtful` ; `timesource.rtc.reading` donne l'heure d'un module au drapeau OSF levé s'il a une calibration et si cette heure n'est pas antérieure à la calibration ; `ReferenceClock.read` ne la retient que sans synchronisation et si elle n'est pas antérieure à l'instant figé ; affichage : NON VÉRIFIÉ, « incertitude inconnue », tous les chiffres atténués, avertissement ; 5 textes traduits. Firmware inchangé (1.0.1).
+- Effet sur l'exactitude long terme (D-009), signalé avant le choix : dans ce seul cas, une heure est affichée sans borne d'erreur ; elle peut retarder de plusieurs heures ou jours. Les états vérifiés ne changent pas.
+- SignPath : formulaire lu (signpath.org/apply). Il exige un champ « Reputation » (preuves que le projet est utilisé ou reconnu), prénom, nom et e-mail du mainteneur (création d'un compte), l'acceptation d'un code de conduite et d'un traitement de données, un reCAPTCHA. État du dépôt : 0 étoile, public depuis ce jour. Rien n'a été déposé. Prérequis ajouté : lien « Code signing policy » dans les deux `README`.
+- Vérification : 2 228 tests passants et 12 ignorés (émulation, exécutée à part : scénario nominal passant) ; couverture 100 % ; ruff et `mypy --strict` propres (Linux et `--platform win32`) ; rendu de l'état douteux contrôlé par capture sous affichage virtuel.
+- Limites : état douteux jamais vu sur un module réel (R-25) ; le modèle suppose qu'un oscillateur arrêté ne peut que retarder l'heure.
+- Décisions : D-078, D-079. Risques : R-05, R-10, R-29 mis à jour. Aucune question ouverte.
+- Build : non refabriqué ici ; taille contrôlée par `tests.yml` à l'envoi.
+- Prochaine étape : étiquette `v0.31.0` par l'utilisateur ; matériel du module RTC ; demande SignPath quand le dépôt aura des preuves d'usage.
+
 ## 2026-12-27 — Version 0.30.3 publiée et contrôlée
 - Étiquette `v0.30.3` poussée par l'utilisateur ; `release.yml` passé en entier, essais du firmware sur le module émulé et lancements Linux (Ubuntu 22.04 et 24.04) compris. Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.30.3>.
 - Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 146 236 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 452 808 octets), variantes dossier (11,72 Mo et 11,88 Mo compressées), `celestia-fw.uf2` 82 944 octets (firmware 1.0.1), `SHA256SUMS.txt`. C-02 conforme.

@@ -44,7 +44,7 @@ Linux : l'utilisateur doit pouvoir ouvrir le port série (`/dev/ttyACM0`). Debia
 
 ## 4. Première mise en service
 
-Un DS3231 neuf signale que son oscillateur a été arrêté (drapeau OSF) : son heure n'est pas utilisable tant qu'elle n'a pas été écrite une fois.
+Un DS3231 neuf signale que son oscillateur a été arrêté (drapeau OSF) : son heure n'est pas fiable tant qu'elle n'a pas été écrite une fois. Si la pile se vide plus tard, CELESTIA affiche encore l'heure du module quand elle n'a aucune autre source, mais marquée « NON VÉRIFIÉ », en retard d'une durée inconnue, jusqu'à la remise à l'heure (cavalier + Internet).
 
 1. **Placer le cavalier**, brancher le module.
 2. Lancer CELESTIA **avec accès Internet**. À la première synchronisation NTP, CELESTIA met la RTC à l'heure (UTC), efface le drapeau et enregistre la calibration sur le PC et dans l'EEPROM. Le message « Module RTC remis à l'heure sur NTP » s'affiche.

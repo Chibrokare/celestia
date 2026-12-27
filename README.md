@@ -8,7 +8,7 @@ An **offline** reference clock, **independent of the system clock**, that always
 
 | Item | Value |
 |---|---|
-| Version | 0.30.3 — initial development (`CHANGELOG.md`, in French) |
+| Version | 0.31.0 — initial development (`CHANGELOG.md`, in French) |
 | Licence | MIT |
 | Systems | Windows 10 / 11 (64-bit), Linux x86-64 |
 | Languages | English, French: follows the system language, can be changed in "Settings" |
@@ -35,7 +35,7 @@ Releases page of the repository: <https://github.com/Chibrokare/celestia/release
 | `celestia-fw.uf2` | RTC module firmware |
 | `SHA256SUMS.txt` | Hashes |
 
-Verifying files, antivirus: [`docs/VERIFICATION.md`](docs/VERIFICATION.md). The executables are not signed yet (Windows shows "unknown publisher").
+Verifying files, antivirus: [`docs/VERIFICATION.md`](docs/VERIFICATION.md). The executables are not signed yet (Windows shows "unknown publisher"). Code signing policy: [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md).
 
 The settings file `celestia-state.json` is created next to the executable. Network use: outgoing UDP 123 to NTP servers, nothing else. No telemetry, no location service: your position is typed in, or read from your own USB GPS receiver.
 
@@ -64,7 +64,7 @@ The settings file `celestia-state.json` is created next to the executable. Netwo
 |---|---|
 | SYNCHRONISED | Synchronised less than 30 min ago |
 | RTC CALIBRATED / RTC UNCALIBRATED | Time from the module, drift measured or not |
-| UNVERIFIED | No module, last synchronisation older than 30 min |
+| UNVERIFIED | No module, last synchronisation older than 30 min; or module whose battery ran out (late by an unknown amount) |
 | FROZEN · LAST SYNC | Reboot with no source: last known instant, not moving |
 | SYNCHRONISATION REQUIRED | No source: time hidden |
 

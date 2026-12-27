@@ -26,10 +26,15 @@ Detection is passive: a port is opened and listened to, never written,
 until a well-framed sentence of this protocol has been received (a GPS
 receiver must never be written to, AGENTS.md §4).
 
-The RTC gives no time when: no module answers; its oscillator stopped (OSF,
-backup battery); it was never calibrated; or its time was rewritten since
-the calibration (generation counter). The clock then behaves as without
-module. The system clock is never read.
+The RTC gives no time when: no module answers; it was never calibrated; or
+its time was rewritten since the calibration (generation counter). The clock
+then behaves as without module. The system clock is never read.
+
+Oscillator stopped (OSF flag, backup battery): the RTC is late by an unknown
+time. Its reading is then marked ``doubtful`` (D-078): the clock shows it
+only when it has nothing else, as UNVERIFIED with an unknown error. A reading
+earlier than the last calibration is not given at all: the chip lost its
+registers with the power.
 """
 
 import contextlib
@@ -171,6 +176,8 @@ class RtcReading(NamedTuple):
     tai_ns: int
     error_ns: int
     calibrated: bool
+    doubtful: bool = False
+    """The oscillator stopped for an unknown time: ``error_ns`` is then no bound (D-078)."""
 
 
 class RtcStatus(NamedTuple):
@@ -309,13 +316,18 @@ class RtcSource:
             calibration = self._calibration
         if fix is None or calibration is None or not 0 <= mono_ns - fix.mono_ns <= FIX_MAX_AGE_NS:
             return None
-        if fix.flags & (FLAG_OSF | FLAG_RTC_ERROR):
+        if fix.flags & FLAG_RTC_ERROR:
             return None
         elapsed = mono_ns - fix.mono_ns
         rtc_ns = fix.rtc_ns + elapsed
         predicted = predict(calibration, rtc_ns, fix.temperature_centi_c)
         error = predicted.error_ns + fix.error_ns + elapsed * ASSUMED_MONO_DRIFT_PPM // _PPM
-        return RtcReading(rtc_ns + predicted.offset_ns, error, predicted.calibrated)
+        tai_ns = rtc_ns + predicted.offset_ns
+        if fix.flags & FLAG_OSF:
+            if tai_ns < calibration.stamp_tai_ns:
+                return None  # before its own calibration: the registers were lost
+            return RtcReading(tai_ns, error, False, True)
+        return RtcReading(tai_ns, error, predicted.calibrated)
 
     def status(self) -> RtcStatus:
         """Return the state of the module for display."""

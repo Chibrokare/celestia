@@ -13,7 +13,7 @@ from celestia.app.gui_view import GOOD, WARNING, build_main_view
 from celestia.astro.constants import NS_PER_S
 from celestia.astro.seasons import Hemisphere
 from celestia.astro.timescales import tai_ns_to_utc
-from celestia.timesource.clock import ClockStatus, ReferenceClock
+from celestia.timesource.clock import ClockStatus, FrozenInstant, ReferenceClock
 from celestia.timesource.constants import FRESH_SYNC_NS
 from celestia.timesource.ntp import Synchronisation
 from celestia.timesource.rtc import (
@@ -95,6 +95,44 @@ def test_clock_keeps_the_tighter_of_module_and_synchronisation() -> None:
     assert (old.rtc, old.status) == (True, ClockStatus.RTC_UNCALIBRATED)
 
 
+def test_doubtful_module_is_the_last_resort() -> None:
+    # D-078: a module whose oscillator stopped is late by an unknown time.
+    clock = ReferenceClock(lambda: MONO0)
+    clock.attach_rtc(Module(RtcReading(TAI0, 250 * MS, False, True)))
+    alone = clock.read()
+    assert (alone.status, alone.rtc, alone.doubtful) == (ClockStatus.UNVERIFIED, True, True)
+    assert (alone.tai_ns, alone.drift_measured) == (TAI0, False)
+    # A frozen instant later than the module proves the module late: the instant is shown.
+    clock.freeze(FrozenInstant(TAI0 + NS_PER_S, 100 * MS))
+    assert clock.read().status is ClockStatus.FROZEN
+    clock.freeze(FrozenInstant(TAI0 - NS_PER_S, 100 * MS))
+    assert clock.read().doubtful
+    # Any synchronisation wins, however wide its bound.
+    clock.apply(Synchronisation(MONO0, TAI0 + 5 * NS_PER_S, 900 * MS, ("a",), ()))
+    synced = clock.read(MONO0)
+    assert (synced.rtc, synced.doubtful, synced.tai_ns) == (False, False, TAI0 + 5 * NS_PER_S)
+
+
+def test_view_and_snapshot_flag_a_doubtful_module() -> None:
+    clock = ReferenceClock(lambda: MONO0)
+    clock.attach_rtc(Module(RtcReading(TAI0, 250 * MS, False, True)))
+    reading = clock.read()
+    view = build_main_view(reading, None, SETTINGS, Hemisphere.SOUTH)
+    assert (view.status, view.status_colour) == ("NON VÉRIFIÉ", WARNING)
+    assert view.uncertainty == "Incertitude inconnue · l'heure retarde d'une durée inconnue"
+    assert view.source == "Module RTC, arrêté pendant une durée inconnue (pile)"
+    assert view.time_certain == 0  # every digit shown as uncertain
+    assert view.notes[0].startswith("Heure du module RTC non vérifiée")
+    assert not view.masked
+    snapshot = build_snapshot(reading, None, SETTINGS)
+    assert snapshot.status == "NON VÉRIFIÉ"
+    assert snapshot.source == (
+        "Source : module RTC, arrêté pendant une durée inconnue • Incertitude : inconnue"
+    )
+    assert snapshot.notes[0].startswith("Heure du module RTC non vérifiée")
+    assert snapshot.time_certain == 0
+
+
 def test_view_and_snapshot_name_the_module() -> None:
     clock = ReferenceClock(lambda: MONO0)
     clock.attach_rtc(Module(RtcReading(TAI0, 250 * MS, True)))
@@ -147,7 +185,7 @@ def test_rtc_lines() -> None:
     ]
     stopped = unusable._replace(flags=FLAG_OSF)
     assert console.rtc_lines(stopped)[2] == (
-        "      oscillateur arrêté (OSF) : heure du module perdue"
+        "      oscillateur arrêté (OSF) : heure du module en retard d'une durée inconnue"
     )
 
 

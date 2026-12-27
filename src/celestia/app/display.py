@@ -73,6 +73,12 @@ FROZEN_NOTICE: Final = (
     "Reconnecter Internet ou brancher le récepteur GPS USB."
 )
 """Shown with the frozen display (D-059)."""
+DOUBTFUL_NOTICE: Final = (
+    "Heure du module RTC non vérifiée : son horloge s'est arrêtée pendant une durée inconnue "
+    "(pile de sauvegarde). L'heure affichée retarde d'une durée inconnue. Remise à l'heure : "
+    "placer le cavalier et connecter Internet."
+)
+"""Shown when the only time left is that of a module whose oscillator stopped (D-078)."""
 _PRINCIPAL: Final = {
     LunarPhase.NEW_MOON: PhaseName.NEW_MOON,
     LunarPhase.FIRST_QUARTER: PhaseName.FIRST_QUARTER,
@@ -271,7 +277,12 @@ def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent sou
         if servers > 1
         else tr("NTP ({count} serveur)").format(count=servers)
     )
-    if reading.frozen:
+    if reading.doubtful:
+        notes.insert(0, tr(DOUBTFUL_NOTICE))
+        source = tr(
+            "Source : module RTC, arrêté pendant une durée inconnue • Incertitude : inconnue"
+        )
+    elif reading.frozen:
         notes.insert(0, tr(FROZEN_NOTICE))
         source = tr(
             "Source : dernière synchro conservée, figée • Instant figé "
@@ -281,7 +292,7 @@ def build_snapshot(  # noqa: PLR0913, PLR0917 - one argument per independent sou
         source = tr(
             "Source : {origin} + compteur monotone • Incertitude : {uncertainty} ({drift})"
         ).format(origin=origin, uncertainty=format_uncertainty(reading.uncertainty_ns), drift=drift)
-    certain = certain_characters(reading.uncertainty_ns)
+    certain = 0 if reading.doubtful else certain_characters(reading.uncertainty_ns)
     if astro is None:
         return Snapshot(status, time, format_offset(offset), date, day_line, leap, None, None,
                         None, None, None, None, None, source, tuple(notes),

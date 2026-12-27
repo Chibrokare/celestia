@@ -342,21 +342,52 @@ def test_refused_aging_write_keeps_the_calibration(tmp_path: Path) -> None:
     assert status.drift_ppm == pytest.approx(1.0, abs=0.05)  # still measured and corrected
 
 
-def test_stopped_oscillator_gives_no_time(tmp_path: Path) -> None:
+def test_stopped_oscillator_gives_a_doubtful_time(tmp_path: Path) -> None:
+    bench = Bench(tmp_path)
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0]))
+    trusted = bench.source.reading(bench.clock[0])
+    assert trusted is not None
+    assert not trusted.doubtful
+    bench.module.osf = True  # backup battery failed while the PC was off
+    bench.run(3 * NS_PER_S)
+    # D-078: the time of the module is still given, marked as late by an unknown amount.
+    doubtful = bench.source.reading(bench.clock[0])
+    assert doubtful is not None
+    assert (doubtful.doubtful, doubtful.calibrated) == (True, False)
+    assert abs(doubtful.tai_ns - true_tai(bench.clock[0])) <= PORT_ERROR_NS + 100 * MS
+    status = bench.source.status()
+    assert (status.usable, status.event) == (False, EVENT_STOPPED)
+    assert status.flags & FLAG_OSF
+    # Without the jumper a synchronisation does not clear the flag: the time stays doubtful.
+    bench.sync(ntp(bench.clock[0] - NS_PER_S))
+    again = bench.source.reading(bench.clock[0])
+    assert again is not None
+    assert again.doubtful
+    assert bench.module.generation == 0
+
+
+def test_stopped_oscillator_before_its_calibration_gives_no_time(tmp_path: Path) -> None:
     bench = Bench(tmp_path)
     bench.run(5 * NS_PER_S)
     bench.sync(ntp(bench.clock[0]))
     assert bench.source.reading(bench.clock[0]) is not None
-    bench.module.osf = True  # backup battery failed while the PC was off
+    # Power lost on both sides: the chip restarts from its reset date, flag raised. A time
+    # earlier than the calibration itself is not a late time, it is a lost one.
+    bench.module.osf = True
+    bench.module.glitch(-3600 * NS_PER_S)
     bench.run(3 * NS_PER_S)
     assert bench.source.reading(bench.clock[0]) is None
-    status = bench.source.status()
-    assert (status.usable, status.event) == (False, EVENT_STOPPED)
-    assert status.flags & FLAG_OSF
-    # Without the jumper a synchronisation does not clear the flag: still no time from the RTC.
-    bench.sync(ntp(bench.clock[0] - NS_PER_S))
+
+
+def test_silent_ds3231_gives_no_time_even_once_calibrated(tmp_path: Path) -> None:
+    bench = Bench(tmp_path)
+    bench.run(5 * NS_PER_S)
+    bench.sync(ntp(bench.clock[0]))
+    assert bench.source.reading(bench.clock[0]) is not None
+    bench.module.rtc_error = True  # the DS3231 no longer answers on the bus
+    bench.run(3 * NS_PER_S)
     assert bench.source.reading(bench.clock[0]) is None
-    assert bench.module.generation == 0
 
 
 def test_rtc_bus_error_gives_no_time_and_no_measurement(tmp_path: Path) -> None:

@@ -7,6 +7,12 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-27
+
+### Changed
+- Module RTC dont l'oscillateur s'est arrêté (pile de sauvegarde vidée, drapeau OSF) : son heure n'est plus masquée. Quand CELESTIA n'a aucune autre source, elle est affichée avec l'état « NON VÉRIFIÉ », l'incertitude déclarée inconnue, tous les chiffres atténués et un avertissement : elle retarde d'une durée inconnue (D-078, remplace D-067). Toute synchronisation passe avant elle ; une heure antérieure à la dernière calibration du module n'est pas affichée.
+- `README` : lien vers la politique de signature de code.
+
 ## [0.30.3] - 2026-12-27
 
 ### Fixed

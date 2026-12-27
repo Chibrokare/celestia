@@ -268,8 +268,9 @@ _RTC_EVENTS: Final = {
     ),
     EVENT_AGING: "Module RTC : registre de vieillissement corrigé (dérive mesurée).",
     EVENT_STOPPED: (
-        "Module RTC : oscillateur arrêté (pile de sauvegarde à remplacer). Son heure est "
-        "inutilisable jusqu'à une remise à l'heure : placer le cavalier et connecter Internet."
+        "Module RTC : oscillateur arrêté (pile de sauvegarde à remplacer). Son heure retarde "
+        "d'une durée inconnue jusqu'à une remise à l'heure : placer le cavalier et connecter "
+        "Internet."
     ),
     EVENT_REFUSED: "Module RTC : écriture refusée par le module (cavalier absent ?).",
     EVENT_INCOMPATIBLE: (
@@ -321,7 +322,9 @@ def rtc_lines(status: RtcStatus | None) -> list[str]:
         f"    {mark} {status.device} — firmware {status.firmware}{temperature}, {jumper}, {eeprom}"
     )
     if status.flags & FLAG_OSF:
-        lines.append(tr("      oscillateur arrêté (OSF) : heure du module perdue"))
+        lines.append(
+            tr("      oscillateur arrêté (OSF) : heure du module en retard d'une durée inconnue")
+        )
     elif not status.usable:
         lines.append(tr("      pas encore calibré : une synchronisation NTP ou GPS est nécessaire"))
     elif status.drift_ppm is None or status.drift_bound_ppm is None:

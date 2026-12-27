@@ -254,10 +254,13 @@ def test_driver_cycle_with_power_cut(  # noqa: PLR0915 - one scenario, told in o
 
     if case.full:
         # A new DS3231 has its Oscillator Stop Flag raised: without the jumper nothing is
-        # written, the flag stays and the module gives no time.
+        # written, the flag stays and the time of the module stays doubtful (D-078).
         source.on_sync(ntp(clock[0] - NS_PER_S))
         _run(source, clock, lambda: source.status().event == EVENT_STOPPED, 3 * NS_PER_S)
-        assert source.reading(clock[0]) is None
+        _for(source, clock, NS_PER_S)
+        doubtful = source.reading(clock[0])
+        assert doubtful is not None
+        assert doubtful.doubtful
         state = module.ask("STATE")
         assert (state["status"] & 0x80, state["generation"], state["eepromWrites"]) == (0x80, 0, 0)
         module.ask("JUMPER 1")

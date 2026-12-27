@@ -345,8 +345,8 @@ ENGLISH: Final[dict[str, str]] = {
     "cavalier absent": "no jumper",
     "EEPROM présente": "EEPROM present",
     "sans EEPROM": "no EEPROM",
-    "      oscillateur arrêté (OSF) : heure du module perdue": (
-        "      oscillator stopped (OSF): the time of the module is lost"
+    "      oscillateur arrêté (OSF) : heure du module en retard d'une durée inconnue": (
+        "      oscillator stopped (OSF): the time of the module is late by an unknown amount"
     ),
     "      pas encore calibré : une synchronisation NTP ou GPS est nécessaire": (
         "      not calibrated yet: an NTP or GPS synchronisation is needed"
@@ -378,10 +378,27 @@ ENGLISH: Final[dict[str, str]] = {
     "Module RTC : registre de vieillissement corrigé (dérive mesurée).": (
         "RTC module: aging register corrected (measured drift)."
     ),
-    "Module RTC : oscillateur arrêté (pile de sauvegarde à remplacer). Son heure est "
-    "inutilisable jusqu'à une remise à l'heure : placer le cavalier et connecter Internet.": (
-        "RTC module: oscillator stopped (replace the backup battery). Its time cannot be "
-        "used until it is set again: fit the jumper and connect to the Internet."
+    "Module RTC : oscillateur arrêté (pile de sauvegarde à remplacer). Son heure retarde "
+    "d'une durée inconnue jusqu'à une remise à l'heure : placer le cavalier et connecter "
+    "Internet.": (
+        "RTC module: oscillator stopped (replace the backup battery). Its time is late by an "
+        "unknown amount until it is set again: fit the jumper and connect to the Internet."
+    ),
+    "Heure du module RTC non vérifiée : son horloge s'est arrêtée pendant une durée inconnue "
+    "(pile de sauvegarde). L'heure affichée retarde d'une durée inconnue. Remise à l'heure : "
+    "placer le cavalier et connecter Internet.": (
+        "Time of the RTC module not verified: its clock stopped for an unknown time (backup "
+        "battery). The time shown is late by an unknown amount. To set it again: fit the "
+        "jumper and connect to the Internet."
+    ),
+    "Source : module RTC, arrêté pendant une durée inconnue • Incertitude : inconnue": (
+        "Source: RTC module, stopped for an unknown time • Uncertainty: unknown"
+    ),
+    "Incertitude inconnue · l'heure retarde d'une durée inconnue": (
+        "Uncertainty unknown · the time is late by an unknown amount"
+    ),
+    "Module RTC, arrêté pendant une durée inconnue (pile)": (
+        "RTC module, stopped for an unknown time (battery)"
     ),
     "Module RTC : écriture refusée par le module (cavalier absent ?).": (
         "RTC module: write refused by the module (jumper missing?)."

@@ -8,7 +8,7 @@ Horloge de référence **hors ligne**, **indépendante de l'horloge du système*
 
 | Élément | Valeur |
 |---|---|
-| Version | 0.30.3 — développement initial (`CHANGELOG.md`) |
+| Version | 0.31.0 — développement initial (`CHANGELOG.md`) |
 | Licence | MIT |
 | Systèmes | Windows 10 / 11 (64 bits), Linux x86-64 |
 | Langues | Français, anglais : suit la langue du système, modifiable dans « Réglages » |
@@ -35,7 +35,7 @@ Page des versions (« Releases ») du dépôt : <https://github.com/Chibrokare/c
 | `celestia-fw.uf2` | Firmware du module RTC |
 | `SHA256SUMS.txt` | Empreintes |
 
-Vérification des fichiers et antivirus : [`docs/VERIFICATION.md`](docs/VERIFICATION.md). Les exécutables ne sont pas encore signés (Windows affiche « éditeur inconnu »).
+Vérification des fichiers et antivirus : [`docs/VERIFICATION.md`](docs/VERIFICATION.md). Les exécutables ne sont pas encore signés (Windows affiche « éditeur inconnu »). Politique de signature de code (code signing policy) : [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md).
 
 Le fichier de réglages `celestia-state.json` est créé à côté de l'exécutable. Réseau utilisé : UDP 123 sortant vers les serveurs NTP, rien d'autre. Aucune télémétrie, aucun service de localisation : la position est saisie, ou lue sur votre propre récepteur GPS USB.
 
@@ -64,7 +64,7 @@ Le fichier de réglages `celestia-state.json` est créé à côté de l'exécuta
 |---|---|
 | SYNCHRONISÉ | Synchronisation de moins de 30 min |
 | RTC CALIBRÉE / RTC NON CALIBRÉE | Heure du module, dérive mesurée ou non |
-| NON VÉRIFIÉ | Sans module, dernière synchronisation de plus de 30 min |
+| NON VÉRIFIÉ | Sans module, dernière synchronisation de plus de 30 min ; ou module dont la pile s'est vidée (retard inconnu) |
 | FIGÉ · DERNIÈRE SYNCHRO | Redémarrage sans source : dernier instant connu, immobile |
 | SYNCHRONISATION REQUISE | Aucune source : heure masquée |
 

@@ -44,7 +44,7 @@ Linux: your user must be allowed to open the serial port (`/dev/ttyACM0`). Debia
 
 ## 4. First use
 
-A new DS3231 reports that its oscillator was stopped (OSF flag): its time cannot be used until it has been written once.
+A new DS3231 reports that its oscillator was stopped (OSF flag): its time cannot be trusted until it has been written once. If the battery runs out later, CELESTIA still shows the time of the module when it has no other source, but flagged "UNVERIFIED", late by an unknown amount, until it is set again (jumper + Internet).
 
 1. **Fit the jumper**, plug the module in.
 2. Start CELESTIA **with Internet access**. At the first NTP synchronisation CELESTIA sets the RTC (UTC), clears the flag and stores the calibration on the PC and in the EEPROM. The message "RTC module set to NTP time" appears.

@@ -176,10 +176,13 @@ def test_driver_against_the_firmware_core(core: tuple[CorePort, list[int]], tmp_
     assert source.reading(clock[0]) is None  # never calibrated
 
     # A DS3231 powers on with its Oscillator Stop Flag raised: without the jumper nothing is
-    # written, so the flag stays and the module gives no time (first use needs the jumper).
+    # written, so the flag stays and the time of the module stays doubtful (D-078); first
+    # use needs the jumper.
     source.on_sync(ntp(clock[0] - NS_PER_S))
     _run(source, clock, 3 * NS_PER_S)
-    assert source.reading(clock[0]) is None
+    doubtful = source.reading(clock[0])
+    assert doubtful is not None
+    assert doubtful.doubtful
     assert source.status().event == EVENT_STOPPED
     assert all(b",T," not in data and b",W," not in data for data in port.written)
 

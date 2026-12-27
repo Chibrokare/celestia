@@ -70,7 +70,9 @@ class ClockReading(NamedTuple):
     last synchronisation instant, not the present: ``uncertainty_ns`` is the
     error bound of that instant and the time elapsed since is unknown.
     ``rtc`` is True when the time comes from the RTC module; ``drift_measured``
-    then tells whether the drift of the module has been measured.
+    then tells whether the drift of the module has been measured. ``doubtful``
+    is True when that module stopped for an unknown time (D-078): the time is
+    late by an unknown amount and ``uncertainty_ns`` is not a bound.
     """
 
     status: ClockStatus
@@ -82,6 +84,7 @@ class ClockReading(NamedTuple):
     restored: bool = False
     frozen: bool = False
     rtc: bool = False
+    doubtful: bool = False
 
 
 class FrozenInstant(NamedTuple):
@@ -169,6 +172,12 @@ class ReferenceClock:
             last = self._last or self._restored
             frozen = self._frozen
         module = None if self._rtc is None else self._rtc(mono_now)
+        if module is not None and module.doubtful:
+            # D-078: a module whose oscillator stopped is late by an unknown time. Any
+            # synchronisation wins; so does the frozen instant when it is later.
+            if last is None and (frozen is None or module.tai_ns >= frozen.tai_ns):
+                return self._from_doubtful_module(module)
+            module = None
         if module is not None:
             fresh = last is not None and not restored and mono_now - last.mono_ns <= FRESH_SYNC_NS
             counter = None if last is None else self._from_counter(last, mono_now, restored)
@@ -210,6 +219,21 @@ class ReferenceClock:
                 True,
             )
         return self._from_counter(last, mono_now, restored)
+
+    @staticmethod
+    def _from_doubtful_module(module: RtcReading) -> ClockReading:
+        """Return the reading of a module that stopped for an unknown time (D-078)."""
+        utc = tai_ns_to_utc(module.tai_ns)
+        return ClockReading(
+            ClockStatus.UNVERIFIED,
+            utc,
+            module.tai_ns,
+            module.error_ns,
+            False,
+            is_leap_table_valid(utc.days),
+            rtc=True,
+            doubtful=True,
+        )
 
     def _from_counter(self, last: Synchronisation, mono_now: int, restored: bool) -> ClockReading:
         """Return the reading interpolated from ``last`` by the monotonic counter."""

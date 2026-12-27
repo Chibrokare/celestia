@@ -1,6 +1,6 @@
 # Politique de signature de code · Code signing policy
 
-**État : demande à déposer.** Ce document est exigé par le programme de signature gratuite de [SignPath Foundation](https://signpath.org) pour les logiciels libres. Tant que la demande n'est pas accordée, les exécutables publiés ne sont pas signés ; ils sont vérifiables par empreinte SHA-256 et attestation de provenance (`docs/VERIFICATION.md`).
+**État : demande préparée, non déposée.** Le programme demande des preuves que le projet est déjà utilisé ; le dépôt est public depuis le 2026-12-27 (D-079). Ce document est exigé par le programme de signature gratuite de [SignPath Foundation](https://signpath.org) pour les logiciels libres. Tant que la demande n'est pas accordée, les exécutables publiés ne sont pas signés ; ils sont vérifiables par empreinte SHA-256 et attestation de provenance (`docs/VERIFICATION.md`).
 
 Une fois la demande accordée : *Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).*
 
@@ -24,4 +24,4 @@ CELESTIA ne collecte ni ne transmet aucune donnée personnelle. Ses seuls échan
 
 ## English summary
 
-Status: application to be filed with SignPath Foundation. Only the Windows executables built by this repository's release workflow from a version tag will be signed. Roles: anyone may propose changes; repository maintainers review, merge and approve signing requests (maintainer: Chibrokare, <https://github.com/Chibrokare>; all maintainers use multi-factor authentication). Privacy: CELESTIA collects and transmits no personal data; its only network traffic is NTP requests to a fixed list of public time servers; no telemetry, no automatic update.
+Status: application prepared, not filed yet (the programme asks for evidence of use; the repository has been public since 2026-12-27). Only the Windows executables built by this repository's release workflow from a version tag will be signed. Roles: anyone may propose changes; repository maintainers review, merge and approve signing requests (maintainer: Chibrokare, <https://github.com/Chibrokare>; all maintainers use multi-factor authentication). Privacy: CELESTIA collects and transmits no personal data; its only network traffic is NTP requests to a fixed list of public time servers; no telemetry, no automatic update.

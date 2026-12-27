@@ -52,7 +52,7 @@ Fournir une horloge de référence d'**exactitude maximale sur le long terme san
 |---|---|---|---|
 | 1 | NTP (client SNTP interne, D-039 ; 9 serveurs, D-040, D-048) | Étalon : met à l'heure et calibre la RTC | ~1 à quelques dizaines de ms (Internet) |
 | 1 bis | Récepteur GPS USB NMEA (D-057) | Repli quand NTP échoue ; fonctionne sans réseau, y compris après redémarrage. Avec le module RTC : recale le module par logiciel, sans rien y écrire (D-063) | ±0,26 s (latence supposée ≤ 500 ms, à mesurer, R-23) |
-| 2 | RTC externe TCXO (implémentée, D-064 à D-067) | Référence maîtresse hors ligne, survit aux redémarrages | Borne de dérive 7 ppm avant mesure (0–40 °C), 8,5 ppm au-delà ; après mesure : borne mesurée + 0,5 ppm supposé (D-065). Résiduel réel à mesurer (R-25, R-26) |
+| 2 | RTC externe TCXO (implémentée, D-064 à D-066, D-078) | Référence maîtresse hors ligne, survit aux redémarrages | Borne de dérive 7 ppm avant mesure (0–40 °C), 8,5 ppm au-delà ; après mesure : borne mesurée + 0,5 ppm supposé (D-065). Résiduel réel à mesurer (R-25, R-26) |
 | 3 | Compteur monotone (`timesource.counter` : QueryPerformanceCounter sous Windows, `CLOCK_BOOTTIME` sous Linux) | Interpolation infra-seconde entre deux fronts de la RTC ; sans RTC, depuis la dernière synchronisation | Dérive PC sans effet notable sur 1 s (µs) |
 | — | Horloge du système | **Jamais utilisée** | — |
 
@@ -72,7 +72,9 @@ tai_now_ns = rtc_edge_ns + (mono_now_ns − mono_edge_ns) + décalage(t)
 ```
 `décalage(t) = TAI − RTC`, prédit par la calibration (§4.3). Le décalage est rapporté à TAI, continu : une seconde intercalaire de UTC ne le perturbe pas.
 
-Le module ne donne aucune heure si : aucun front depuis 2,5 s ; drapeau OSF levé (D-067) ; DS3231 muet ; jamais calibré ; heure réécrite depuis la calibration (compteur de génération).
+Le module ne donne aucune heure si : aucun front depuis 2,5 s ; DS3231 muet ; jamais calibré ; heure réécrite depuis la calibration (compteur de génération).
+
+Drapeau OSF levé (oscillateur arrêté pendant une durée inconnue, pile de sauvegarde) : l'heure du module retarde d'une durée inconnue. Elle est donnée comme **douteuse** (D-078, remplace D-067) : l'horloge ne l'affiche que si elle n'a rien d'autre — toute synchronisation, même ancienne dans la session, passe avant, ainsi que l'instant figé s'il est postérieur — avec l'état NON VÉRIFIÉ, l'incertitude déclarée inconnue, tous les chiffres atténués et un avertissement. Une heure antérieure à la dernière calibration n'est pas donnée (registres perdus avec l'alimentation).
 
 ### 4.3 Calibration (D-012, D-023) et écriture (D-017)
 
@@ -99,7 +101,7 @@ u(t) = u_ntp + u_usb + |k_residuel_ppm| × 10⁻⁶ × (t − t_dernière_synchr
 | SYNCHRONISÉ | Synchro NTP récente valide |
 | RTC CALIBRÉE | Heure du module, dérive mesurée, synchronisation de plus de 30 min ou absente |
 | RTC NON CALIBRÉE | Heure du module, dérive non encore mesurée (ou température hors de la plage de la mesure) |
-| NON VÉRIFIÉ | RTC absente ou inutilisable (dont OSF levé, D-067), avec synchro NTP durant la session (D-021) |
+| NON VÉRIFIÉ | RTC absente ou inutilisable, avec synchro NTP durant la session (D-021) ; ou, sans aucune autre source, heure d'un module dont l'oscillateur s'est arrêté (OSF) : incertitude inconnue (D-078) |
 | FIGÉ · DERNIÈRE SYNCHRO | RTC absente, aucune synchro depuis le démarrage du PC, mais une ancre conservée d'avant le redémarrage : instant de la dernière synchro affiché figé, temps écoulé inconnu (D-059) |
 | SYNCHRONISATION REQUISE | RTC absente, aucune synchro NTP depuis le lancement et aucune ancre : heure masquée (D-021) |
 
@@ -281,7 +283,7 @@ Règles :
 | VSOP87 | Théorie analytique des mouvements planétaires (Bretagnon et Francou) |
 | QPC | QueryPerformanceCounter, compteur utilisé par `perf_counter` (Windows) |
 | Génération | Compteur conservé dans la RTC, incrémenté à chaque écriture de l'heure ; date les calibrations |
-| OSF levé | La RTC s'est arrêtée : son heure est perdue jusqu'à une remise à l'heure |
+| OSF levé | La RTC s'est arrêtée pendant une durée inconnue : son heure retarde d'autant, jusqu'à une remise à l'heure |
 | ppm | Partie par million ; 1 ppm ≈ 0,0864 s/jour |
 | JD / JDE | Jour julien (UT) / Jour julien des éphémérides (TT) |
 | TT / TAI / UTC / UT1 | Temps Terrestre / Temps Atomique International / Temps Universel Coordonné / Temps Universel rotationnel |
