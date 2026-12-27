@@ -16,6 +16,16 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Première version publiée (v0.30.1) ; exécutable Linux défectueux, version 0.30.2
+- Étiquette `v0.30.1` poussée par l'utilisateur. `release.yml` exécuté en entier pour la première fois : fabrication Windows et Linux, firmware, empreintes, attestation de provenance, création de la version. Version publiée : <https://github.com/Chibrokare/celestia/releases/tag/v0.30.1>.
+- Contrôle des fichiers publiés (téléchargés ici) : les cinq empreintes correspondent à `SHA256SUMS.txt` ; une attestation de provenance existe pour l'exécutable Windows ; ressource de version 0.30.1 dans l'exécutable Windows (12 144 329 octets ; **non lancé**, aucun Windows ici). Exécutable Linux 13 275 016 octets.
+- **Défaut des fichiers Linux publiés** : lancés ici sur Ubuntu 24.04 (affichage virtuel), le fichier unique et la variante dossier s'arrêtent sans fenêtre (« GLX: No GLXFBConfigs returned »). Cause établie par essai : la bibliothèque C++ de la machine de fabrication (Ubuntu 22.04), embarquée, passe avant celle du système et empêche le chargement des pilotes graphiques du système ; en retirant `libstdc++.so.6` et `libgcc_s.so.1` du dossier publié, le programme s'ouvre. L'exécutable Linux fabriqué auparavant dans l'environnement de développement ne montrait pas ce défaut (même système pour fabriquer et pour lancer).
+- Correction (0.30.2) : sous Linux, `tools/build_exe.py` passe par un fichier de description PyInstaller et n'embarque plus `libstdc++` ni `libgcc_s` ; fichier unique 11,89 Mo ici, lancé ; variante dossier lancée. `tests.yml` et `release.yml` lancent désormais l'exécutable Linux fabriqué sur Ubuntu 22.04 et 24.04 (20 s sous affichage virtuel) ; la publication n'a pas lieu s'il ne reste pas ouvert.
+- Vérification : 2 224 tests passants ; ruff et `mypy --strict` propres ; flux de tests passant sur GitHub, lancements Linux sur 22.04 et 24.04 compris.
+- Limites : l'exécutable Windows publié n'a été lancé par personne ; aucun essai sur un Linux autre qu'Ubuntu, ni avec un vrai écran ; le contrôle de lancement n'existe pas pour Windows.
+- Décisions : D-075. Risques : R-27 mis à jour, R-29 nouveau.
+- Prochaine étape : étiquette `v0.30.2` par l'utilisateur ; contrôle des fichiers publiés ; décision de l'utilisateur sur le retrait de la version 0.30.1 ; demande SignPath.
+
 ## 2026-12-27 — Publication : échec de la v0.30.0 (taille sous Linux), version 0.30.1
 - Étiquette `v0.30.0` posée et poussée par l'utilisateur depuis son PC (choix A : aucune modification du flux de publication).
 - Première exécution de `release.yml` : **échec**. Sur la machine Linux de GitHub, l'exécutable faisait 22,31 Mo (23 396 136 octets), au-dessus de C-02 ; la fabrication Windows a été annulée par cet échec ; aucune version n'a été créée, aucun fichier publié. Le firmware a été compilé.
