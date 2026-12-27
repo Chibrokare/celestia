@@ -16,6 +16,15 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Version 0.30.2 publiée et contrôlée
+- Étiquette `v0.30.2` poussée par l'utilisateur ; `release.yml` passé en entier, lancements Linux sur Ubuntu 22.04 et 24.04 compris. Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.30.2>.
+- Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 145 182 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 452 728 octets), variantes dossier (11,72 Mo et 11,88 Mo compressées), `celestia-fw.uf2` 82 944 octets, `SHA256SUMS.txt`. C-02 conforme.
+- Contrôle des fichiers téléchargés : cinq empreintes conformes à `SHA256SUMS.txt` ; attestation de provenance présente pour l'exécutable Windows, l'exécutable Linux et le firmware ; ressource de version 0.30.2 dans l'exécutable Windows ; fichier unique et variante dossier Linux lancés ici sur Ubuntu 24.04 (affichage virtuel), restés ouverts ; `libstdc++` absente du dossier.
+- Empreintes : Windows `302005b161b8a47050d5ceba1befef316c8b036a03d4302f6a729e676092e83d` ; Linux `1023728001a179b69738018299810ab67f1649f6cf6c4fcda0fc565387e19006` ; firmware `593bad9a2e65d3dfcbbea4262749e026909c3e088f25e3a18e4710fa154c714c`.
+- Limites : l'exécutable Windows publié n'a pas encore été lancé ; exécutables non signés (R-05) ; module RTC et bouton de position jamais essayés sur matériel réel (R-25) ; la version 0.30.1, aux fichiers Linux défectueux, est toujours en ligne (décision de l'utilisateur attendue).
+- Risques : R-27 levé ; R-29 inchangé.
+- Prochaine étape : lancement de l'exécutable Windows publié par l'utilisateur ; sort de la version 0.30.1 ; demande SignPath ; matériel du module RTC.
+
 ## 2026-12-27 — Première version publiée (v0.30.1) ; exécutable Linux défectueux, version 0.30.2
 - Étiquette `v0.30.1` poussée par l'utilisateur. `release.yml` exécuté en entier pour la première fois : fabrication Windows et Linux, firmware, empreintes, attestation de provenance, création de la version. Version publiée : <https://github.com/Chibrokare/celestia/releases/tag/v0.30.1>.
 - Contrôle des fichiers publiés (téléchargés ici) : les cinq empreintes correspondent à `SHA256SUMS.txt` ; une attestation de provenance existe pour l'exécutable Windows ; ressource de version 0.30.1 dans l'exécutable Windows (12 144 329 octets ; **non lancé**, aucun Windows ici). Exécutable Linux 13 275 016 octets.
