@@ -8,7 +8,7 @@ An **offline** reference clock, **independent of the system clock**, that always
 
 | Item | Value |
 |---|---|
-| Version | 0.31.0 — initial development (`CHANGELOG.md`, in French) |
+| Version | 0.31.1 — initial development (`CHANGELOG.md`, in French) |
 | Licence | MIT |
 | Systems | Windows 10 / 11 (64-bit), Linux x86-64 |
 | Languages | English, French: follows the system language, can be changed in "Settings" |

@@ -204,6 +204,22 @@ def test_details_viewport_height() -> None:
     assert details_viewport_height(760, True, 1200.0, 60.0, 1040) == 1040  # screen limit
 
 
+def test_window_is_centred_in_the_work_area() -> None:
+    from celestia.app.gui_view import centred_position, kept_on_screen  # noqa: PLC0415
+
+    # A 1080-line screen with a taskbar of 40 px at the bottom.
+    assert centred_position((0, 0, 1920, 1040), (1120, 1026)) == (400, 7)
+    # Taskbar on the left: the work area does not start at 0.
+    assert centred_position((60, 0, 1860, 1080), (1120, 1026)) == (430, 27)
+    # A screen smaller than the window: top-left corner, the title bar stays reachable.
+    assert centred_position((0, 0, 1024, 728), (1120, 1026)) == (0, 0)
+    # A window that grew is moved up to stay inside the work area, never above its top.
+    assert kept_on_screen(7, 1026, 0, 1040) == 7
+    assert kept_on_screen(7, 1040, 0, 1040) == 0
+    assert kept_on_screen(300, 900, 0, 1040) == 140
+    assert kept_on_screen(0, 1100, 20, 1040) == 20
+
+
 def test_restored_source(astro: AstroState) -> None:
     reading = READING._replace(status=ClockStatus.UNVERIFIED, restored=True)
     view = build_main_view(

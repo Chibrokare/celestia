@@ -16,6 +16,17 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Fenêtre centrée et sans barre de défilement à l'ouverture (v0.31.1)
+- Retour d'essai de l'utilisateur (v0.31.0, Windows, écran 1920 × 1080, capture d'écran) : exécutable fonctionnel ; fenêtre non centrée, trop basse de peu, barre de défilement dès l'ouverture.
+- Cause : la fenêtre était créée à la position par défaut de la bibliothèque (100 ; 100) avec une hauteur extérieure de 1010 px : elle dépassait le bas d'un écran de 1080 lignes, et la barre de titre et les bordures de Windows (39 px) laissaient 971 px au contenu, qui en demandait 1000.
+- Correction (D-080) : fenêtre centrée dans la zone de travail sous Windows ; taille extérieure 1120 × 1026 ; marge verticale de la fenêtre 22 → 14 px (contenu : 986 px) ; hauteur suivie quand le contenu grandit, fenêtre remontée si elle sortirait de la zone de travail ; une fenêtre réduite par l'utilisateur n'est pas agrandie.
+- Vérification : 2 229 tests passants et 12 ignorés, couverture 100 % ; ruff et `mypy --strict` propres (Linux et `--platform win32`) ; sous affichage virtuel, zone utile de 987 px : aucun défilement, détail des sources ouvert puis refermé (987 → 1060 → 987 px), fenêtre de 940 px agrandie à 986 px ; rendu contrôlé par capture.
+- Limites : **non vérifié sous Windows** (centrage et épaisseur réelle de la barre de titre : à confirmer par l'utilisateur) ; à une mise à l'échelle de l'affichage supérieure à 100 %, ou sur un écran de moins de 1066 lignes utiles, la barre de défilement reste possible ; sous Linux, la fenêtre n'est pas centrée par CELESTIA.
+- Effet sur D-009 : aucun (affichage seulement).
+- Décisions : D-080.
+- Build : non refabriqué ici ; taille contrôlée par `tests.yml` à l'envoi.
+- Prochaine étape : étiquette `v0.31.1` par l'utilisateur, puis essai de l'exécutable Windows.
+
 ## 2026-12-27 — Version 0.31.0 publiée et contrôlée
 - Étiquette `v0.31.0` poussée par l'utilisateur ; `release.yml` passé en entier (essais du firmware sur le module émulé, lancements Linux sur Ubuntu 22.04 et 24.04). Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.31.0>.
 - Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 147 026 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 455 240 octets), variantes dossier (11,72 Mo et 11,89 Mo compressées), `celestia-fw.uf2` 82 944 octets, `SHA256SUMS.txt`. C-02 conforme.

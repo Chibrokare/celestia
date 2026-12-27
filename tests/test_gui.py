@@ -206,7 +206,7 @@ def test_window_title_is_ascii() -> None:
 def test_update_fits_viewport_when_enabled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     gui, _ = _make(tmp_path)
     calls: list[bool] = []
-    monkeypatch.setattr(gui, "_fit_details", lambda: calls.append(True))
+    monkeypatch.setattr(gui, "_fit_viewport", lambda: calls.append(True))
     gui.update()
     gui.fit_viewport = True
     gui.update()

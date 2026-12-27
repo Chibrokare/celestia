@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "celestia"
-version = "0.31.0"
+version = "0.31.1"
 description = "Horloge Astronomique Indéréglable (HAI) — horloge de référence offline"
 authors = [{ name = "CELESTIA" }]
 readme = "README.md"

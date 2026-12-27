@@ -7,6 +7,11 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-27
+
+### Fixed
+- Fenêtre à l'ouverture : elle n'était pas centrée (placée à 100 px du coin de l'écran, elle dépassait en bas sur un écran de 1080 lignes) et sa hauteur ne tenait pas compte de la barre de titre de Windows, d'où une barre de défilement dès le lancement. Sous Windows, la fenêtre est désormais centrée dans la zone de travail de l'écran (hors barre des tâches) ; sa hauteur contient tout l'écran principal sans défilement, et grandit d'elle-même si un avertissement ajoute une ligne. Une fenêtre réduite par l'utilisateur est laissée telle quelle.
+
 ## [0.31.0] - 2026-12-27
 
 ### Changed

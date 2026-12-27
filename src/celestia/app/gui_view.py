@@ -411,18 +411,38 @@ def _parse_dms(text: str, label: str, letters: str, negative: str) -> float:
 def details_viewport_height(
     base: int, opened: bool, content_bottom: float, frame: float, limit: int
 ) -> int:
-    """Return the window height that shows the server details without scrolling.
+    """Return the window height that shows the whole content without scrolling.
 
     Args:
-        base: Height chosen by the user before the details were opened.
-        opened: True while « Détail des serveurs NTP » is open.
-        content_bottom: Bottom of the details text, in client coordinates.
+        base: Height the window must keep at least (the one the user or the previous
+            call gave it).
+        opened: False restores ``base`` (details closed again).
+        content_bottom: Bottom of the last item shown, in client coordinates.
         frame: Title bar and borders plus the bottom margin, px.
         limit: Height of the screen work area, px.
     """
     if not opened:
         return base
     return min(limit, max(base, math.ceil(content_bottom + frame)))
+
+
+def centred_position(area: tuple[int, int, int, int], size: tuple[int, int]) -> tuple[int, int]:
+    """Return the top-left corner that centres a window of ``size`` in the work area.
+
+    Args:
+        area: Work area of the screen (left, top, width, height), px.
+        size: Outer size of the window (width, height), px.
+
+    A window larger than the area is aligned on its top-left corner, so that the title bar
+    stays reachable.
+    """
+    left, top, width, height = area
+    return left + max(0, (width - size[0]) // 2), top + max(0, (height - size[1]) // 2)
+
+
+def kept_on_screen(top: int, height: int, area_top: int, area_height: int) -> int:
+    """Return the vertical position that keeps a window of ``height`` inside the work area."""
+    return max(area_top, min(top, area_top + area_height - height))
 
 
 # Gnomon shadow (panel A, D-056) -----------------------------------------------------------------
