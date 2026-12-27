@@ -16,6 +16,16 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Essai de la v0.30.0 sous Windows, mots-clés du dépôt ; publication en attente
+- Build Windows par l'utilisateur (script de fabrication, `.venv` Python 3.11.7, PyInstaller 6.22.3) : `CELESTIA.exe` v0.30.0, 10,63 Mo (11 145 733 octets), C-02 conforme ; ressource de version 0.30.0, icône 16 à 256 px ; SHA-256 `a6299ccede7d030b09cf3534df64e74e0420ccec1ee39d96cadba7878c80d4e8`. Fabriqué avant le correctif d'affichage ci-dessous.
+- Essai par l'utilisateur (deux captures d'écran) : fenêtre ouverte en français sans choix de langue préalable (langue du système, Windows français), statut SYNCHRONISÉ, incertitude ±115 ms, 6 sources NTP ; bouton « Position du récepteur GPS » présent dans Réglages. Le bouton n'a pas été essayé avec un récepteur.
+- Défaut relevé sur la capture : dans le panneau « Ombre du gnomon », la note sur le nord vrai était coupée à droite. Cause : fenêtre de 1104 px de large et barre de défilement verticale (hauteur limitée par la zone de travail d'un écran 1080p), alors que le retour à la ligne était fixé en pixels. Corrigé : retour à la ligne au bord du panneau ; contrôlé par un rendu à cette taille, en français et en anglais.
+- Vérification : 2 223 tests passants, couverture 100 % ; flux de tests passant sur GitHub (Windows, Linux, firmware).
+- Dépôt : 19 mots-clés posés (astronomy, clock, ntp, gps, moon-phases, python, windows, linux, etc.).
+- Non fait : **aucune version publiée**. L'envoi de l'étiquette `v0.30.0` depuis la session de développement a été refusé (403 : cette session ne peut pousser que des branches). `release.yml` n'a donc toujours jamais été exécuté (R-27). Décision demandée à l'utilisateur : pousser l'étiquette lui-même, ou ajouter au flux un lancement par le bouton « Run workflow ».
+- Risques : R-04 et R-27 mis à jour.
+- Prochaine étape : première publication (selon la décision ci-dessus) ; demande SignPath ; essai du bouton avec un récepteur GPS ; matériel du module RTC.
+
 ## 2026-12-27 — README anglais par défaut, position par récepteur GPS (v0.30.0)
 - Demande utilisateur : version anglaise pour GitHub, langue selon le système ; bouton de détection automatique de la position dans Réglages, si conforme aux règles, en gardant les zones de saisie.
 - Constat : CELESTIA suit déjà la langue du système (D-061). GitHub affiche toujours `README.md`, sans choix selon le visiteur. Trois méthodes de position examinées : récepteur GPS USB (conforme), localisation de Windows et localisation par adresse IP (contraires à la règle « réseau : serveurs de temps uniquement, aucune donnée transmise »). Choix de l'utilisateur : anglais par défaut sur GitHub (D-071) ; GPS USB seulement (D-072).
