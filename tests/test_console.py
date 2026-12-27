@@ -92,9 +92,24 @@ def test_main_loop_stops_on_interrupt(isolated: Path, monkeypatch: pytest.Monkey
         raise KeyboardInterrupt
 
     monkeypatch.setattr("celestia.app.console.time.sleep", interrupt)
+    monkeypatch.setattr(console, "enable_ansi", lambda: True)
     output = io.StringIO()
     assert console.main([], output) == 0
     assert "\x1b[2J" in output.getvalue()
+
+
+def test_main_loop_without_ansi_console(isolated: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A console that refuses ANSI sequences (old cmd.exe, redirected output) gets none."""
+
+    def interrupt(_: float) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("celestia.app.console.time.sleep", interrupt)
+    monkeypatch.setattr(console, "enable_ansi", lambda: False)
+    output = io.StringIO()
+    assert console.main([], output) == 0
+    assert "CELESTIA" in output.getvalue()
+    assert "\x1b[" not in output.getvalue()
 
 
 def test_worker_thread_runs_and_stops() -> None:
