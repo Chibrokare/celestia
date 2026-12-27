@@ -31,7 +31,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
-from celestia.timesource.counter import monotonic_ns
+from celestia.timesource.counter import boottime_ns, monotonic_ns
 from celestia.timesource.ntp import Synchronisation
 
 ANCHOR_FILE_NAME: Final = "celestia-sync.json"
@@ -95,7 +95,7 @@ def boot_counter_ns(platform: str = sys.platform) -> int | None:  # pragma: no c
             return None
         return int(value.value) * 100
     if hasattr(time, "CLOCK_BOOTTIME"):
-        return time.clock_gettime_ns(time.CLOCK_BOOTTIME)
+        return boottime_ns()
     return None
 
 

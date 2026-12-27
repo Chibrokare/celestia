@@ -18,14 +18,17 @@ import time
 from collections.abc import Callable
 
 
-def _boottime_ns() -> int:  # pragma: no cover - Linux only
+def boottime_ns() -> int:  # pragma: no cover - Linux only
+    """Return ``CLOCK_BOOTTIME`` in nanoseconds (Linux: time since boot, suspension included)."""
+    if sys.platform == "win32":
+        raise RuntimeError("CLOCK_BOOTTIME does not exist on Windows")
     return time.clock_gettime_ns(time.CLOCK_BOOTTIME)
 
 
 def select(platform: str, has_boottime: bool) -> Callable[[], int]:
     """Return the counter for ``platform`` (see module docstring)."""
     if platform.startswith("linux") and has_boottime:
-        return _boottime_ns
+        return boottime_ns
     return time.perf_counter_ns
 
 
