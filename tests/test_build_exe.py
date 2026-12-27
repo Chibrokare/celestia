@@ -97,3 +97,26 @@ def test_icon_sizes_of_non_executable(tmp_path: Path) -> None:
     fake = tmp_path / "b.exe"
     fake.write_bytes(b"MZ" + bytes(0x3A) + (0x40).to_bytes(4, "little") + b"XX\0\0" + bytes(64))
     assert build.icon_sizes(fake) == []
+
+
+def test_linux_build_leaves_the_c_runtime_to_the_system() -> None:
+    build = _module()
+    arguments = build.pyinstaller_arguments(ROOT, ":", strip=True)
+    spec, only_build = build.split_arguments(arguments)
+    assert only_build[:2] == ["--noconfirm", "--clean"]
+    assert only_build[2::2] == ["--distpath", "--workpath"]
+    assert len(only_build) == 6
+    assert spec[0].endswith("celestia_exe.py")
+    assert "--specpath" in spec
+    assert "--distpath" not in spec
+    assert len(spec) + len(only_build) == len(arguments)
+
+    text = "a = Analysis([])\npyz = PYZ(a.pure)\nexe = EXE(pyz, a.binaries)\n"
+    patched = build.without_system_libraries(text)
+    assert patched.index("a.binaries = [") < patched.index("pyz = PYZ(")
+    names = ["libstdc++.so.6", "sub/libgcc_s.so.1", "libX11.so.6", "libpython3.11.so.1.0"]
+    scope = {"a": type("A", (), {"binaries": [(name, "/src", "BINARY") for name in names]})()}
+    exec(patched.splitlines()[1], scope)
+    assert [entry[0] for entry in scope["a"].binaries] == ["libX11.so.6", "libpython3.11.so.1.0"]
+    with pytest.raises(ValueError, match="spec"):
+        build.without_system_libraries("nothing")

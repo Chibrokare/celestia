@@ -58,6 +58,35 @@ jobs:
           name: application-${{ runner.os }}
           path: out/*
 
+  # Aucune publication si l'exécutable Linux ne s'ouvre pas sur un Ubuntu plus récent que
+  # celui de sa fabrication.
+  lancement-linux:
+    needs: application
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: application-Linux
+          path: essai
+      - name: Affichage virtuel et pilotes graphiques
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libglx-mesa0
+      - name: Le fichier unique s'ouvre et reste ouvert
+        run: |
+          chmod +x essai/CELESTIA-linux-x86_64
+          code=0; timeout 20 xvfb-run -a essai/CELESTIA-linux-x86_64 --lang en || code=$?
+          echo "code de sortie : $code (124 = encore ouvert après 20 s)"
+          test "$code" = 124
+      - name: La variante dossier s'ouvre et reste ouverte
+        run: |
+          tar -C essai -xzf essai/CELESTIA-linux-x86_64-dossier.tar.gz
+          code=0; timeout 20 xvfb-run -a essai/CELESTIA-folder/CELESTIA-folder --lang en || code=$?
+          echo "code de sortie : $code (124 = encore ouvert après 20 s)"
+          test "$code" = 124
+
   firmware:
     runs-on: ubuntu-latest
     steps:
@@ -80,7 +109,7 @@ jobs:
           path: out/*
 
   publish:
-    needs: [application, firmware]
+    needs: [application, lancement-linux, firmware]
     runs-on: ubuntu-latest
     permissions:
       contents: write        # création de la Release

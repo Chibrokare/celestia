@@ -22,6 +22,7 @@ import hashlib
 import os
 import re
 import struct
+import subprocess
 import sys
 from pathlib import Path
 from typing import Final
@@ -35,6 +36,49 @@ EXCLUDED: Final = (
     "pytest", "_pytest", "mypy", "ruff",
 )  # fmt: skip
 """Standard or development modules never used by the application (size, R-04)."""
+
+
+SYSTEM_LIBRARIES: Final = ("libstdc++.so", "libgcc_s.so")
+"""Linux libraries left to the user's system instead of being bundled.
+
+The graphics drivers of the user's system (Mesa) need a C++ runtime at least
+as recent as the one they were built with. A bundled copy from the (older)
+build machine takes precedence over the system's and the drivers then fail
+to load: no window can be created (measured: built on Ubuntu 22.04, run on
+Ubuntu 24.04). The system's own copy is always recent enough for the bundled
+libraries, which were built on the older system.
+"""
+_SPEC_MARK: Final = "pyz = PYZ("
+
+
+def split_arguments(arguments: list[str]) -> tuple[list[str], list[str]]:
+    """Split a PyInstaller command line into (spec-file options, build-only options)."""
+    spec: list[str] = []
+    build: list[str] = []
+    values = iter(arguments)
+    for value in values:
+        if value in {"--noconfirm", "--clean"}:
+            build.append(value)
+        elif value in {"--distpath", "--workpath"}:
+            build += [value, next(values)]
+        else:
+            spec.append(value)
+    return spec, build
+
+
+def without_system_libraries(spec_text: str) -> str:
+    """Return a PyInstaller spec that leaves SYSTEM_LIBRARIES out of the bundle.
+
+    Raises:
+        ValueError: If the spec does not have the expected shape.
+    """
+    if spec_text.count(_SPEC_MARK) != 1:
+        raise ValueError("unexpected PyInstaller spec file")
+    line = (
+        "a.binaries = [b for b in a.binaries "
+        f"if not b[0].rsplit('/', 1)[-1].startswith({SYSTEM_LIBRARIES!r})]\n"
+    )
+    return spec_text.replace(_SPEC_MARK, line + _SPEC_MARK)
 
 
 def data_files(root: Path = ROOT) -> list[tuple[Path, str]]:
@@ -204,11 +248,20 @@ def main(argv: list[str] | None = None) -> int:
         version_file = ROOT / "build" / "version_info.txt"
         version_file.parent.mkdir(parents=True, exist_ok=True)
         version_file.write_text(version_resource(version()), encoding="utf-8")
-    PyInstaller.__main__.run(
-        pyinstaller_arguments(
-            folder=folder, version_file=version_file, strip=sys.platform.startswith("linux")
+    linux = sys.platform.startswith("linux")
+    arguments = pyinstaller_arguments(folder=folder, version_file=version_file, strip=linux)
+    if linux:
+        # Through a spec file, the only way to leave libraries out of the bundle.
+        spec_options, build_options = split_arguments(arguments)
+        subprocess.run(
+            [sys.executable, "-m", "PyInstaller.utils.cliutils.makespec", *spec_options],
+            check=True,
         )
-    )
+        spec = ROOT / "build" / f"{NAME}-folder.spec" if folder else ROOT / "build" / f"{NAME}.spec"
+        spec.write_text(without_system_libraries(spec.read_text(encoding="utf-8")), "utf-8")
+        PyInstaller.__main__.run([str(spec), *build_options])
+    else:
+        PyInstaller.__main__.run(arguments)
     path = executable(folder=folder)
     if folder:
         files = [item for item in path.parent.rglob("*") if item.is_file()]

@@ -7,6 +7,14 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-27
+
+### Fixed
+- Exécutable Linux (fichier unique et variante dossier) : il ne s'ouvrait pas sur un système plus récent que celui de sa fabrication (constaté sur Ubuntu 24.04 avec les fichiers de la version 0.30.1 : « No GLXFBConfigs returned », aucune fenêtre). La bibliothèque C++ de la machine de fabrication, embarquée, empêchait le chargement des pilotes graphiques du système ; elle n'est plus embarquée (`libstdc++`, `libgcc_s`). **Les fichiers Linux de la version 0.30.1 sont à remplacer par ceux-ci.**
+
+### Changed
+- Avant toute publication, et à chaque envoi de code, l'exécutable Linux fabriqué est lancé sur Ubuntu 22.04 et 24.04 ; la publication n'a pas lieu s'il ne reste pas ouvert.
+
 ## [0.30.1] - 2026-12-27
 
 ### Fixed

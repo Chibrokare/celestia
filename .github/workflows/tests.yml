@@ -55,6 +55,43 @@ jobs:
         run: python tools/build_exe.py
       - name: Variante dossier
         run: python tools/build_exe.py --folder
+      - name: Fichiers Linux pour l'essai de lancement
+        if: runner.os == 'Linux'
+        run: mkdir essai && cp dist/CELESTIA essai/ && tar -C dist -czf essai/dossier.tar.gz CELESTIA-folder
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: essai-linux
+          path: essai/*
+
+  # L'exécutable Linux est fabriqué sur un Ubuntu ancien (pour convenir au plus de systèmes) :
+  # il doit s'ouvrir aussi sur un Ubuntu plus récent, dont les pilotes graphiques sont plus récents.
+  lancement-linux:
+    needs: fabrication
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: essai-linux
+          path: essai
+      - name: Affichage virtuel et pilotes graphiques
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1 libgl1-mesa-dri libglx-mesa0
+      - name: Le fichier unique s'ouvre et reste ouvert
+        run: |
+          chmod +x essai/CELESTIA
+          code=0; timeout 20 xvfb-run -a essai/CELESTIA --lang en || code=$?
+          echo "code de sortie : $code (124 = encore ouvert après 20 s)"
+          test "$code" = 124
+      - name: La variante dossier s'ouvre et reste ouverte
+        run: |
+          tar -C essai -xzf essai/dossier.tar.gz
+          code=0; timeout 20 xvfb-run -a essai/CELESTIA-folder/CELESTIA-folder --lang en || code=$?
+          echo "code de sortie : $code (124 = encore ouvert après 20 s)"
+          test "$code" = 124
 
   firmware:
     runs-on: ubuntu-latest
