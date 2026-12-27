@@ -16,6 +16,15 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Version 0.31.0 publiée et contrôlée
+- Étiquette `v0.31.0` poussée par l'utilisateur ; `release.yml` passé en entier (essais du firmware sur le module émulé, lancements Linux sur Ubuntu 22.04 et 24.04). Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.31.0>.
+- Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 147 026 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 455 240 octets), variantes dossier (11,72 Mo et 11,89 Mo compressées), `celestia-fw.uf2` 82 944 octets, `SHA256SUMS.txt`. C-02 conforme.
+- Contrôle des fichiers téléchargés : cinq empreintes conformes à `SHA256SUMS.txt` ; attestation de provenance présente pour l'exécutable Windows, l'exécutable Linux et le firmware ; ressource de version 0.31.0 dans l'exécutable Windows ; firmware 1.0.1, identique octet pour octet à celui de la 0.30.3 (déjà essayé sur le module émulé) ; fichier unique et variante dossier Linux lancés ici sur Ubuntu 24.04 (affichage virtuel), restés ouverts ; `libstdc++` absente du dossier.
+- Empreintes : Windows `6fdaa053da9bdb301b54b7a3b3688c26833d2d34d94a789f3b256a49c32da7f1` ; Linux `2110ce73e011e29a690d76845b356ed07e3c29b0ec5609f2a852f089887735e1` ; firmware `6645299202e083aa78ee1b2e3e48732f9752d93789af246a1db8d0dd382864c2`.
+- Limites : l'exécutable Windows 0.31.0 n'a pas été lancé ; l'affichage « heure douteuse » (D-078) n'a été vu que par les tests, la simulation et un rendu de contrôle, jamais avec un module réel (R-25) ; exécutables non signés (R-05).
+- Risques : R-04 mis à jour.
+- Prochaine étape : matériel du module RTC ; demande SignPath quand le dépôt aura des preuves d'usage.
+
 ## 2026-12-27 — Module à la pile vide : heure douteuse affichée (D-078) ; SignPath différé ; version 0.31.0
 - Objectif (utilisateur) : « fiable, mais qui rende service : une heure même hors ligne, hors GPS ». Trois choix fermés proposés.
 - Décisions de l'utilisateur : après redémarrage sans réseau, GPS ni module, l'horloge du PC reste exclue (D-055 confirmée, D-079) ; module dont l'oscillateur s'est arrêté : heure affichée, marquée douteuse (D-078, remplace D-067) ; demande SignPath différée jusqu'à des preuves d'usage (D-079).
