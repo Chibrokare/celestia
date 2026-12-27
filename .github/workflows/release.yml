@@ -103,6 +103,24 @@ jobs:
           cmake -S firmware -B build-fw -DCMAKE_BUILD_TYPE=Release
           cmake --build build-fw -j 2
           mkdir out && cp build-fw/celestia-fw.uf2 out/celestia-fw.uf2
+      # Le firmware fabriqué ci-dessus, tel quel, sur un Raspberry Pi Pico émulé avec un
+      # DS3231 et une EEPROM modélisés (firmware/emulation/README.md) : démarrage, bus I2C,
+      # interruption du signal 1 Hz, liaison USB, pilote Python de bout en bout.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Émulateur (version figée par firmware/emulation/package-lock.json)
+        run: npm ci --prefix firmware/emulation
+      - name: Dépendances Python
+        run: pip install -r requirements.txt
+      - name: Firmware sur le module émulé
+        env:
+          CELESTIA_FIRMWARE_UF2: build-fw/celestia-fw.uf2
+          CELESTIA_EMULATION_REQUIRED: "1"
+        run: pytest tests/test_firmware_emulated.py
       - uses: actions/upload-artifact@v4
         with:
           name: firmware

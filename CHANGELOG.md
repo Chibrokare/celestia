@@ -7,6 +7,17 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-27
+
+### Fixed
+- Firmware du module RTC, version 1.0.1. Après une mise à l'heure, la version 1.0.0 pouvait émettre un front de l'ancienne heure daté avec la nouvelle (capté pendant que la commande attendait son instant) ; et, quand le premier front de la nouvelle heure arrivait plus de 1,5 s après le dernier de l'ancienne, une trame « DS3231 absent » (drapeau 8), après laquelle le module restait sans calibration jusqu'à la synchronisation suivante. Le logiciel écartait déjà le premier cas. Défaut trouvé par l'exécution du firmware sur un Raspberry Pi Pico émulé ; aucun module réel n'a été essayé (R-25).
+
+### Added
+- Essais du firmware compilé sur un Raspberry Pi Pico émulé (`firmware/emulation/`, `tests/test_firmware_emulated.py`) : le fichier `celestia-fw.uf2` est exécuté tel quel, avec un DS3231 et une EEPROM AT24C32 modélisés d'après leurs fiches techniques, et piloté par `timesource.rtc` de la détection à la lecture de l'heure après trois jours sans alimentation. Portée et limites : `firmware/emulation/README.md`. Aucun chiffre d'exactitude n'en est tiré.
+
+### Changed
+- Publication et envois de code : le firmware fabriqué est exécuté sur le module émulé ; la publication n'a pas lieu si ces essais échouent.
+
 ## [0.30.2] - 2026-12-27
 
 ### Fixed

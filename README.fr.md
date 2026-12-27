@@ -8,7 +8,7 @@ Horloge de référence **hors ligne**, **indépendante de l'horloge du système*
 
 | Élément | Valeur |
 |---|---|
-| Version | 0.30.2 — développement initial (`CHANGELOG.md`) |
+| Version | 0.30.3 — développement initial (`CHANGELOG.md`) |
 | Licence | MIT |
 | Systèmes | Windows 10 / 11 (64 bits), Linux x86-64 |
 | Langues | Français, anglais : suit la langue du système, modifiable dans « Réglages » |
@@ -68,7 +68,7 @@ Le fichier de réglages `celestia-state.json` est créé à côté de l'exécuta
 | FIGÉ · DERNIÈRE SYNCHRO | Redémarrage sans source : dernier instant connu, immobile |
 | SYNCHRONISATION REQUISE | Aucune source : heure masquée |
 
-Module RTC : [`docs/MODULE-RTC.md`](docs/MODULE-RTC.md) (pièces, câblage, mise en service). **Le module n'a pas encore été essayé sur matériel réel** : logiciel et firmware sont testés contre un module simulé.
+Module RTC : [`docs/MODULE-RTC.md`](docs/MODULE-RTC.md) (pièces, câblage, mise en service). **Le module n'a pas encore été essayé sur matériel réel** : logiciel et firmware sont testés contre un module simulé, et le firmware compilé est exécuté sur un Raspberry Pi Pico émulé (`firmware/emulation/`).
 
 ## Limites connues
 

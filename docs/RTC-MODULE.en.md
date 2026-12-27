@@ -2,7 +2,7 @@
 
 The module keeps the time while the PC is off or has no network. Without it CELESTIA still works, but cannot give the time after a reboot with no network (it then shows the last synchronisation, frozen).
 
-> **Status**: software and firmware are tested against a simulated module. They have not yet been tried on real hardware; no accuracy figure is claimed for the module before it is measured. Feedback is welcome.
+> **Status**: software and firmware are tested against a simulated module, and the compiled firmware runs on an emulated Raspberry Pi Pico (`firmware/emulation/README.md`, in French). They have not yet been tried on real hardware; no accuracy figure is claimed for the module before it is measured. Feedback is welcome.
 
 ## 1. Parts
 

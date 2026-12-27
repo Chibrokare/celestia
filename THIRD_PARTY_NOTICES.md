@@ -24,4 +24,12 @@ CELESTIA est distribué sous licence MIT (`LICENSE`). Il incorpore des données 
 | `celestia-fw.uf2` | Raspberry Pi Pico SDK | BSD-3-Clause, © Raspberry Pi (Trading) Ltd. |
 | `celestia-fw.uf2` | TinyUSB (pile USB du Pico SDK) | MIT, © Ha Thach (tinyusb.org) |
 
+## Outils de test (non distribués)
+
+| Outil | Usage | Licence |
+|---|---|---|
+| `rp2040js` 1.4.4 (github.com/wokwi/rp2040js) | Émulation du RP2040 pour les tests du firmware (`firmware/emulation/`) ; installé par `npm ci`, absent du dépôt et des fichiers publiés | MIT, © Uri Shaked |
+
+La ROM de démarrage du RP2040 n'est ni incluse ni utilisée : `firmware/emulation/rom.S` est écrit pour CELESTIA (licence MIT).
+
 Le texte complet de la licence ERFA figure dans `docs/references/erfa/ERFA_LICENSE`. Il doit accompagner toute distribution binaire (`.exe`), comme les deux licences OFL des polices.

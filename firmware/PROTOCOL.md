@@ -55,7 +55,7 @@ Exemple : `$CLQ,H*3A` (0x43 ⊕ 0x4C ⊕ 0x51 ⊕ 0x2C ⊕ 0x48 = 0x3A).
 | `W` | jeton, enregistrement en hexadécimal (1 à 192 octets) | `A,W,jeton,OK` | **oui** |
 
 - Jeton : 1 à 20 caractères, renvoyé tel quel.
-- `T` : la seconde `rtc_s` de la RTC commence quand le compteur du module vaut `a_us` (entre 70 µs et 2,5 s dans le futur). Le module attend cet instant, écrit l'heure (l'écriture des secondes relance la seconde, fiche technique), efface OSF, incrémente la génération, puis répond. Le premier front de la nouvelle heure survient une seconde après.
+- `T` : la seconde `rtc_s` de la RTC commence quand le compteur du module vaut `a_us` (entre 70 µs et 2,5 s dans le futur). Le module attend cet instant, écrit l'heure (l'écriture des secondes relance la seconde, fiche technique), efface OSF, incrémente la génération, puis répond. Le premier front de la nouvelle heure survient une seconde après. Un front capté avant `a_us` appartient à l'heure remplacée : il n'est pas émis ; le délai de 1,5 s sans front se compte à partir de `a_us` (firmware 1.0.1 ; la version 1.0.0 pouvait émettre ce front avec la nouvelle heure, puis une trame portant le drapeau 8).
 - `R` / `W` : enregistrement de calibration, opaque pour le firmware, stocké à l'adresse 0 de l'EEPROM (`'C'`, `'L'`, longueur, données).
 
 ### États

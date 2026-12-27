@@ -169,7 +169,7 @@ def test_driver_against_the_firmware_core(core: tuple[CorePort, list[int]], tmp_
     _run(source, clock, 6 * NS_PER_S)
     status = source.status()
     assert (status.device, status.firmware, status.module_id) == (
-        "COM5", "1.0.0", "E661A4D1234567AB",
+        "COM5", "1.0.1", "E661A4D1234567AB",
     )  # fmt: skip
     assert status.temperature_centi_c == 2725
     assert status.aging == 0

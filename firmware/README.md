@@ -9,6 +9,7 @@ RP2040 (Raspberry Pi Pico) + DS3231, en C11 avec le Pico SDK (D-016, D-022). Lic
 | `src/hal.h` | Abstraction du matériel |
 | `src/main.c` | Raspberry Pi Pico : I2C, interruption du signal 1 Hz, USB-CDC |
 | `test/` | Matériel simulé et tests du cœur sur l'hôte |
+| `emulation/` | Le firmware compilé sur un Raspberry Pi Pico émulé, avec DS3231 et EEPROM modélisés (`emulation/README.md`) |
 | `CMakeLists.txt` | Compilation ; version du Pico SDK figée (2.1.1) |
 
 Montage, câblage et mise en service : [`docs/MODULE-RTC.md`](../docs/MODULE-RTC.md).
@@ -36,7 +37,17 @@ gcc -std=c11 -Wall -Wextra -Werror -Ifirmware/src -Ifirmware/test \
 
 `pytest tests/test_firmware.py` compile ce même cœur et fait dialoguer avec lui le pilote Python (`timesource.rtc`).
 
+## Tests du firmware compilé, sur un Pico émulé
+
+```sh
+npm ci --prefix firmware/emulation
+pytest tests/test_firmware_emulated.py
+```
+
+Le fichier `build-fw/celestia-fw.uf2` est exécuté tel quel sur un RP2040 émulé ; détail, portée et limites : [`emulation/README.md`](emulation/README.md).
+
 ## État des essais
 
 - Cœur : testé sur l'hôte contre un DS3231 et une EEPROM simulés d'après les fiches techniques.
-- Firmware complet : compilé sans avertissement ; **non encore essayé sur un module réel**. Les essais sur banc (CONVENTIONS.md §6) sont à consigner dans `JOURNAL.md` avec le matériel, la durée et la température.
+- Firmware complet : compilé sans avertissement ; exécuté sur un Raspberry Pi Pico émulé avec le pilote Python (`emulation/README.md`) ; **non encore essayé sur un module réel**. Les essais sur banc (CONVENTIONS.md §6) sont à consigner dans `JOURNAL.md` avec le matériel, la durée et la température.
+- Version 1.0.1 : défaut de la 1.0.0 trouvé par l'émulation et corrigé (trames émises après une mise à l'heure, `PROTOCOL.md`).

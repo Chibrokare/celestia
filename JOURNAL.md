@@ -16,6 +16,23 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Matériel du module RTC simulé ; firmware 1.0.1 ; version 0.30.3
+- Objectif (utilisateur) : simuler le matériel pour remplacer les essais du module RTC, faute de module ; supprimer la version publiée `v0.30.1`.
+- Réalisé :
+  - Version `v0.30.1` supprimée de la page des versions du dépôt (fichiers Linux défectueux) ; seule `v0.30.2` y figure. Les étiquettes `v0.30.0` et `v0.30.1` restent.
+  - Exécutable Windows publié 0.30.2 lancé par l'utilisateur sous Windows : fonctionnel (SYNCHRONISÉ, ±168 ms, 7 sources NTP). L'heure affichée était en UTC+00:00 : le décalage d'affichage se choisit dans Réglages (D-019) ; il n'est déduit ni de Windows ni des coordonnées.
+  - `firmware/emulation/` : le fichier `celestia-fw.uf2` exécuté sur un RP2040 émulé (`rp2040js` 1.4.4), DS3231 et AT24C32 modélisés d'après leurs fiches techniques, signal 1 Hz, cavalier, liaison USB-CDC, sur l'horloge simulée. `tests/test_firmware_emulated.py` : 12 tests, dont le cycle complet du pilote (détection, mise à l'heure, calibration, trois jours sans alimentation, relecture sur un autre PC) dans six situations matérielles.
+  - **Défaut du firmware 1.0.0 trouvé par l'émulation**, invisible aux tests du cœur compilé sur l'hôte : après une mise à l'heure, un front de l'ancienne heure, capté pendant l'attente de la commande, était émis avec la nouvelle heure ; et si le composant ne force pas son signal au niveau bas à la remise à zéro de sa chaîne de division, une trame « DS3231 absent » suivait, laissant le module sans calibration jusqu'à la synchronisation suivante (aucune heure fausse : le pilote écartait le front périmé). Corrigé dans `core.c` (firmware 1.0.1) ; test ajouté, en échec sur l'image 1.0.0 publiée, passant sur 1.0.1.
+  - Écart de l'émulateur constaté et corrigé dans `module.mjs` (drapeau « file d'émission vide » du contrôleur I2C après un abandon) : sans cela, une EEPROM à l'adresse 0x50 n'était pas détectée. Ce n'était pas un défaut du firmware.
+  - ROM de démarrage : celle du RP2040 n'est pas utilisée (bibliothèque de calcul flottant licenciée pour un RP2040 réel seulement) ; `rom.S`, 360 octets, écrite pour le projet.
+  - `tests.yml` et `release.yml` : le firmware fabriqué est exécuté sur le module émulé ; la publication en dépend.
+- Résultats de l'émulation (ce ne sont pas des mesures sur matériel) : front daté par l'interruption à moins de 5 µs du front du modèle ; seconde de la RTC placée à moins de 10 µs de l'instant demandé ; après mise à l'heure par le pilote, erreur de lecture inférieure à 100 µs avec une latence USB régulière, inférieure à 2 ms avec une latence irrégulière de 0,1 à 1,6 ms ; après trois jours sans alimentation avec un quartz rapide de 2 ppm, erreur de 0,518 s pour une borne affichée de 1,92 s.
+- Vérification : 2 236 tests passants sous Python 3.11 (émulation comprise, 5 min 48 s), 2 224 passants et 12 ignorés sous Python 3.13 ; couverture 100 % ; ruff et `mypy --strict` propres (Linux et `--platform win32`) ; cœur du firmware 88 contrôles ; firmware compilé sans avertissement (81 920 octets).
+- Limites : aucune mesure sur matériel réel ; les modèles valent ce que valent les fiches techniques (R-30) ; l'identifiant unique du Pico est lu à zéro dans l'émulateur ; la détection du port série par Windows n'est pas couverte.
+- Décisions : D-076, D-077. Risques : R-25 et R-29 mis à jour, R-30 nouveau. D-067 toujours à confirmer.
+- Build : exécutable non refabriqué ici (code de l'application inchangé hors numéro de version) ; taille contrôlée par `tests.yml` à l'envoi.
+- Prochaine étape : étiquette `v0.30.3` par l'utilisateur (firmware 1.0.1 publié) ; demande SignPath ; matériel du module RTC.
+
 ## 2026-12-27 — Version 0.30.2 publiée et contrôlée
 - Étiquette `v0.30.2` poussée par l'utilisateur ; `release.yml` passé en entier, lancements Linux sur Ubuntu 22.04 et 24.04 compris. Version publiée, marquée « Latest » : <https://github.com/Chibrokare/celestia/releases/tag/v0.30.2>.
 - Fichiers publiés : `CELESTIA-windows-x64.exe` 11,58 Mo (12 145 182 octets), `CELESTIA-linux-x86_64` 11,88 Mo (12 452 728 octets), variantes dossier (11,72 Mo et 11,88 Mo compressées), `celestia-fw.uf2` 82 944 octets, `SHA256SUMS.txt`. C-02 conforme.

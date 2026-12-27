@@ -72,6 +72,7 @@ L'exactitude du temps sur le long terme hors ligne (D-009) prime sur toute autre
 ### Dépendances
 - Python autorisées : stdlib, `pyserial`, `dearpygui`, `pyinstaller`, `pytest`, `ruff`, `mypy` (`ntplib` retiré, D-039).
 - Firmware : Pico SDK uniquement.
+- Essais du firmware sur un Pico émulé (`firmware/emulation/`) : Node.js et `rp2040js`, version figée (D-076). Outils de test : rien n'en entre dans les fichiers publiés.
 - Toute nouvelle dépendance : licence compatible MIT, impact sur la taille mesuré, validation utilisateur, consignation dans `MEMORY.md`.
 
 ### Architecture

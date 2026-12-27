@@ -76,7 +76,7 @@ static void test_edges_and_hello(void) {
     core_on_edge(5999000);
     CHECK(sent("CLE,2,851601611,5999000,-425,5"));
     host("CLQ,H");
-    CHECK(sent("CLH,1,0,1.0.0,E661A4D1234567AB,5,0"));
+    CHECK(sent("CLH,1,0,1.0.1,E661A4D1234567AB,5,0"));
     host("CLQ,P,42");
     CHECK(sent("CLP,42,5000000,5000000"));
 }
@@ -142,12 +142,20 @@ static void test_set_time(void) {
     CHECK(sim_rtc_seconds() == 851601606u);
     CHECK((sim_register[0x0F] & 0x80) == 0); /* OSF cleared */
     CHECK(sim_register[3] == 7);             /* 2026-12-26 is a Saturday */
-    sim_time_us = 2400000;
+    /* An edge of the replaced time, captured while the command waited, is not reported: the
+     * time read now is not the one of that edge. */
     sim_clear_output();
+    core_on_edge(1150000);
+    CHECK(sim_output_length == 0);
+    /* The first edge of the new time is due at 2400000, however old the last edge of the
+     * replaced time: no "missing signal" sentence until 1.5 s after the setting. */
+    core_tick(2899999);
+    CHECK(sim_output_length == 0);
+    sim_time_us = 2400000;
     core_on_edge(2400000);
     CHECK(sent("CLE,1,851601607,2400000,2725,6")); /* jumper (2) + EEPROM (4) */
     host("CLQ,H");
-    CHECK(sent("CLH,1,0,1.0.0,E661A4D1234567AB,6,1"));
+    CHECK(sent("CLH,1,0,1.0.1,E661A4D1234567AB,6,1"));
     /* Each write of the time increments the generation; it wraps at 65536. */
     sim_register[0x07] = 0xFF;
     sim_register[0x08] = 0xFF;

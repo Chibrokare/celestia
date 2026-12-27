@@ -223,7 +223,7 @@ Exactitude mesurée contre JPL Horizons (DE441) : longitude ≤ 0,35" (1975-2026
 
 ## 7. Architecture cible (proposition, non actée)
 
-Tous les modules ci-dessous sont implémentés. Reste : essai du module RTC sur matériel réel (R-25).
+Tous les modules ci-dessous sont implémentés. Le firmware compilé est exécuté sur un Raspberry Pi Pico émulé (`firmware/emulation/`, D-076). Reste : essai du module RTC sur matériel réel (R-25).
 
 | Module | Responsabilité | Dépendances |
 |---|---|---|

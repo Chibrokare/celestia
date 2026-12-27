@@ -2,7 +2,7 @@
 
 Le module garde l'heure quand le PC est éteint ou sans réseau. Sans lui, CELESTIA fonctionne, mais ne peut pas donner l'heure après un redémarrage hors ligne (il affiche alors la dernière synchronisation, figée).
 
-> **État** : le logiciel et le firmware sont testés contre un module simulé. Ils n'ont pas encore été essayés sur un module réel ; aucun chiffre d'exactitude du module n'est annoncé avant mesure. Retours bienvenus.
+> **État** : le logiciel et le firmware sont testés contre un module simulé, et le firmware compilé est exécuté sur un Raspberry Pi Pico émulé (`firmware/emulation/README.md`). Ils n'ont pas encore été essayés sur un module réel ; aucun chiffre d'exactitude du module n'est annoncé avant mesure. Retours bienvenus.
 
 ## 1. Pièces
 

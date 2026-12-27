@@ -35,5 +35,5 @@ target_compile_definitions(celestia-fw PRIVATE
     PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=1)
 
 pico_set_program_name(celestia-fw "CELESTIA RTC module")
-pico_set_program_version(celestia-fw "1.0.0")
+pico_set_program_version(celestia-fw "1.0.1")
 pico_add_extra_outputs(celestia-fw)   # celestia-fw.uf2

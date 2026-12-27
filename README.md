@@ -8,7 +8,7 @@ An **offline** reference clock, **independent of the system clock**, that always
 
 | Item | Value |
 |---|---|
-| Version | 0.30.2 — initial development (`CHANGELOG.md`, in French) |
+| Version | 0.30.3 — initial development (`CHANGELOG.md`, in French) |
 | Licence | MIT |
 | Systems | Windows 10 / 11 (64-bit), Linux x86-64 |
 | Languages | English, French: follows the system language, can be changed in "Settings" |
@@ -68,7 +68,7 @@ The settings file `celestia-state.json` is created next to the executable. Netwo
 | FROZEN · LAST SYNC | Reboot with no source: last known instant, not moving |
 | SYNCHRONISATION REQUIRED | No source: time hidden |
 
-RTC module: [`docs/RTC-MODULE.en.md`](docs/RTC-MODULE.en.md) (parts, wiring, first use). **The module has not yet been tried on real hardware**: software and firmware are tested against a simulated module.
+RTC module: [`docs/RTC-MODULE.en.md`](docs/RTC-MODULE.en.md) (parts, wiring, first use). **The module has not yet been tried on real hardware**: software and firmware are tested against a simulated module, and the compiled firmware runs on an emulated Raspberry Pi Pico (`firmware/emulation/`).
 
 ## Known limits
 

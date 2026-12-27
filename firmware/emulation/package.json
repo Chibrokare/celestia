@@ -1,0 +1,14 @@
+{
+  "name": "celestia-module-emulation",
+  "version": "1.0.0",
+  "description": "CELESTIA RTC module firmware on an emulated RP2040 (tests only)",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "rp2040js": "1.4.4"
+  }
+}

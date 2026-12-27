@@ -45,6 +45,8 @@
 static uint8_t eeprom_address;
 static uint32_t edge_sequence;
 static uint64_t last_edge_us;
+/** Edges captured before this instant belong to the time that was replaced: not reported. */
+static uint64_t edges_valid_from_us;
 
 static unsigned from_bcd(uint8_t value) {
     return (unsigned)(value >> 4) * 10u + (value & 0x0Fu);
@@ -154,10 +156,16 @@ void core_init(void) {
     }
     edge_sequence = 0;
     last_edge_us = hal_time_us();
+    edges_valid_from_us = 0;
 }
 
 void core_on_edge(uint64_t edge_us) {
     uint8_t r[0x13];
+    if (edge_us < edges_valid_from_us) {
+        /* Captured while a time setting was waiting for its instant: the time read now
+         * would not be the one of this edge. */
+        return;
+    }
     bool ok = rtc_read(DS3231_REG_TIME, r, sizeof r);
     uint32_t rtc_s = 0;
     int temperature = 0;
@@ -239,6 +247,10 @@ static void command_set_time(const char *token, const char *seconds_text, const 
         acknowledge('T', token, "I2C");
         return;
     }
+    /* The countdown chain restarted at at_us: earlier edges are void, and the first edge of
+     * the new time is due one second later, whenever the last edge of the old time was. */
+    edges_valid_from_us = (uint64_t)at_us;
+    last_edge_us = (uint64_t)at_us;
     const uint8_t status = 0x00; /* clears OSF, 32 kHz output off */
     unsigned generation = (read_generation() + 1u) & 0xFFFFu;
     const uint8_t raw[2] = {(uint8_t)(generation & 0xFFu), (uint8_t)(generation >> 8)};
