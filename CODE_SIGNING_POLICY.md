@@ -16,7 +16,7 @@ Uniquement les exécutables Windows de CELESTIA fabriqués par le flux de travai
 | Relecteurs | mainteneurs du dépôt | relire et fusionner |
 | Approbateurs | mainteneurs du dépôt | approuver une demande de signature, créer une étiquette de version |
 
-*Mainteneurs : à compléter à la création du dépôt public (nom et identifiant GitHub).* Chaque mainteneur protège son compte par une authentification à plusieurs facteurs.
+Mainteneur : Chibrokare (<https://github.com/Chibrokare>). Dépôt : <https://github.com/Chibrokare/celestia>. Chaque mainteneur protège son compte par une authentification à plusieurs facteurs.
 
 ## Vie privée
 
@@ -24,4 +24,4 @@ CELESTIA ne collecte ni ne transmet aucune donnée personnelle. Ses seuls échan
 
 ## English summary
 
-Status: application to be filed with SignPath Foundation. Only the Windows executables built by this repository's release workflow from a version tag will be signed. Roles: anyone may propose changes; repository maintainers review, merge and approve signing requests (maintainers to be listed when the public repository is created; all use multi-factor authentication). Privacy: CELESTIA collects and transmits no personal data; its only network traffic is NTP requests to a fixed list of public time servers; no telemetry, no automatic update.
+Status: application to be filed with SignPath Foundation. Only the Windows executables built by this repository's release workflow from a version tag will be signed. Roles: anyone may propose changes; repository maintainers review, merge and approve signing requests (maintainer: Chibrokare, <https://github.com/Chibrokare>; all maintainers use multi-factor authentication). Privacy: CELESTIA collects and transmits no personal data; its only network traffic is NTP requests to a fixed list of public time servers; no telemetry, no automatic update.

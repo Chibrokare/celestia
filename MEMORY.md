@@ -2,7 +2,7 @@
 
 Registre persistant des décisions, questions ouvertes et risques. Toute décision nouvelle ou modifiée est consignée ici avec sa date. Une décision n'est jamais supprimée : elle est marquée « Remplacée par D-xxx ».
 
-Dernière mise à jour : 2026-12-26
+Dernière mise à jour : 2026-12-27
 
 ## 1. Décisions actées
 
@@ -79,6 +79,7 @@ Dernière mise à jour : 2026-12-26
 | D-067 | 2026-12-26 | Drapeau OSF levé : le module ne donne **aucune heure** (son oscillateur s'est arrêté pendant une durée inconnue, aucune borne d'erreur n'existe) ; l'horloge se comporte comme sans module et l'écran demande cavalier + Internet. Précise `CONTEXT.md §4.4`, qui prévoyait l'état NON VÉRIFIÉ | Implémentation (D-009) — **à confirmer par l'utilisateur** |
 | D-068 | 2026-12-26 | Diffusion gratuite : exécutables Windows et Linux et firmware fabriqués par GitHub Actions à partir d'une étiquette `vX.Y.Z`, avec `SHA256SUMS.txt` et attestation de provenance ; fabrication sans UPX, avec ressource de version ; variante « dossier » en plus du fichier unique ; signature de code gratuite à demander à SignPath Foundation (`CODE_SIGNING_POLICY.md`) | Choix utilisateur (« gratuit », « rectifier tous les freins ») |
 | D-069 | 2026-12-26 | Version 0.29.0 déclarée dans `pyproject.toml` et `celestia.__version__` ; `CHANGELOG.md` découpé en 0.28.0 et 0.29.0 | Implémentation |
+| D-070 | 2026-12-27 | Dépôt public : `github.com/Chibrokare/celestia`. Avant la première publication : adresse d'auteur des commits remplacée par l'adresse anonyme GitHub du compte, et chemin du PC de l'utilisateur masqué dans `JOURNAL.md` (entrée du 2026-10-09) sur tout l'historique Git — exception à la règle « aucune entrée modifiée a posteriori », décidée par l'utilisateur. Conséquence : les identifiants des commits antérieurs ont changé ; le contenu des fichiers est inchangé, hormis ce chemin | Choix utilisateur |
 
 ## 2. Questions ouvertes
 
@@ -115,7 +116,7 @@ Dernière mise à jour : 2026-12-26
 | R-01 | Compteur monotone remis à zéro au redémarrage | Critique → **Maîtrisé si RTC présente** | D-010 ; sans RTC : D-021 |
 | R-02 | Dérive de l'oscillateur de référence | Élevée | PC : n'intervient plus qu'à l'échelle d'une seconde (interpolation). RTC : ±2 ppm max non calibrée (0–40 °C), soit ≤ 0,173 s/jour ou ≈ 63 s/an ; réduite par calibration D-012 — résiduel à **mesurer**, non garanti |
 | R-03 | Comportement du compteur en veille / hibernation | Moyenne | Avec module : aucun front de plus de 2,5 s n'est utilisé, chaque front est daté par un échange postérieur à la veille. Linux : compteur `CLOCK_BOOTTIME`, qui continue pendant la veille (D-060). Windows sans module : comportement de QueryPerformanceCounter pendant la veille à confirmer sur la machine cible (voir R-22) |
-| R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne → **Faible** | Mesure dès le premier build ; exclusions PyInstaller. 2026-10-10, build Windows v21 : 10,39 Mo (10 889 566 octets), conforme C-02 ; build v22 : mémoire 61,4 + 6,8 Mo (deux processus) = 68,2 Mo, conforme C-08 (marge 12 Mo) ; démarrage « presque instantané », conforme C-09 |
+| R-04 | Dépassement de 20 Mo (Dear PyGui) | Moyenne → **Faible** | Mesure dès le premier build ; exclusions PyInstaller. 2026-10-10, build Windows v21 : 10,39 Mo (10 889 566 octets), conforme C-02 ; build v22 : mémoire 61,4 + 6,8 Mo (deux processus) = 68,2 Mo, conforme C-08 (marge 12 Mo) ; démarrage « presque instantané », conforme C-09 ; 2026-12-27, build Windows v0.29.0 : 10,62 Mo (11 139 477 octets), conforme C-02 |
 | R-05 | Faux positifs antivirus (`--onefile`) | Moyenne | 2026-12-26 (D-068) : fabrication publique avec empreintes et attestation, sans UPX, ressource de version, variante dossier ; signature SignPath Foundation **à demander** (dépôt public requis). Reste possible tant que l'exécutable n'est pas signé |
 | R-06 | Erreurs de conversion UTC / TT | Moyenne → **Faible** | D-013, D-024 ; tests aller-retour exacts, traversée des 27 secondes intercalaires, J2000.0 (`tests/test_timescales.py`) |
 | R-07 | Seconde intercalaire publiée après la date de la table embarquée | Faible | Table datée (Bulletin C 72, expiration 2027-06-28), contrôlée contre `docs/references/Leap_Second.dat` ; `is_leap_table_valid` à exploiter par l'interface pour le signalement à l'écran |

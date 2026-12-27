@@ -25,7 +25,7 @@ Horloge de référence **hors ligne**, **indépendante de l'horloge du système*
 
 ## Téléchargement
 
-Page des versions (« Releases ») du dépôt :
+Page des versions (« Releases ») du dépôt : <https://github.com/Chibrokare/celestia/releases>
 
 | Fichier | Usage |
 |---|---|

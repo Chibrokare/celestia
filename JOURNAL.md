@@ -16,6 +16,14 @@ Modèle :
 
 ---
 
+## 2026-12-27 — Build Windows v0.29.0 ; préparation du dépôt public
+- Demande utilisateur : fabriquer l'exécutable Windows ; créer le dépôt GitHub public.
+- Build Windows : la commande `python tools\build_exe.py` avait échoué (« No module named 'PyInstaller' ») car lancée avec le Python global au lieu du `.venv` du dépôt. Script de fabrication par double-clic ajouté dans le dossier de travail (hors dépôt) ; build lancé par l'utilisateur sur son PC (Python 3.11.7, PyInstaller 6.22.3).
+- Build : `CELESTIA.exe` v0.29.0, 10,62 Mo (11 139 477 octets), C-02 conforme ; ressource de version 0.29.0 et icône 16 à 256 px présentes ; SHA-256 `693fcba7a832d5fc8ebb64175de2be1c0713a92feb5abe5bded253654c818003`. Statut REVIEW : pas encore lancé par l'utilisateur.
+- Publication : compte GitHub `Chibrokare`, dépôt `celestia` (D-070). Choix de l'utilisateur avant publication : adresse d'auteur des commits anonymisée, chemin de son PC masqué dans l'entrée du 2026-10-09 de ce journal (seule modification a posteriori d'une entrée, sur sa décision). Adresse du dépôt portée dans `README.md`, `README.en.md`, `docs/VERIFICATION.md`, `CODE_SIGNING_POLICY.md`.
+- Décisions : D-070. Risques : R-04 mis à jour ; R-25, R-26, R-27 inchangés.
+- Prochaine étape : première exécution des flux GitHub Actions (R-27) ; essai de l'exécutable Windows par l'utilisateur ; étiquette `v0.29.0` et première version publiée ; demande SignPath ; achat du matériel du module RTC puis essai réel (R-25).
+
 ## 2026-12-26 — Correction des freins à la diffusion : module RTC, anglais, Linux, publication (v0.29.0)
 - Demande utilisateur : « rectifier tous les freins », apporter les modifications qui rendent CELESTIA intéressant, diffusion gratuite. Choix fermés proposés et tranchés : Windows + Linux (D-060), français + anglais (D-061), chiffres incertains atténués (D-062), RTC recalée par le GPS (D-063, résout Q-016).
 - Réalisé, module RTC côté hôte : `timesource.rtc_protocol` (protocole série v1.0), `timesource.rtc` (détection passive, datation de chaque front par le ping qui le suit, mise à l'heure / vieillissement / EEPROM sous NTP et cavalier seulement), `timesource.rtc_calibration` (décalage TAI − RTC, dérive par la meilleure paire de mesures, discipline par intersection d'intervalles, fichier signé, enregistrement EEPROM) ; `ReferenceClock.attach_rtc` ; états RTC CALIBRÉE / NON CALIBRÉE ; `--rtc-test`.

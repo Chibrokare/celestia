@@ -20,7 +20,7 @@ sha256sum CELESTIA-linux-x86_64                                # Linux
 Avec l'outil `gh` de GitHub, vérifier que le fichier sort bien de ce dépôt :
 
 ```sh
-gh attestation verify CELESTIA-windows-x64.exe --repo <compte>/<dépôt>
+gh attestation verify CELESTIA-windows-x64.exe --repo Chibrokare/celestia
 ```
 
 ### 3. Antivirus
@@ -41,7 +41,7 @@ Vous pouvez aussi ne pas utiliser l'exécutable : `pip install .` puis `python -
 Published files are built by GitHub Actions from the code of the release tag (`.github/workflows/release.yml`), not on a contributor's computer.
 
 1. **SHA-256**: each release publishes `SHA256SUMS.txt`. Compare with `Get-FileHash <file> -Algorithm SHA256` (Windows) or `sha256sum <file>` (Linux).
-2. **Provenance attestation**: `gh attestation verify <file> --repo <account>/<repository>` checks that the file was built from this repository.
+2. **Provenance attestation**: `gh attestation verify <file> --repo Chibrokare/celestia` checks that the file was built from this repository.
 3. **Antivirus**: CELESTIA is packaged with PyInstaller. Unsigned executables of this kind are sometimes flagged by antivirus heuristics. The build is public and verifiable, is not UPX-compressed and carries a version resource. A **folder variant** (`…-dossier.zip` / `.tar.gz`) holds the same program unpacked; prefer it if the single file is blocked. Code signing through SignPath Foundation (free for open source) is planned; until then Windows SmartScreen shows "unknown publisher". If your antivirus flags CELESTIA, check the hash, then report the false positive to its vendor (Microsoft Defender: <https://www.microsoft.com/wdsi/filesubmission>).
 
 You can also skip the executable: `pip install .` then `python -m celestia` runs the same program from source.

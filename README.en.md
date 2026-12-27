@@ -23,7 +23,7 @@ An **offline** reference clock, **independent of the system clock**, that always
 
 ## Download
 
-Releases page of the repository:
+Releases page of the repository: <https://github.com/Chibrokare/celestia/releases>
 
 | File | Use |
 |---|---|
