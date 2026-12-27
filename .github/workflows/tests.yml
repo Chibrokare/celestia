@@ -33,6 +33,29 @@ jobs:
       - name: Tests
         run: pytest
 
+  # Même fabrication que la publication : la taille (C-02) est contrôlée à chaque envoi,
+  # pas seulement le jour d'une version.
+  fabrication:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Bibliothèque OpenGL (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1
+      - name: Dépendances
+        run: pip install -r requirements.txt && pip install -e .
+      - name: Fichier unique (C-01, C-02)
+        run: python tools/build_exe.py
+      - name: Variante dossier
+        run: python tools/build_exe.py --folder
+
   firmware:
     runs-on: ubuntu-latest
     steps:

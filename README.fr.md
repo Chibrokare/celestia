@@ -8,7 +8,7 @@ Horloge de référence **hors ligne**, **indépendante de l'horloge du système*
 
 | Élément | Valeur |
 |---|---|
-| Version | 0.30.0 — développement initial (`CHANGELOG.md`) |
+| Version | 0.30.1 — développement initial (`CHANGELOG.md`) |
 | Licence | MIT |
 | Systèmes | Windows 10 / 11 (64 bits), Linux x86-64 |
 | Langues | Français, anglais : suit la langue du système, modifiable dans « Réglages » |

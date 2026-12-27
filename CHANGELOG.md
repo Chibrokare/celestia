@@ -7,6 +7,14 @@ Versionnage : [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-27
+
+### Fixed
+- Exécutable Linux : symboles de débogage retirés des bibliothèques embarquées. Sur les machines de publication, la bibliothèque de l'interpréteur Python les contenait et l'exécutable atteignait 22,31 Mo, au-dessus de la limite de 20 Mo (C-02) ; la publication de la version 0.30.0 a échoué pour cette raison et n'a produit aucun fichier.
+
+### Changed
+- La fabrication des exécutables Windows et Linux est contrôlée à chaque envoi de code (taille comprise), plus seulement le jour d'une publication.
+
 ## [0.30.0] - 2026-12-27
 
 ### Added

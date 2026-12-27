@@ -90,11 +90,15 @@ def pyinstaller_arguments(
     separator: str = os.pathsep,
     folder: bool = False,
     version_file: Path | None = None,
+    strip: bool = False,
 ) -> list[str]:
     """Return the PyInstaller command line (no console window, never UPX-compressed).
 
     ``folder``: unpacked variant in ``dist/CELESTIA-folder`` instead of the single file.
     ``version_file``: PyInstaller version file (Windows only).
+    ``strip``: remove the debugging symbols of the bundled libraries (Linux). The
+    interpreter library of some Python distributions carries them (about 20 Mo more),
+    which takes the single file over C-02.
     """
     arguments = [
         str(root / "tools" / "celestia_exe.py"),
@@ -117,6 +121,8 @@ def pyinstaller_arguments(
         arguments += ["--exclude-module", module]
     if version_file is not None:
         arguments += ["--version-file", str(version_file)]
+    if strip:
+        arguments.append("--strip")
     return arguments
 
 
@@ -198,7 +204,11 @@ def main(argv: list[str] | None = None) -> int:
         version_file = ROOT / "build" / "version_info.txt"
         version_file.parent.mkdir(parents=True, exist_ok=True)
         version_file.write_text(version_resource(version()), encoding="utf-8")
-    PyInstaller.__main__.run(pyinstaller_arguments(folder=folder, version_file=version_file))
+    PyInstaller.__main__.run(
+        pyinstaller_arguments(
+            folder=folder, version_file=version_file, strip=sys.platform.startswith("linux")
+        )
+    )
     path = executable(folder=folder)
     if folder:
         files = [item for item in path.parent.rglob("*") if item.is_file()]

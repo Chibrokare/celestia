@@ -39,6 +39,9 @@ def test_pyinstaller_arguments() -> None:
     assert build.executable(ROOT).parent == ROOT / "dist"
     assert "--noupx" in arguments  # never compressed: UPX raises antivirus false positives
     assert "--version-file" not in arguments
+    assert "--strip" not in arguments
+    # Linux: debugging symbols removed, or an unstripped interpreter library breaks C-02.
+    assert build.pyinstaller_arguments(ROOT, ":", strip=True)[-1] == "--strip"
 
 
 def test_folder_variant_and_version_file(tmp_path: Path) -> None:
